@@ -50,6 +50,7 @@
     <string name="nav_identities" translatable="false">Identities</string>
     <string name="nav_me" translatable="false">Me</string>
     <string name="search_connections" translatable="false">Search connections</string>
+    <string name="connection_endpoint" translatable="false">%1$s@%2$s:%3$d</string>
     <string name="forward_for" translatable="false">From %1$s</string>
     <string name="empty_forwards" translatable="false">No port forwards. Add them in a connection.</string>
     <string name="empty_identities" translatable="false">No credentials yet. Edit a connection.</string>

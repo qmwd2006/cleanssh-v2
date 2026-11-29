@@ -461,7 +461,7 @@ class SshDemoActivity : AppCompatActivity() {
                     setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
                 })
                 addView(TextView(this@SshDemoActivity).apply {
-                    text = "${host.user}@${host.host}:${host.port}"
+                    setText(getString(R.string.connection_endpoint, host.user, host.host, host.port))
                     setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
                     setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
                 })
