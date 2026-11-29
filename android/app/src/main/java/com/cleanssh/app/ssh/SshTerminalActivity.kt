@@ -1,9 +1,12 @@
 package com.cleanssh.app.ssh
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.ServiceConnection
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.util.TypedValue
@@ -16,6 +19,7 @@ import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -60,6 +64,11 @@ class SshTerminalActivity : AppCompatActivity() {
         }
     }
 
+    private val requestNotifications =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) startForegroundService(Intent(this, SshSessionService::class.java))
+        }
+
     private val hubListener = object : SshSessionHub.Listener {
         override fun onSessionsChanged() {
             if (!destroyed) render()
@@ -90,10 +99,17 @@ class SshTerminalActivity : AppCompatActivity() {
         val requestedId = intent.getStringExtra(EXTRA_HOST)
         requestedHost = requestedId?.let { SshHostStore.find(this, it) }
         buildUi()
+        requestNotificationPermission()
         val serviceIntent = Intent(this, SshSessionService::class.java)
         startForegroundService(serviceIntent)
         bound = bindService(serviceIntent, connection, BIND_AUTO_CREATE)
         if (!bound) finish()
+    }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < 33) return
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     override fun onNewIntent(intent: Intent) {
