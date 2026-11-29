@@ -8,4 +8,5 @@
     <string name="settings_theme_light">Light</string>
     <string name="settings_font_size">Terminal font size</string>
     <string name="settings_font_size_value">%1$d dp</string>
+    <string name="settings_font_preview" translatable="false">Aa 0123  &gt;_</string>
 </resources>

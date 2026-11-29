@@ -79,7 +79,7 @@ class SettingsActivity : AppCompatActivity() {
         addView(fontValue)
         fontPreview = TextView(this@SettingsActivity).apply {
             typeface = Typeface.MONOSPACE
-            setText("Aa 0123  >_")
+            setText(R.string.settings_font_preview)
             setPadding(0, dp(4), 0, dp(12))
         }
         addView(fontPreview)
