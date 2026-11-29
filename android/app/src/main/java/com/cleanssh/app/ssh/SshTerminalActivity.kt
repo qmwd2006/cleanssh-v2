@@ -293,7 +293,7 @@ class SshTerminalActivity : AppCompatActivity() {
         val h = hub
         h?.removeListener(hubListener)
         if (::terminal.isInitialized) terminal.attach(null)
-        if (h?.entries().isEmpty() != false) {
+        if (h?.entries()?.isEmpty() != false) {
             stopService(Intent(this, SshSessionService::class.java))
         }
         if (bound) {
