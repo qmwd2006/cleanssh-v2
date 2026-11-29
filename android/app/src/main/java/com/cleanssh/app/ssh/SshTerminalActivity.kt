@@ -161,15 +161,25 @@ class SshTerminalActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    Gravity.CENTER_HORIZONTAL,
+                    Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM,
                 ),
             )
-            addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
-                if (right - left != oldRight - oldLeft && right > left) {
+            addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+                if ((right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) &&
+                    right > left && bottom > top
+                ) {
+                    // Let the view measure the body's full size so regrid can choose the new
+                    // columns and rows, then onGrid returns it to the exact bottom-aligned grid.
                     val params = terminal.layoutParams as? FrameLayout.LayoutParams
-                    if (params != null && params.width != ViewGroup.LayoutParams.MATCH_PARENT) {
-                        params.width = ViewGroup.LayoutParams.MATCH_PARENT
-                        terminal.layoutParams = params
+                    if (params != null &&
+                        (params.width != ViewGroup.LayoutParams.MATCH_PARENT ||
+                            params.height != ViewGroup.LayoutParams.MATCH_PARENT)
+                    ) {
+                        terminal.layoutParams = FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM,
+                        )
                         terminal.requestLayout()
                     }
                 }
@@ -359,6 +369,16 @@ class SshTerminalActivity : AppCompatActivity() {
 
     private inner class Host : VtView.Host {
         override fun onGrid(cols: Int, rows: Int, cellWidth: Int, cellHeight: Int) {
+            val exactWidth = cols * cellWidth
+            val exactHeight = rows * cellHeight
+            val params = terminal.layoutParams as? FrameLayout.LayoutParams
+            if (params == null || params.width != exactWidth || params.height != exactHeight) {
+                terminal.layoutParams = FrameLayout.LayoutParams(
+                    exactWidth,
+                    exactHeight,
+                    Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM,
+                )
+            }
             currentId?.let { hub?.resize(it, cols, rows, cellWidth, cellHeight) }
         }
 
