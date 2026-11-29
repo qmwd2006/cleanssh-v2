@@ -2,7 +2,7 @@
 
 <resources>
     <!-- Debug/demo UI only; a product would localize these. -->
-    <string name="ssh_demo_app" translatable="false">com.cleanssh.app.ssh-v2</string>
+    <string name="ssh_demo_app" translatable="false">CleanSSH-V2</string>
     <string name="ssh_demo_hosts" translatable="false">Hosts</string>
     <string name="ssh_demo_add" translatable="false">Add host</string>
     <string name="ssh_demo_edit" translatable="false">Edit</string>

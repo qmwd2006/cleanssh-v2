@@ -1,11 +1,11 @@
-# cleanssh-v2
+# CleanSSH-V2
 
 A standalone Android SSH terminal, split completely from Appine. It reuses the terminal
 view/renderer and the terminal-only libghostty-vt JNI library copied into this repository, but
 takes its byte stream from an **sshj shell**. Nothing starts Appine's guest kernel, and the APK has
 no Appine dependency.
 
-- App display name: `com.cleanssh.app.ssh-v2`
+- App display name: `CleanSSH-V2`
 - applicationId: `com.cleanssh.app.ssh.v2` (Android package names cannot contain `-`)
 - Namespace/source package: `com.cleanssh.app.ssh`
 - Native library: `libcleanssh_v2.so`

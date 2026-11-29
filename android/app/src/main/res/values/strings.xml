@@ -2,7 +2,7 @@
 
 <resources>
     <!-- Only the strings the terminal UI uses; demo strings live in ssh_demo_strings.xml. -->
-    <string name="app_name" translatable="false">com.cleanssh.app.ssh-v2</string>
+    <string name="app_name" translatable="false">CleanSSH-V2</string>
     <string name="modifier_locked">%1$s locked</string>
     <string name="open_link">Open link</string>
     <string name="paste_unsafe_title">Paste text that may run commands?</string>
