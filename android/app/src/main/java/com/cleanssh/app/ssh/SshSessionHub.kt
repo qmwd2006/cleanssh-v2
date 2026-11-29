@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Handler
 import android.os.Looper
+import androidx.core.content.edit
 import net.schmizz.sshj.connection.channel.direct.Session
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
@@ -36,7 +37,9 @@ internal class SshSessionHub(context: Context) {
     private val listeners = CopyOnWriteArrayList<Listener>()
     private val main = Handler(Looper.getMainLooper())
     private val appContext: Context = context.applicationContext
+    private val prefs = appContext.getSharedPreferences("cleanssh_v2_sessions", Context.MODE_PRIVATE)
     private var nextId = 0L
+    private var currentId: Long? = null
     private var lightTheme = false
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
@@ -59,10 +62,23 @@ internal class SshSessionHub(context: Context) {
             appContext.getSystemService(ConnectivityManager::class.java)
                 ?.registerDefaultNetworkCallback(networkCallback)
         }
+        restore()
+    }
+
+    fun current(): Long? = currentId
+
+    fun setCurrent(id: Long) {
+        currentId = id
+        save()
     }
 
     fun shutdown() {
-        closeAll()
+        tabs.toList().forEach {
+            cancelRetry(it)
+            disconnect(it)
+        }
+        tabs.clear()
+        currentId = null
         runCatching {
             appContext.getSystemService(ConnectivityManager::class.java)
                 ?.unregisterNetworkCallback(networkCallback)
@@ -86,10 +102,13 @@ internal class SshSessionHub(context: Context) {
         tabs.forEach { it.session?.setTheme(light) }
     }
 
-    fun open(host: SshHost): Long {
+    fun open(host: SshHost): Long = add(host, persist = true)
+
+    private fun add(host: SshHost, persist: Boolean): Long {
         val tab = Tab(nextId++, host)
         tab.state = text(R.string.ssh_demo_connecting)
         tabs += tab
+        if (persist) save()
         sessionsChanged()
         connect(tab)
         return tab.id
@@ -100,6 +119,8 @@ internal class SshSessionHub(context: Context) {
         cancelRetry(tab)
         disconnect(tab)
         tabs.remove(tab)
+        if (currentId == id) currentId = null
+        save()
         sessionsChanged()
     }
 
@@ -109,6 +130,11 @@ internal class SshSessionHub(context: Context) {
             disconnect(it)
         }
         tabs.clear()
+        currentId = null
+        prefs.edit {
+            remove(SAVED_TABS)
+            remove(SAVED_CURRENT)
+        }
         sessionsChanged()
     }
 
@@ -246,6 +272,32 @@ internal class SshSessionHub(context: Context) {
         listeners.forEach { it.onSessionsChanged() }
     }
 
+    private fun restore() {
+        val savedCurrent = prefs.getString(SAVED_CURRENT, null)
+        val ids = prefs.getString(SAVED_TABS, null)
+            ?.lineSequence()
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.toList()
+            .orEmpty()
+        ids.forEach { id ->
+            SshHostStore.find(appContext, id)?.let { add(it, persist = false) }
+        }
+        currentId = tabs.firstOrNull { it.host.id == savedCurrent }?.id
+        if (tabs.isNotEmpty()) {
+            save()
+            sessionsChanged()
+        }
+    }
+
+    private fun save() {
+        prefs.edit {
+            putString(SAVED_TABS, tabs.joinToString("\n") { it.host.id })
+            val currentHost = currentId?.let { id -> tabs.firstOrNull { it.id == id }?.host?.id }
+            if (currentHost == null) remove(SAVED_CURRENT) else putString(SAVED_CURRENT, currentHost)
+        }
+    }
+
     private fun post(block: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) block() else main.post(block)
     }
@@ -253,4 +305,9 @@ internal class SshSessionHub(context: Context) {
     private fun text(id: Int, value: String): String = appContext.getString(id, value)
 
     private fun text(id: Int): String = appContext.getString(id)
+
+    private companion object {
+        const val SAVED_TABS = "tabs"
+        const val SAVED_CURRENT = "current"
+    }
 }

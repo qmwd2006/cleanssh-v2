@@ -182,6 +182,7 @@ class SshTerminalActivity : AppCompatActivity() {
     private fun adopt(host: SshHost?) {
         val h = hub ?: return
         if (destroyed || isFinishing) return
+        if (currentId == null) currentId = h.current()
         val entries = h.entries()
         if (entries.isEmpty()) {
             if (host == null) {
@@ -210,6 +211,7 @@ class SshTerminalActivity : AppCompatActivity() {
         }
         val entry = entries.firstOrNull { it.id == currentId } ?: entries.last()
         currentId = entry.id
+        h.setCurrent(entry.id)
         tabBar.render(entries.map { SshTabBar.Entry(it.id, it.title) }, currentId)
         terminal.attach(h.session(entry.id))
         status.text = entry.state
