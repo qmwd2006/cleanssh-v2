@@ -7,6 +7,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
@@ -80,12 +81,36 @@ class SshTerminalActivity : AppCompatActivity() {
             isFocusable = true
             isFocusableInTouchMode = true
         }
+        val terminalBody = FrameLayout(this).apply {
+            setBackgroundColor(getColor(R.color.terminal_background))
+            addView(
+                terminal,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    Gravity.CENTER_HORIZONTAL,
+                ),
+            )
+            addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+                // Rotation or a display/window resize changes the body width while the terminal
+                // still has the old exact grid width; let it measure the full width once so
+                // onGrid can choose a new column count, then centre the new exact width again.
+                if (right - left != oldRight - oldLeft && right > left) {
+                    val params = terminal.layoutParams as? FrameLayout.LayoutParams
+                    if (params != null && params.width != ViewGroup.LayoutParams.MATCH_PARENT) {
+                        params.width = ViewGroup.LayoutParams.MATCH_PARENT
+                        terminal.layoutParams = params
+                        terminal.requestLayout()
+                    }
+                }
+            }
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(getColor(R.color.terminal_background))
             addView(tabBar, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(status, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(terminal, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(terminalBody, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(extraKeys, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         setContentView(root)
@@ -357,6 +382,15 @@ class SshTerminalActivity : AppCompatActivity() {
 
     private inner class Host : VtView.Host {
         override fun onGrid(cols: Int, rows: Int, cellWidth: Int, cellHeight: Int) {
+            val exactWidth = cols * cellWidth
+            val params = terminal.layoutParams as? FrameLayout.LayoutParams
+            if (params == null || params.width != exactWidth) {
+                terminal.layoutParams = FrameLayout.LayoutParams(
+                    exactWidth,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    Gravity.CENTER_HORIZONTAL,
+                )
+            }
             current?.session?.resize(cols, rows, cellWidth, cellHeight)
         }
 

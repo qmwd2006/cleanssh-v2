@@ -1,6 +1,8 @@
 package com.cleanssh.app.ssh
 
 import android.content.Context
+import net.schmizz.keepalive.KeepAliveProvider
+import net.schmizz.sshj.DefaultConfig
 import net.schmizz.sshj.SSHClient
 import net.schmizz.sshj.connection.channel.Channel
 import net.schmizz.sshj.connection.channel.direct.DirectConnection
@@ -58,7 +60,12 @@ internal class SshChain(private val context: Context, private val target: SshHos
         val hops = jumps + target
         var via: DirectConnection? = null
         for ((index, hop) in hops.withIndex()) {
-            val client = SSHClient()
+            val config = DefaultConfig().apply { setKeepAliveProvider(KeepAliveProvider.KEEP_ALIVE) }
+            val client = SSHClient(config)
+            client.setConnectTimeout(CONNECT_TIMEOUT_MS)
+            // Enable keepalive before connect, as sshj requires; a NAT idle timeout otherwise
+            // silently drops the shell.
+            client.getConnection().getKeepAlive().setKeepAliveInterval(KEEPALIVE_SECONDS)
             val verifier = TofuVerifier(context, hop.id)
             verifiers += verifier
             client.addHostKeyVerifier(verifier)
@@ -222,5 +229,10 @@ internal class SshChain(private val context: Context, private val target: SshHos
         tunnels.asReversed().forEach { runCatching { it.close() } }
         tunnels.clear()
         ssh = null
+    }
+
+    private companion object {
+        const val CONNECT_TIMEOUT_MS = 15_000
+        const val KEEPALIVE_SECONDS = 30
     }
 }
