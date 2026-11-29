@@ -2,8 +2,8 @@ package com.cleanssh.app.ssh
 
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import androidx.core.graphics.drawable.toDrawable
 import android.os.Build
 import android.os.Bundle
 import android.text.Editable
@@ -168,7 +168,7 @@ class SshDemoActivity : AppCompatActivity() {
             setPadding(dp(16), dp(24), dp(16), dp(24))
         }
         val list = ListView(this).apply {
-            divider = ColorDrawable(themeColor(com.google.android.material.R.attr.colorOutlineVariant))
+            divider = themeColor(com.google.android.material.R.attr.colorOutlineVariant).toDrawable()
             dividerHeight = line()
             adapter = HostAdapter()
             setOnItemClickListener { _, _, position, _ ->
