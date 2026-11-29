@@ -18,6 +18,7 @@
 -dontwarn org.ietf.jgss.**
 -dontwarn org.slf4j.**
 -dontwarn com.jcraft.**
+-dontwarn sun.security.x509.X509Key
 
 # BC and sshj expose generic signature/annotation information through reflection.
 -keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
