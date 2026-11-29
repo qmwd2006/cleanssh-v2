@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<resources>
+    <!-- The demo's host form: Material 3, light or dark with the system. -->
+    <style name="Theme.Cleanssh" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">?attr/colorSurface</item>
+    </style>
+
+    <!-- The SSH terminal: the app's 32 dp tab bar, terminal background and status colours. -->
+    <style name="Theme.Cleanssh.Terminal" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@color/terminal_background</item>
+        <item name="android:navigationBarColor">@color/terminal_background</item>
+        <item name="android:windowBackground">@color/terminal_background</item>
+        <item name="android:fallbackLineSpacing">false</item>
+    </style>
+</resources>

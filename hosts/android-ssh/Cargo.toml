@@ -1,0 +1,23 @@
+[package]
+name = "cleanssh-v2-native"
+description = "Terminal-only JNI library for cleanssh-v2"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "cleanssh_v2"
+crate-type = ["cdylib"]
+
+[dependencies]
+jni = "0.21.1"
+
+[build-dependencies]
+cc.workspace = true
+
+[features]
+# The copied vt.rs compiles its terminal subset without appine-kernel or console I/O.
+default = ["terminal-only"]
+terminal-only = []

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<resources>
+    <!-- The terminal follows the system mode: values-night has the dark pair. -->
+    <color name="terminal_background">#ffffffff</color>
+    <color name="terminal_foreground">#ff000000</color>
+</resources>
