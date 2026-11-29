@@ -2,6 +2,7 @@ package com.cleanssh.app.ssh
 
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.edit
 
 /** Persisted terminal appearance: app/terminal theme mode and terminal font size in dp. */
 internal object SshSettings {
@@ -25,7 +26,7 @@ internal object SshSettings {
     }
 
     fun setThemeMode(context: Context, mode: ThemeMode) {
-        prefs(context).edit().putString(THEME, mode.key).apply()
+        prefs(context).edit { putString(THEME, mode.key) }
     }
 
     fun fontSizeDp(context: Context): Int =
@@ -33,9 +34,7 @@ internal object SshSettings {
             .coerceIn(FONT_SIZE_MIN_DP, FONT_SIZE_MAX_DP)
 
     fun setFontSizeDp(context: Context, dp: Int) {
-        prefs(context).edit()
-            .putInt(FONT_SIZE, dp.coerceIn(FONT_SIZE_MIN_DP, FONT_SIZE_MAX_DP))
-            .apply()
+        prefs(context).edit { putInt(FONT_SIZE, dp.coerceIn(FONT_SIZE_MIN_DP, FONT_SIZE_MAX_DP)) }
     }
 
     /** Applies the persisted mode process-wide; call before activities are created. */
