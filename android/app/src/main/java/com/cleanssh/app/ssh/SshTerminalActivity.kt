@@ -2,7 +2,11 @@ package com.cleanssh.app.ssh
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -35,6 +39,24 @@ class SshTerminalActivity : AppCompatActivity() {
     private val tabs = mutableListOf<Tab>()
     private var nextTabId = 0L
     private var current: Tab? = null
+    private var destroyed = false
+    private val handler = Handler(Looper.getMainLooper())
+    private val connectivity by lazy { getSystemService(ConnectivityManager::class.java) }
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            runOnUiThread {
+                if (destroyed || isFinishing) return@runOnUiThread
+                tabs.toList().forEach { tab ->
+                    if (tab.chain == null && tab.session?.isRunning != true) {
+                        cancelRetry(tab)
+                        tab.retryAttempt = 0
+                        disconnect(tab)
+                        connect(tab)
+                    }
+                }
+            }
+        }
+    }
     private lateinit var status: TextView
     private lateinit var terminal: VtView
     private lateinit var tabBar: SshTabBar
@@ -47,6 +69,8 @@ class SshTerminalActivity : AppCompatActivity() {
         var session: SshSession? = null
         var title: String = host.name
         var state: String = getString(R.string.ssh_demo_connecting)
+        var retryAttempt = 0
+        var retryRunnable: Runnable? = null
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,6 +87,7 @@ class SshTerminalActivity : AppCompatActivity() {
             return
         }
         buildUi()
+        connectivity.registerDefaultNetworkCallback(networkCallback)
         openTab(host)
     }
 
@@ -200,6 +225,8 @@ class SshTerminalActivity : AppCompatActivity() {
         VtNative.setTheme(handle, isLightTheme())
         val next = SshSession(handle, shell, opened)
         tab.session = next
+        tab.retryAttempt = 0
+        cancelRetry(tab)
         tab.state = getString(R.string.ssh_demo_connected)
         if (current === tab) {
             terminal.attach(next)
@@ -216,10 +243,9 @@ class SshTerminalActivity : AppCompatActivity() {
             },
             onEnd = {
                 runOnUiThread {
-                    if (!tabs.contains(tab)) return@runOnUiThread
-                    tab.state = getString(R.string.ssh_demo_disconnected_tap)
-                    updateStatus(tab)
-                    renderTabs()
+                    if (!tabs.contains(tab) || tab.session !== next) return@runOnUiThread
+                    disconnect(tab)
+                    scheduleReconnect(tab)
                 }
             },
             onOutput = {
@@ -271,7 +297,36 @@ class SshTerminalActivity : AppCompatActivity() {
         if (tab.chain === opened) tab.chain = null
     }
 
+    private fun cancelRetry(tab: Tab) {
+        tab.retryRunnable?.let(handler::removeCallbacks)
+        tab.retryRunnable = null
+    }
+
+    private fun scheduleReconnect(tab: Tab) {
+        if (!tabs.contains(tab) || destroyed || isFinishing) return
+        cancelRetry(tab)
+        val delay = (1_000L shl minOf(tab.retryAttempt, 4)).coerceAtMost(30_000L)
+        tab.retryAttempt++
+        val runnable = Runnable {
+            tab.retryRunnable = null
+            if (!tabs.contains(tab) || destroyed || isFinishing) return@Runnable
+            if (tab.chain == null && tab.session?.isRunning != true) {
+                disconnect(tab)
+                tab.state = getString(R.string.ssh_demo_connecting)
+                updateStatus(tab)
+                renderTabs()
+                connect(tab)
+            }
+        }
+        tab.retryRunnable = runnable
+        handler.postDelayed(runnable, delay)
+        tab.state = getString(R.string.ssh_demo_reconnecting, delay / 1_000L)
+        updateStatus(tab)
+        renderTabs()
+    }
+
     private fun disconnect(tab: Tab) {
+        cancelRetry(tab)
         if (current === tab) terminal.attach(null)
         tab.session?.close()
         tab.session = null
@@ -283,6 +338,7 @@ class SshTerminalActivity : AppCompatActivity() {
         val index = tabs.indexOf(tab)
         if (index < 0) return
         val wasCurrent = current === tab
+        cancelRetry(tab)
         disconnect(tab)
         tabs.removeAt(index)
         if (wasCurrent) {
@@ -299,6 +355,8 @@ class SshTerminalActivity : AppCompatActivity() {
 
     private fun reconnectCurrent() {
         val tab = current ?: return
+        cancelRetry(tab)
+        tab.retryAttempt = 0
         disconnect(tab)
         tab.state = getString(R.string.ssh_demo_connecting)
         updateStatus(tab)
@@ -353,8 +411,12 @@ class SshTerminalActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        destroyed = true
+        handler.removeCallbacksAndMessages(null)
+        runCatching { connectivity.unregisterNetworkCallback(networkCallback) }
         if (::terminal.isInitialized) terminal.attach(null)
         tabs.toList().forEach {
+            cancelRetry(it)
             it.session?.close()
             it.chain?.close()
         }
