@@ -6,3 +6,9 @@
 *.iml
 .idea/
 .DS_Store
+
+# Signing material must stay outside Git
+*.jks
+*.keystore
+*.p12
+/signing/

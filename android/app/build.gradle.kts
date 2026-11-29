@@ -28,6 +28,14 @@ val zigExecutable = providers.fileContents(rootProject.layout.projectDirectory.f
     .orElse(providers.environmentVariable("ZIG"))
     .orElse("zig")
 
+/** Shared signing key supplied by CI through GitHub secrets; local builds fall back to debug. */
+val signingStorePath = providers.environmentVariable("ANDROID_KEYSTORE_PATH")
+val signingStorePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD")
+val signingKeyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS")
+val signingKeyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD")
+val hasSharedSigningKey = signingStorePath.isPresent &&
+    signingStorePassword.isPresent && signingKeyAlias.isPresent && signingKeyPassword.isPresent
+
 android {
     namespace = "com.cleanssh.app.ssh"
 
@@ -42,10 +50,29 @@ android {
         versionName = "2.0"
     }
 
+    signingConfigs {
+        if (hasSharedSigningKey) {
+            create("shared") {
+                storeFile = file(signingStorePath.get())
+                storePassword = signingStorePassword.get()
+                keyAlias = signingKeyAlias.get()
+                keyPassword = signingKeyPassword.get()
+            }
+        }
+    }
+
     buildTypes {
-        release {
-            // A demo: no shrinking or signing beyond the local debug key
-            signingConfig = signingConfigs.getByName("debug")
+        getByName("debug") {
+            // Debug and release are signed with the same CI key when the secrets are present.
+            if (hasSharedSigningKey) signingConfig = signingConfigs.getByName("shared")
+        }
+        getByName("release") {
+            // Local builds without secrets still use the debug key, as before.
+            signingConfig = if (hasSharedSigningKey) {
+                signingConfigs.getByName("shared")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 

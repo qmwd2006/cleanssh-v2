@@ -37,6 +37,20 @@ The `:app:buildRust<Variant>` task builds `hosts/android-ssh` with cargo-ndk. Th
 `hosts/android/src/vt.rs` under its `terminal-only` cfg and compiles `vt.c` + libghostty-vt; no
 Appine kernel, SQLite or Venus decoder is linked. CI builds and lints the same artifact.
 
+### GitHub signing secrets
+
+CI signs both `debug` and `release` with the same key. Add these repository secrets:
+
+- `ANDROID_KEYSTORE_BASE64` — base64 of the JKS/PKCS12 keystore
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+The workflow decodes the keystore to a temporary file; Gradle reads
+`ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
+`ANDROID_KEY_PASSWORD`. Without `ANDROID_KEYSTORE_BASE64`, CI warns and falls back to the default
+debug key; local builds do the same.
+
 ## Limits
 
 - The connection lives in `SshTerminalActivity`: finishing/destroying it or a process kill closes
