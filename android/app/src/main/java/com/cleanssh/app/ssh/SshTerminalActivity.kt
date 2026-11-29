@@ -45,6 +45,7 @@ class SshTerminalActivity : AppCompatActivity() {
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) {
+            if (destroyed || isFinishing) return
             val connected = (binder as SshSessionService.LocalBinder).service
             service = connected
             bound = true

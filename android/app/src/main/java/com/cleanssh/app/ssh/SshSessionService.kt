@@ -1,5 +1,6 @@
 package com.cleanssh.app.ssh
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -8,23 +9,31 @@ import android.app.Service
 import android.content.Intent
 import android.os.Binder
 import android.os.IBinder
+import android.os.PowerManager
 
 /**
- * Keeps the process alive while the terminal is open, including in the background and Doze.
- * The SSH sessions themselves still belong to [SshTerminalActivity]; this service only raises the
- * process priority and shows the ongoing session notification.
+ * Owns the SSH hub while it is running and keeps the process at foreground priority in the
+ * background/Doze; the activity only binds to render it.
  */
 class SshSessionService : Service() {
     internal lateinit var hub: SshSessionHub
     private val binder = LocalBinder()
+    private lateinit var wakeLock: PowerManager.WakeLock
 
     inner class LocalBinder : Binder() {
         val service: SshSessionService get() = this@SshSessionService
     }
 
+    @SuppressLint("WakelockTimeout")
     override fun onCreate() {
         super.onCreate()
         hub = SshSessionHub(this)
+        wakeLock = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "cleanssh:ssn")
+            .apply {
+                setReferenceCounted(false)
+                acquire()
+            }
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(
@@ -69,6 +78,7 @@ class SshSessionService : Service() {
 
     override fun onDestroy() {
         hub.shutdown()
+        if (::wakeLock.isInitialized && wakeLock.isHeld) wakeLock.release()
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
