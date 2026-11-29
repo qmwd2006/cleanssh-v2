@@ -66,6 +66,18 @@ class SshTerminalActivity : AppCompatActivity() {
         openTab(host)
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Settings may have changed the font size while this activity was stopped.
+        if (::terminal.isInitialized) terminal.setFontSize(fontSizePx())
+    }
+
+    private fun fontSizePx(): Float = TypedValue.applyDimension(
+        TypedValue.COMPLEX_UNIT_DIP,
+        SshSettings.fontSizeDp(this).toFloat(),
+        resources.displayMetrics,
+    )
+
     private fun buildUi() {
         tabBar = SshTabBar(this, Tabs())
         status = TextView(this).apply {
@@ -77,7 +89,7 @@ class SshTerminalActivity : AppCompatActivity() {
         extraKeys = ExtraKeysView(this, Keys())
         terminal = VtView(this, Host()).apply {
             setBackgroundColor(getColor(R.color.terminal_background))
-            setFontSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 12f, resources.displayMetrics))
+            setFontSize(fontSizePx())
             isFocusable = true
             isFocusableInTouchMode = true
         }
@@ -320,12 +332,14 @@ class SshTerminalActivity : AppCompatActivity() {
         PopupMenu(this, anchor).apply {
             menu.add(0, 1, 0, getString(R.string.ssh_demo_reconnect))
             menu.add(0, 2, 1, getString(R.string.ssh_demo_hosts))
-            menu.add(0, 3, 2, getString(R.string.ssh_demo_close_tab))
+            menu.add(0, 4, 2, getString(R.string.settings_title))
+            menu.add(0, 3, 3, getString(R.string.ssh_demo_close_tab))
             setOnMenuItemClickListener {
                 when (it.itemId) {
                     1 -> reconnectCurrent()
                     2 -> startActivity(Intent(this@SshTerminalActivity, SshDemoActivity::class.java))
                     3 -> closeTab(tab)
+                    4 -> startActivity(Intent(this@SshTerminalActivity, SettingsActivity::class.java))
                 }
                 true
             }

@@ -19,7 +19,8 @@ no Appine dependency.
   - `L listenPort host port` - Android listens on `127.0.0.1:listenPort`
   - `R listenPort host port` - the SSH server listens on `127.0.0.1:listenPort` and relays to
     `host:port` from the phone
-- The terminal follows the system light/dark mode
+- The terminal follows the system light/dark mode by default; Settings can force dark or light and
+  choose a terminal font size from 8 to 24 dp
 
 ## Build
 

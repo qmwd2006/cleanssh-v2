@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_theme">Terminal theme</string>
+    <string name="settings_theme_system">Follow system</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_font_size">Terminal font size</string>
+    <string name="settings_font_size_value">%1$d dp</string>
+</resources>
