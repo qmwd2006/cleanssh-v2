@@ -31,7 +31,6 @@ internal object SshSessionHub {
         var state: String = ""
         var retryAttempt = 0
         var retryRunnable: Runnable? = null
-        var everConnected = false
     }
 
     private val tabs = mutableListOf<Tab>()
@@ -152,7 +151,6 @@ internal object SshSessionHub {
         VtNative.setTheme(handle, lightTheme)
         val next = SshSession(handle, shell, opened)
         tab.session = next
-        tab.everConnected = true
         tab.retryAttempt = 0
         cancelRetry(tab)
         tab.state = text(R.string.ssh_demo_connected)
