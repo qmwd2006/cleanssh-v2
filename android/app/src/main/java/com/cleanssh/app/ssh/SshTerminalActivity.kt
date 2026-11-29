@@ -87,6 +87,7 @@ class SshTerminalActivity : AppCompatActivity() {
             return
         }
         buildUi()
+        startForegroundService(Intent(this, SshSessionService::class.java))
         connectivity.registerDefaultNetworkCallback(networkCallback)
         openTab(host)
     }
@@ -412,6 +413,7 @@ class SshTerminalActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         destroyed = true
+        stopService(Intent(this, SshSessionService::class.java))
         handler.removeCallbacksAndMessages(null)
         runCatching { connectivity.unregisterNetworkCallback(networkCallback) }
         if (::terminal.isInitialized) terminal.attach(null)
