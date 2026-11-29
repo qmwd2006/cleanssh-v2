@@ -39,6 +39,7 @@
                 android:name="com.cleanssh.app.ssh.SshTerminalActivity"
                 android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
                 android:exported="false"
+                android:launchMode="singleTask"
                 android:theme="@style/Theme.Cleanssh.Terminal"
                 android:windowSoftInputMode="adjustResize" />
 

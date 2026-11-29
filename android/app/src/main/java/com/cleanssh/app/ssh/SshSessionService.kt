@@ -33,7 +33,9 @@ class SshSessionService : Service() {
         val open = PendingIntent.getActivity(
             this,
             0,
-            Intent(this, SshDemoActivity::class.java),
+            Intent(this, SshTerminalActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = Notification.Builder(this, CHANNEL)
@@ -49,6 +51,12 @@ class SshSessionService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        SshSessionHub.closeAll()
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
+    }
 
     private companion object {
         const val CHANNEL = "ssh_session"
