@@ -128,7 +128,7 @@ class SshDemoActivity : AppCompatActivity() {
     private fun updateNav() {
         navItems.forEach { item ->
             val selected = item.page == currentPage
-            val color = if (selected) terminalControlColor(true) else terminalControlColor(false)
+            val color = item.icon.terminalControlColor(selected)
             item.icon.setTextColor(color)
             item.label.setTextColor(color)
             item.root.isSelected = selected
@@ -467,7 +467,7 @@ class SshDemoActivity : AppCompatActivity() {
                 })
             }
             val more = TextView(this@SshDemoActivity).apply {
-                text = "⋮"
+                setText("⋮")
                 gravity = Gravity.CENTER
                 setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22f)
                 isClickable = true
