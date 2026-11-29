@@ -45,4 +45,21 @@
     <string name="ssh_demo_reconnect" translatable="false">Reconnect</string>
     <string name="ssh_demo_terminal_failed" translatable="false">Cannot create a terminal.</string>
     <string name="ssh_demo_tab_number" translatable="false">%1$d</string>
+    <string name="nav_connections" translatable="false">Connections</string>
+    <string name="nav_forwards" translatable="false">Forwards</string>
+    <string name="nav_identities" translatable="false">Identities</string>
+    <string name="nav_me" translatable="false">Me</string>
+    <string name="search_connections" translatable="false">Search connections</string>
+    <string name="forward_for" translatable="false">From %1$s</string>
+    <string name="empty_forwards" translatable="false">No port forwards. Add them in a connection.</string>
+    <string name="empty_identities" translatable="false">No credentials yet. Edit a connection.</string>
+    <string name="identity_private_key" translatable="false">Private key</string>
+    <string name="identity_password" translatable="false">Password</string>
+    <string name="identity_missing" translatable="false">No credential</string>
+    <string name="me_settings_summary" translatable="false">Terminal theme, font and app settings</string>
+    <string name="me_version" translatable="false">Version</string>
+    <string name="section_basics" translatable="false">Basics</string>
+    <string name="section_authentication" translatable="false">Authentication</string>
+    <string name="section_jump" translatable="false">Jump hosts</string>
+    <string name="section_forwards" translatable="false">Port forwards</string>
 </resources>

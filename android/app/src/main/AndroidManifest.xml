@@ -38,6 +38,11 @@
                 android:theme="@style/Theme.Cleanssh" />
 
         <activity
+                android:name="com.cleanssh.app.ssh.HostEditActivity"
+                android:exported="false"
+                android:theme="@style/Theme.Cleanssh" />
+
+        <activity
                 android:name="com.cleanssh.app.ssh.SshTerminalActivity"
                 android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
                 android:exported="false"

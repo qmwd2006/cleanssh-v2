@@ -2,36 +2,52 @@ package com.cleanssh.app.ssh
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import android.widget.Button
+import android.widget.BaseAdapter
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import java.util.UUID
 
-/** The demo's host manager: profiles, encrypted credentials, jump chains and forward rules. */
+/** Connection manager: custom flat UI matching the terminal, not a Material 3 navigation shell. */
 class SshDemoActivity : AppCompatActivity() {
-    private lateinit var list: ListView
-    private lateinit var empty: TextView
-    private lateinit var adapter: ArrayAdapter<String>
+    private enum class Page(val icon: String, val label: Int) {
+        CONNECTIONS("▤", R.string.nav_connections),
+        FORWARDS("⇄", R.string.nav_forwards),
+        IDENTITIES("◇", R.string.nav_identities),
+        ME("☰", R.string.nav_me),
+    }
+
+    private class NavItem(val page: Page, val icon: TextView, val label: TextView, val root: LinearLayout)
+
+    private lateinit var content: FrameLayout
+    private lateinit var nav: LinearLayout
+    private val navItems = mutableListOf<NavItem>()
+    private var currentPage = Page.CONNECTIONS
     private var hosts: List<SshHost> = emptyList()
+    private var query = ""
+    private var connectionsAdapter: HostAdapter? = null
+    private var connectionsList: ListView? = null
+    private var connectionsEmpty: TextView? = null
 
     private val requestLocalNetwork =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -43,46 +59,53 @@ class SshDemoActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = isLightTheme()
             isAppearanceLightNavigationBars = isLightTheme()
         }
-        buildUi()
+        buildShell()
         requestLocalNetworkAccess()
     }
 
-    private fun buildUi() {
-        empty = TextView(this).apply {
-            setText(R.string.ssh_demo_empty)
-            gravity = Gravity.CENTER
-            setPadding(dp(16), dp(24), dp(16), dp(24))
+    private fun buildShell() {
+        content = FrameLayout(this).apply {
+            setBackgroundColor(themeColor(com.google.android.material.R.attr.colorSurface))
         }
-        adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, mutableListOf<String>())
-        list = ListView(this).apply {
-            this.adapter = this@SshDemoActivity.adapter
-            setOnItemClickListener { _, _, position, _ -> hosts.getOrNull(position)?.let(::connect) }
-            setOnItemLongClickListener { _, _, position, _ ->
-                hosts.getOrNull(position)?.let(::hostMenu)
-                true
-            }
-        }
-        val add = Button(this).apply {
-            setText(R.string.ssh_demo_add)
-            setOnClickListener { editHost(null) }
-        }
-        val settings = Button(this).apply {
-            setText(R.string.settings_title)
-            setOnClickListener { startActivity(Intent(this@SshDemoActivity, SettingsActivity::class.java)) }
-        }
-        val actions = LinearLayout(this).apply {
+        nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            addView(add, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(settings, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            setBackgroundColor(themeColor(com.google.android.material.R.attr.colorSurface))
+        }
+        Page.entries.forEach { page ->
+            val icon = TextView(this).apply {
+                text = page.icon
+                gravity = Gravity.CENTER
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 19f)
+            }
+            val label = TextView(this).apply {
+                setText(page.label)
+                gravity = Gravity.CENTER
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11f)
+            }
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                background = touchFeedback()
+                addView(icon, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+                addView(label, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                setOnClickListener { selectPage(page) }
+            }
+            nav.addView(item, LinearLayout.LayoutParams(0, dp(56), 1f))
+            navItems += NavItem(page, icon, label, item)
+        }
+        val divider = View(this).apply {
+            setBackgroundColor(themeColor(com.google.android.material.R.attr.colorOutlineVariant))
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(empty, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-            addView(actions, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            setBackgroundColor(themeColor(com.google.android.material.R.attr.colorSurface))
+            addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(divider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, line()))
+            addView(nav, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)))
         }
         setContentView(root)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
@@ -91,28 +114,245 @@ class SshDemoActivity : AppCompatActivity() {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsetsCompat.CONSUMED
         }
-        reload()
+        updateNav()
+        renderPage()
     }
 
-    private fun requestLocalNetworkAccess() {
-        if (Build.VERSION.SDK_INT < 37) return
-        val permission = "android.permission.ACCESS_LOCAL_NETWORK"
-        if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
-            requestLocalNetwork.launch(permission)
+    private fun selectPage(page: Page) {
+        if (currentPage == page) return
+        currentPage = page
+        updateNav()
+        renderPage()
+    }
+
+    private fun updateNav() {
+        navItems.forEach { item ->
+            val selected = item.page == currentPage
+            val color = if (selected) terminalControlColor(true) else terminalControlColor(false)
+            item.icon.setTextColor(color)
+            item.label.setTextColor(color)
+            item.root.isSelected = selected
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-        reload()
+    private fun renderPage() {
+        content.removeAllViews()
+        val page = when (currentPage) {
+            Page.CONNECTIONS -> connectionsPage()
+            Page.FORWARDS -> forwardsPage()
+            Page.IDENTITIES -> identitiesPage()
+            Page.ME -> mePage()
+        }
+        content.addView(page, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
 
-    private fun reload() {
+    private fun connectionsPage(): View {
         hosts = SshHostStore.load(this)
-        adapter.clear()
-        adapter.addAll(hosts.map { "${it.name}  ${it.user}@${it.host}:${it.port}" })
-        empty.isVisible = hosts.isEmpty()
-        list.isVisible = hosts.isNotEmpty()
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), 0)
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(title(R.string.nav_connections), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(textButton("+") { startActivity(Intent(this@SshDemoActivity, HostEditActivity::class.java)) })
+        page.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        page.addView(searchField(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        val empty = TextView(this).apply {
+            setText(R.string.ssh_demo_empty)
+            gravity = Gravity.CENTER
+            setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+            setPadding(dp(16), dp(24), dp(16), dp(24))
+        }
+        val list = ListView(this).apply {
+            divider = ColorDrawable(themeColor(com.google.android.material.R.attr.colorOutlineVariant))
+            dividerHeight = line()
+            adapter = HostAdapter()
+            setOnItemClickListener { _, _, position, _ ->
+                val host = filteredHosts().getOrNull(position) ?: return@setOnItemClickListener
+                connect(host)
+            }
+            setOnItemLongClickListener { _, _, position, _ ->
+                filteredHosts().getOrNull(position)?.let { hostMenu(it) }
+                true
+            }
+        }
+        connectionsAdapter = list.adapter as HostAdapter
+        connectionsList = list
+        connectionsEmpty = empty
+        page.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        page.addView(empty, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        refreshConnections()
+        return page
+    }
+
+    private fun searchField(): EditText = EditText(this).apply {
+        setHint(R.string.search_connections)
+        setSingleLine(true)
+        importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+        setText(query)
+        setSelection(text.length)
+        setPadding(0, dp(8), 0, dp(8))
+        addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                query = s?.toString().orEmpty()
+                refreshConnections()
+            }
+
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+    }
+
+    private fun refreshConnections() {
+        val filtered = filteredHosts()
+        connectionsAdapter?.submit(filtered)
+        connectionsEmpty?.isVisible = filtered.isEmpty()
+        connectionsList?.isVisible = filtered.isNotEmpty()
+    }
+
+    private fun filteredHosts(): List<SshHost> {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return hosts
+        return hosts.filter {
+            it.name.lowercase().contains(q) ||
+                it.host.lowercase().contains(q) ||
+                it.user.lowercase().contains(q) ||
+                it.jumps.lowercase().contains(q)
+        }
+    }
+
+    private fun forwardsPage(): View {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), 0)
+        }
+        page.addView(title(R.string.nav_forwards), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val scroll = ScrollView(this)
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val all = SshHostStore.load(this)
+        var count = 0
+        all.forEach { host ->
+            val rules = runCatching { host.rules() }.getOrElse { emptyList() }
+            if (rules.isEmpty()) return@forEach
+            list.addView(sectionHeader(host.name) { edit(host) })
+            rules.forEach { rule ->
+                count++
+                list.addView(
+                    row(
+                        title = "${if (rule.local) "L" else "R"}  ${rule.listenPort}  ->  ${rule.host}:${rule.port}",
+                        subtitle = getString(R.string.forward_for, host.name),
+                    ) { edit(host) },
+                )
+            }
+        }
+        if (count == 0) list.addView(emptyText(R.string.empty_forwards))
+        scroll.addView(list)
+        page.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        return page
+    }
+
+    private fun identitiesPage(): View {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), 0)
+        }
+        page.addView(title(R.string.nav_identities), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val all = SshHostStore.load(this)
+        if (all.isEmpty()) {
+            list.addView(emptyText(R.string.empty_identities))
+        } else {
+            all.forEach { host ->
+                val key = SshSecretStore.get(this, host.id, "key")
+                val password = SshSecretStore.get(this, host.id, "password")
+                val kind = when {
+                    !key.isNullOrBlank() -> getString(R.string.identity_private_key)
+                    !password.isNullOrBlank() -> getString(R.string.identity_password)
+                    else -> getString(R.string.identity_missing)
+                }
+                list.addView(row("${host.name}  ·  $kind", host.user) { edit(host) })
+            }
+        }
+        val scroll = ScrollView(this).apply { addView(list) }
+        page.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        return page
+    }
+
+    private fun mePage(): View {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), 0)
+        }
+        page.addView(title(R.string.nav_me), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        page.addView(row(getString(R.string.settings_title), getString(R.string.me_settings_summary)) {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        })
+        page.addView(row(getString(R.string.me_version), "CleanSSH-V2") {
+            Toast.makeText(this, R.string.me_version, Toast.LENGTH_SHORT).show()
+        })
+        return page
+    }
+
+    private fun title(id: Int): TextView = TextView(this).apply {
+        setText(id)
+        setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 26f)
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        setPadding(0, dp(4), 0, dp(4))
+    }
+
+    private fun textButton(label: String, action: () -> Unit): TextView = TextView(this).apply {
+        text = label
+        gravity = Gravity.CENTER
+        setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 28f)
+        setTextColor(terminalControlColor(true))
+        isClickable = true
+        isFocusable = true
+        background = touchFeedback()
+        setPadding(dp(12), 0, dp(4), 0)
+        setOnClickListener { action() }
+    }
+
+    private fun sectionHeader(label: String, onClick: () -> Unit): TextView = TextView(this).apply {
+        text = label
+        setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+        setPadding(0, dp(16), 0, dp(6))
+        isClickable = true
+        setOnClickListener { onClick() }
+    }
+
+    private fun row(title: String, subtitle: String, onClick: () -> Unit): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            isClickable = true
+            isFocusable = true
+            background = touchFeedback()
+            setPadding(0, dp(12), 0, dp(12))
+            addView(TextView(this@SshDemoActivity).apply {
+                text = title
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
+            })
+            addView(TextView(this@SshDemoActivity).apply {
+                text = subtitle
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+                setPadding(0, dp(2), 0, 0)
+            })
+            setOnClickListener { onClick() }
+        }
+        return row
+    }
+
+    private fun emptyText(id: Int): TextView = TextView(this).apply {
+        setText(id)
+        gravity = Gravity.CENTER
+        setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+        setPadding(dp(16), dp(32), dp(16), dp(32))
     }
 
     private fun connect(host: SshHost) {
@@ -122,17 +362,25 @@ class SshDemoActivity : AppCompatActivity() {
         )
     }
 
-    private fun hostMenu(host: SshHost) {
-        val items = arrayOf(
-            getString(R.string.ssh_demo_edit),
-            getString(R.string.ssh_demo_forget_key),
-            getString(R.string.ssh_demo_delete),
+    private fun edit(host: SshHost) {
+        startActivity(
+            Intent(this, HostEditActivity::class.java)
+                .putExtra(HostEditActivity.EXTRA_HOST, host.id),
         )
+    }
+
+    private fun hostMenu(host: SshHost) {
         MaterialAlertDialogBuilder(this)
             .setTitle(host.name)
-            .setItems(items) { _, which ->
+            .setItems(
+                arrayOf(
+                    getString(R.string.ssh_demo_edit),
+                    getString(R.string.ssh_demo_forget_key),
+                    getString(R.string.ssh_demo_delete),
+                ),
+            ) { _, which ->
                 when (which) {
-                    0 -> editHost(host)
+                    0 -> edit(host)
                     1 -> {
                         SshHostStore.forgetHostKey(this, host.id)
                         Toast.makeText(this, R.string.ssh_demo_forgotten, Toast.LENGTH_SHORT).show()
@@ -156,156 +404,82 @@ class SshDemoActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun editHost(existing: SshHost?) {
-        val name = field(R.string.ssh_demo_name, existing?.name.orEmpty())
-        val host = field(R.string.ssh_demo_host, existing?.host.orEmpty())
-        val port = field(
-            R.string.ssh_demo_port,
-            (existing?.port ?: 22).toString(),
-            inputType = InputType.TYPE_CLASS_NUMBER,
-        )
-        val user = field(R.string.ssh_demo_user, existing?.user.orEmpty())
-        val jumps = field(R.string.ssh_demo_jumps, existing?.jumps.orEmpty())
-        val password = field(
-            R.string.ssh_demo_password,
-            SshSecretStore.get(this, existing?.id ?: "", "password").orEmpty(),
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
-        )
-        val key = field(
-            R.string.ssh_demo_key,
-            SshSecretStore.get(this, existing?.id ?: "", "key").orEmpty(),
-            multiline = true,
-        )
-        val passphrase = field(
-            R.string.ssh_demo_passphrase,
-            SshSecretStore.get(this, existing?.id ?: "", "passphrase").orEmpty(),
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
-        )
-        val forwards = field(
-            R.string.ssh_demo_forwards,
-            existing?.forwards.orEmpty(),
-            multiline = true,
-        )
-        val column = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(8))
-            listOf(name, host, port, user, jumps, password, key, passphrase, forwards).forEach {
-                addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    private fun reload() {
+        hosts = SshHostStore.load(this)
+        if (currentPage == Page.CONNECTIONS) refreshConnections() else renderPage()
+    }
+
+    private fun requestLocalNetworkAccess() {
+        if (Build.VERSION.SDK_INT < 37) return
+        val permission = "android.permission.ACCESS_LOCAL_NETWORK"
+        if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+            requestLocalNetwork.launch(permission)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::content.isInitialized) reload()
+    }
+
+    private inner class HostAdapter : BaseAdapter() {
+        private var items: List<SshHost> = emptyList()
+
+        fun submit(values: List<SshHost>) {
+            items = values
+            notifyDataSetChanged()
+        }
+
+        override fun getCount() = items.size
+        override fun getItem(position: Int): SshHost = items[position]
+        override fun getItemId(position: Int) = items[position].id.hashCode().toLong()
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+            val host = getItem(position)
+            val row = LinearLayout(this@SshDemoActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = touchFeedback()
+                setPadding(dp(4), dp(10), dp(4), dp(10))
             }
-        }
-        val scroll = ScrollView(this).apply {
-            addView(column, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        }
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(if (existing == null) R.string.ssh_demo_add else R.string.ssh_demo_edit)
-            .setView(scroll)
-            .setPositiveButton(R.string.ssh_demo_save, null)
-            .setNegativeButton(android.R.string.cancel, null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                if (saveHost(existing, name, host, port, user, jumps, password, key, passphrase, forwards)) {
-                    dialog.dismiss()
+            val avatar = TextView(this@SshDemoActivity).apply {
+                text = host.name.take(1).uppercase()
+                gravity = Gravity.CENTER
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
+                setTextColor(terminalControlColor(true))
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(themeColor(com.google.android.material.R.attr.colorSurfaceVariant))
                 }
+                layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) }
             }
-        }
-        dialog.show()
-    }
-
-    private fun saveHost(
-        existing: SshHost?,
-        nameField: EditText,
-        hostField: EditText,
-        portField: EditText,
-        userField: EditText,
-        jumpsField: EditText,
-        passwordField: EditText,
-        keyField: EditText,
-        passphraseField: EditText,
-        forwardsField: EditText,
-    ): Boolean {
-        val address = hostField.text.toString().trim()
-        val user = userField.text.toString().trim()
-        val port = portField.text.toString().trim().toIntOrNull()
-        if (address.isEmpty() || user.isEmpty()) {
-            Toast.makeText(this, R.string.ssh_demo_required, Toast.LENGTH_SHORT).show()
-            return false
-        }
-        if (port == null || port !in 1..65535) {
-            Toast.makeText(this, R.string.ssh_demo_bad_port, Toast.LENGTH_SHORT).show()
-            return false
-        }
-        val name = nameField.text.toString().trim().ifEmpty { address }
-        val jumps = jumpsField.text.toString().split(',').map { it.trim() }.filter { it.isNotEmpty() }
-        val forwardsText = forwardsField.text.toString().trim()
-        if (forwardsText.isNotEmpty() && runCatching { SshForward.parse(forwardsText) }.isFailure) {
-            Toast.makeText(this, R.string.ssh_demo_bad_forward, Toast.LENGTH_SHORT).show()
-            return false
-        }
-        if (jumps.any { !hosts.any { candidate -> candidate.name == it && candidate.id != existing?.id } }) {
-            val missing = jumps.first { jump -> hosts.none { it.name == jump && it.id != existing?.id } }
-            Toast.makeText(this, getString(R.string.ssh_demo_unknown_jump, missing), Toast.LENGTH_SHORT).show()
-            return false
-        }
-        if (hosts.any { it.id != existing?.id && it.name == name }) {
-            Toast.makeText(this, R.string.ssh_demo_duplicate, Toast.LENGTH_SHORT).show()
-            return false
-        }
-        val others = hosts.filter { it.id != existing?.id }
-        val map = others.associate { it.name to it.jumpNames() }.toMutableMap()
-        map[name] = jumps
-        if (jumps.any { jump -> reaches(jump, name, map, mutableSetOf()) }) {
-            Toast.makeText(this, R.string.ssh_demo_cycle, Toast.LENGTH_SHORT).show()
-            return false
-        }
-        val password = passwordField.text.toString()
-        val key = keyField.text.toString().trim()
-        if (password.isEmpty() && key.isEmpty()) {
-            Toast.makeText(this, R.string.ssh_demo_required, Toast.LENGTH_SHORT).show()
-            return false
-        }
-        val id = existing?.id ?: UUID.randomUUID().toString()
-        SshHostStore.upsert(
-            this,
-            SshHost(
-                id,
-                name,
-                address,
-                port,
-                user,
-                jumps.joinToString(","),
-                forwardsText,
-            ),
-        )
-        if (key.isNotEmpty()) {
-            SshSecretStore.put(this, id, "key", key)
-            SshSecretStore.put(this, id, "passphrase", passphraseField.text.toString())
-            SshSecretStore.put(this, id, "password", null)
-        } else {
-            SshSecretStore.put(this, id, "password", password)
-            SshSecretStore.put(this, id, "key", null)
-            SshSecretStore.put(this, id, "passphrase", null)
-        }
-        reload()
-        return true
-    }
-
-    private fun reaches(start: String, goal: String, map: Map<String, List<String>>, seen: MutableSet<String>): Boolean {
-        if (start == goal) return true
-        if (!seen.add(start)) return false
-        return map[start].orEmpty().any { reaches(it, goal, map, seen) }
-    }
-
-    private fun field(hint: Int, value: String, inputType: Int = InputType.TYPE_CLASS_TEXT, multiline: Boolean = false) =
-        EditText(this).apply {
-            setHint(hint)
-            setText(value)
-            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
-            this.inputType = if (multiline) inputType or InputType.TYPE_TEXT_FLAG_MULTI_LINE else inputType
-            setSingleLine(!multiline)
-            if (multiline) {
-                minLines = 3
-                gravity = Gravity.TOP or Gravity.START
+            val text = LinearLayout(this@SshDemoActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                addView(TextView(this@SshDemoActivity).apply {
+                    text = host.name
+                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
+                })
+                addView(TextView(this@SshDemoActivity).apply {
+                    text = "${host.user}@${host.host}:${host.port}"
+                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+                })
             }
+            val more = TextView(this@SshDemoActivity).apply {
+                text = "⋮"
+                gravity = Gravity.CENTER
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22f)
+                isClickable = true
+                isFocusable = true
+                background = touchFeedback()
+                setPadding(dp(8), dp(4), dp(8), dp(4))
+                setOnClickListener { hostMenu(host) }
+            }
+            row.addView(avatar)
+            row.addView(text)
+            row.addView(more)
+            return row
         }
+    }
 }
