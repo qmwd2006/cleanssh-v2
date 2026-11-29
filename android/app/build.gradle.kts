@@ -88,6 +88,7 @@ android {
     }
 
     packaging {
+        resources.excludes += "org/bouncycastle/pqc/**"
         jniLibs.useLegacyPackaging = false
     }
 
