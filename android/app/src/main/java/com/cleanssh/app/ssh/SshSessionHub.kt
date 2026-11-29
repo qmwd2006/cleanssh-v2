@@ -10,11 +10,10 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
 /**
- * Process-wide owner of the SSH tabs, their chains and native terminals. An Activity may be
- * recreated (theme, locale, process configuration) without closing a shell; [SshSessionService]
- * keeps the process alive while it is in the background.
+ * Service-owned SSH tabs, chains and native terminals. The Activity only binds and renders them;
+ * [SshSessionService] keeps the process alive while it is in the background.
  */
-internal object SshSessionHub {
+internal class SshSessionHub(context: Context) {
     interface Listener {
         fun onSessionsChanged()
         fun onTitle(id: Long, title: String)
@@ -36,7 +35,7 @@ internal object SshSessionHub {
     private val tabs = mutableListOf<Tab>()
     private val listeners = CopyOnWriteArrayList<Listener>()
     private val main = Handler(Looper.getMainLooper())
-    private var appContext: Context? = null
+    private val appContext: Context = context.applicationContext
     private var nextId = 0L
     private var lightTheme = false
 
@@ -55,12 +54,18 @@ internal object SshSessionHub {
         }
     }
 
-    fun start(context: Context) {
-        if (appContext != null) return
-        appContext = context.applicationContext
+    init {
         runCatching {
-            appContext?.getSystemService(ConnectivityManager::class.java)
+            appContext.getSystemService(ConnectivityManager::class.java)
                 ?.registerDefaultNetworkCallback(networkCallback)
+        }
+    }
+
+    fun shutdown() {
+        closeAll()
+        runCatching {
+            appContext.getSystemService(ConnectivityManager::class.java)
+                ?.unregisterNetworkCallback(networkCallback)
         }
     }
 
@@ -123,7 +128,7 @@ internal object SshSessionHub {
 
     private fun connect(tab: Tab) {
         if (!tabs.contains(tab) || tab.chain != null) return
-        val context = appContext ?: return
+        val context = appContext
         tab.state = context.getString(R.string.ssh_demo_connecting)
         sessionsChanged()
         val opened = SshChain(context, tab.host)
@@ -219,7 +224,7 @@ internal object SshSessionHub {
     }
 
     private fun scheduleReconnect(tab: Tab) {
-        if (!tabs.contains(tab) || appContext == null) return
+        if (!tabs.contains(tab)) return
         cancelRetry(tab)
         val delay = (1_000L shl minOf(tab.retryAttempt, 4)).coerceAtMost(30_000L)
         tab.retryAttempt++
@@ -233,7 +238,7 @@ internal object SshSessionHub {
         }
         tab.retryRunnable = runnable
         main.postDelayed(runnable, delay)
-        tab.state = text(R.string.ssh_demo_reconnecting, delay / 1_000L)
+        tab.state = appContext.getString(R.string.ssh_demo_reconnecting, delay / 1_000L)
         sessionsChanged()
     }
 
@@ -245,8 +250,7 @@ internal object SshSessionHub {
         if (Looper.myLooper() == Looper.getMainLooper()) block() else main.post(block)
     }
 
-    private fun text(id: Int, value: String): String =
-        appContext?.getString(id, value) ?: appContext?.getString(id).orEmpty()
+    private fun text(id: Int, value: String): String = appContext.getString(id, value)
 
-    private fun text(id: Int): String = appContext?.getString(id).orEmpty()
+    private fun text(id: Int): String = appContext.getString(id)
 }

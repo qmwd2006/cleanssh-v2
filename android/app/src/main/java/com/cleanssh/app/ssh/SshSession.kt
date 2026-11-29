@@ -46,6 +46,13 @@ internal class SshSession(
         }
     }
 
+    /** Updates the native terminal's light/dark palette without recreating the tab. */
+    fun setTheme(light: Boolean) {
+        if (tab == 0L) return
+        VtNative.setTheme(tab, light)
+        view?.invalidate()
+    }
+
     override fun resize(cols: Int, rows: Int, cellWidth: Int, cellHeight: Int) {
         if (!running || tab == 0L) return
         val replies = VtNative.resize(tab, cols, rows, cellWidth, cellHeight)

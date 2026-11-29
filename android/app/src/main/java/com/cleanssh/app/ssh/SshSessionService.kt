@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.os.Binder
 import android.os.IBinder
 
 /**
@@ -14,8 +15,16 @@ import android.os.IBinder
  * process priority and shows the ongoing session notification.
  */
 class SshSessionService : Service() {
+    internal lateinit var hub: SshSessionHub
+    private val binder = LocalBinder()
+
+    inner class LocalBinder : Binder() {
+        val service: SshSessionService get() = this@SshSessionService
+    }
+
     override fun onCreate() {
         super.onCreate()
+        hub = SshSessionHub(this)
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(
@@ -50,12 +59,18 @@ class SshSessionService : Service() {
         return START_NOT_STICKY
     }
 
-    override fun onBind(intent: Intent?): IBinder? = null
+    override fun onBind(intent: Intent?): IBinder = binder
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        SshSessionHub.closeAll()
+        hub.closeAll()
         stopSelf()
         super.onTaskRemoved(rootIntent)
+    }
+
+    override fun onDestroy() {
+        hub.shutdown()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        super.onDestroy()
     }
 
     private companion object {

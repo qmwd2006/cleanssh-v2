@@ -1,8 +1,11 @@
 package com.cleanssh.app.ssh
 
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Intent
+import android.content.ServiceConnection
 import android.os.Bundle
+import android.os.IBinder
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -31,10 +34,30 @@ class SshTerminalActivity : AppCompatActivity() {
 
     private var currentId: Long? = null
     private var destroyed = false
+    private var service: SshSessionService? = null
+    private var bound = false
+    private var requestedHost: SshHost? = null
+    private val hub get() = service?.hub
     private lateinit var status: TextView
     private lateinit var terminal: VtView
     private lateinit var tabBar: SshTabBar
     private lateinit var extraKeys: ExtraKeysView
+
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName, binder: IBinder) {
+            val connected = (binder as SshSessionService.LocalBinder).service
+            service = connected
+            bound = true
+            connected.hub.setLightTheme(isLightTheme())
+            connected.hub.addListener(hubListener)
+            adopt(requestedHost)
+        }
+
+        override fun onServiceDisconnected(name: ComponentName) {
+            service = null
+            bound = false
+        }
+    }
 
     private val hubListener = object : SshSessionHub.Listener {
         override fun onSessionsChanged() {
@@ -64,48 +87,27 @@ class SshTerminalActivity : AppCompatActivity() {
             isAppearanceLightNavigationBars = isLightTheme()
         }
         val requestedId = intent.getStringExtra(EXTRA_HOST)
-        val host = requestedId?.let { SshHostStore.find(this, it) }
+        requestedHost = requestedId?.let { SshHostStore.find(this, it) }
         buildUi()
-        SshSessionHub.start(applicationContext)
-        SshSessionHub.setLightTheme(isLightTheme())
-        SshSessionHub.addListener(hubListener)
-
-        val existing = SshSessionHub.entries()
-        if (existing.isEmpty()) {
-            if (host == null) {
-                finish()
-                return
-            }
-            currentId = SshSessionHub.open(host)
-        } else if (host != null && existing.none { it.host.id == host.id }) {
-            currentId = SshSessionHub.open(host)
-        }
-        startForegroundService(Intent(this, SshSessionService::class.java))
-        render()
+        val serviceIntent = Intent(this, SshSessionService::class.java)
+        startForegroundService(serviceIntent)
+        bound = bindService(serviceIntent, connection, BIND_AUTO_CREATE)
+        if (!bound) finish()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         val requestedId = intent.getStringExtra(EXTRA_HOST)
-        val host = requestedId?.let { SshHostStore.find(this, it) }
-        if (host != null) {
-            val entries = SshSessionHub.entries()
-            val existing = entries.firstOrNull { it.host.id == host.id }
-            if (existing != null) {
-                currentId = existing.id
-            } else {
-                currentId = SshSessionHub.open(host)
-            }
-        }
-        render()
+        requestedHost = requestedId?.let { SshHostStore.find(this, it) }
+        adopt(requestedHost)
     }
 
     override fun onResume() {
         super.onResume()
         if (!::terminal.isInitialized) return
         terminal.setFontSize(fontSizePx())
-        SshSessionHub.setLightTheme(isLightTheme())
+        hub?.setLightTheme(isLightTheme())
         render()
     }
 
@@ -176,9 +178,31 @@ class SshTerminalActivity : AppCompatActivity() {
         terminal.post { terminal.requestFocus() }
     }
 
+    private fun adopt(host: SshHost?) {
+        val h = hub ?: return
+        if (destroyed || isFinishing) return
+        val entries = h.entries()
+        if (entries.isEmpty()) {
+            if (host == null) {
+                finish()
+                return
+            }
+            currentId = h.open(host)
+        } else {
+            val existing = host?.let { requested -> entries.firstOrNull { it.host.id == requested.id } }
+            if (existing != null) {
+                currentId = existing.id
+            } else if (host != null) {
+                currentId = h.open(host)
+            }
+        }
+        render()
+    }
+
     private fun render() {
         if (destroyed || isFinishing) return
-        val entries = SshSessionHub.entries()
+        val h = hub ?: return
+        val entries = h.entries()
         if (entries.isEmpty()) {
             finish()
             return
@@ -186,13 +210,14 @@ class SshTerminalActivity : AppCompatActivity() {
         val entry = entries.firstOrNull { it.id == currentId } ?: entries.last()
         currentId = entry.id
         tabBar.render(entries.map { SshTabBar.Entry(it.id, it.title) }, currentId)
-        terminal.attach(SshSessionHub.session(entry.id))
+        terminal.attach(h.session(entry.id))
         status.text = entry.state
         status.isVisible = entry.state != getString(R.string.ssh_demo_connected)
     }
 
     private fun openTab(host: SshHost) {
-        currentId = SshSessionHub.open(host)
+        val h = hub ?: return
+        currentId = h.open(host)
         render()
     }
 
@@ -202,8 +227,9 @@ class SshTerminalActivity : AppCompatActivity() {
     }
 
     private fun closeTab(id: Long) {
-        SshSessionHub.close(id)
-        if (SshSessionHub.entries().isEmpty()) {
+        val h = hub ?: return
+        h.close(id)
+        if (h.entries().isEmpty()) {
             finish()
             return
         }
@@ -212,7 +238,7 @@ class SshTerminalActivity : AppCompatActivity() {
     }
 
     private fun reconnectCurrent() {
-        currentId?.let(SshSessionHub::reconnect)
+        currentId?.let { hub?.reconnect(it) }
     }
 
     private fun chooseHost() {
@@ -231,7 +257,7 @@ class SshTerminalActivity : AppCompatActivity() {
     }
 
     private fun listTabs() {
-        val entries = SshSessionHub.entries()
+        val entries = hub?.entries() ?: return
         if (entries.isEmpty()) return
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.ssh_demo_tabs)
@@ -251,7 +277,7 @@ class SshTerminalActivity : AppCompatActivity() {
             menu.add(0, 3, 3, getString(R.string.ssh_demo_close_tab))
             setOnMenuItemClickListener {
                 when (it.itemId) {
-                    1 -> SshSessionHub.reconnect(id)
+                    1 -> hub?.reconnect(id)
                     2 -> startActivity(Intent(this@SshTerminalActivity, SshDemoActivity::class.java))
                     3 -> closeTab(id)
                     4 -> startActivity(Intent(this@SshTerminalActivity, SettingsActivity::class.java))
@@ -264,11 +290,17 @@ class SshTerminalActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         destroyed = true
-        SshSessionHub.removeListener(hubListener)
+        val h = hub
+        h?.removeListener(hubListener)
         if (::terminal.isInitialized) terminal.attach(null)
-        if (SshSessionHub.entries().isEmpty()) {
+        if (h?.entries().isEmpty() != false) {
             stopService(Intent(this, SshSessionService::class.java))
         }
+        if (bound) {
+            unbindService(connection)
+            bound = false
+        }
+        service = null
         super.onDestroy()
     }
 
@@ -308,11 +340,11 @@ class SshTerminalActivity : AppCompatActivity() {
 
     private inner class Host : VtView.Host {
         override fun onGrid(cols: Int, rows: Int, cellWidth: Int, cellHeight: Int) {
-            currentId?.let { SshSessionHub.resize(it, cols, rows, cellWidth, cellHeight) }
+            currentId?.let { hub?.resize(it, cols, rows, cellWidth, cellHeight) }
         }
 
         override fun onInput(data: ByteArray) {
-            currentId?.let { SshSessionHub.session(it)?.write(data) }
+            currentId?.let { hub?.session(it)?.write(data) }
         }
 
         override fun onFocus(session: TerminalSession, data: ByteArray) {
