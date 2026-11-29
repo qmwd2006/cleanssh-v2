@@ -117,16 +117,22 @@ internal class SshChain(private val context: Context, private val target: SshHos
      * fails with `no such algorithm: X25519 for provider BC`. Replace it with bcprov in this
      * process and point sshj at it. This is process-wide but only the demo uses sshj.
      */
-    @Synchronized
     private fun installBouncyCastle() {
-        val modern = "org.bouncycastle.jce.provider.BouncyCastleProvider"
-        if (Security.getProvider("BC")?.javaClass?.name != modern) {
-            Security.removeProvider("BC")
-            check(Security.addProvider(BouncyCastleProvider()) != -1) {
-                "cannot install the BouncyCastle provider"
+        synchronized(BC_LOCK) {
+            val modern = "org.bouncycastle.jce.provider.BouncyCastleProvider"
+            val current = Security.getProvider("BC")
+            if (current?.javaClass?.name != modern) {
+                if (current != null) Security.removeProvider("BC")
+                val added = Security.addProvider(BouncyCastleProvider())
+                check(
+                    added != -1 ||
+                        Security.getProvider("BC")?.javaClass?.name == modern,
+                ) {
+                    "cannot install the BouncyCastle provider"
+                }
             }
+            SecurityUtils.setSecurityProvider("BC")
         }
-        SecurityUtils.setSecurityProvider("BC")
     }
 
     private fun authenticate(client: SSHClient, hop: SshHost) {
@@ -232,6 +238,7 @@ internal class SshChain(private val context: Context, private val target: SshHos
     }
 
     private companion object {
+        private val BC_LOCK = Any()
         const val CONNECT_TIMEOUT_MS = 15_000
         const val KEEPALIVE_SECONDS = 30
     }
