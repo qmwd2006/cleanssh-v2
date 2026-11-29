@@ -28,6 +28,7 @@
     <string name="ssh_demo_connecting" translatable="false">Connecting…</string>
     <string name="ssh_demo_connected" translatable="false">Connected</string>
     <string name="ssh_demo_disconnected" translatable="false">Disconnected</string>
+    <string name="ssh_demo_disconnected_tap" translatable="false">Disconnected · Tap to reconnect</string>
     <string name="ssh_demo_failed" translatable="false">Connection failed: %1$s</string>
     <string name="ssh_demo_host_key_first" translatable="false">Trusted new host key %1$s</string>
     <string name="ssh_demo_host_key_mismatch" translatable="false">Host key changed! Expected %1$s, got %2$s</string>

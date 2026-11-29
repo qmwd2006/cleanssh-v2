@@ -85,6 +85,11 @@ class SshTerminalActivity : AppCompatActivity() {
             setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(4), dp(8), dp(4))
+            isClickable = true
+            isFocusable = true
+            background = touchFeedback()
+            contentDescription = getString(R.string.ssh_demo_reconnect)
+            setOnClickListener { reconnectCurrent() }
         }
         extraKeys = ExtraKeysView(this, Keys())
         terminal = VtView(this, Host()).apply {
@@ -212,7 +217,7 @@ class SshTerminalActivity : AppCompatActivity() {
             onEnd = {
                 runOnUiThread {
                     if (!tabs.contains(tab)) return@runOnUiThread
-                    tab.state = getString(R.string.ssh_demo_disconnected)
+                    tab.state = getString(R.string.ssh_demo_disconnected_tap)
                     updateStatus(tab)
                     renderTabs()
                 }
