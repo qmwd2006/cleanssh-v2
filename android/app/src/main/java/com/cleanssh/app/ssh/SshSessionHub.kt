@@ -337,3 +337,8 @@ internal class SshSessionHub(context: Context) {
         const val SAVED_CURRENT = "current"
     }
 }
+
+/** Whether the service has a persisted tab set even if the process was just restarted. */
+internal fun hasSavedSshSessions(context: Context): Boolean =
+    context.getSharedPreferences("cleanssh_v2_sessions", Context.MODE_PRIVATE)
+        .getString("tabs", null)?.isNotBlank() == true

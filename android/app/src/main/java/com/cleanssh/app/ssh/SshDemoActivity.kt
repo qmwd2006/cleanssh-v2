@@ -77,8 +77,9 @@ class SshDemoActivity : AppCompatActivity() {
     private fun openTerminalIfActive(): Boolean {
         if (intent.getBooleanExtra(EXTRA_KEEP_LIST, false)) return false
         if (intent.action != Intent.ACTION_MAIN) return false
-        val active = SshSessionService.active ?: return false
-        if (active.hub.entries().isEmpty()) return false
+        val active = SshSessionService.active
+        val hasActive = active?.hub?.entries()?.isNotEmpty() == true
+        if (!hasActive && !hasSavedSshSessions(this)) return false
         AppLog.i("ssh-ui", "launcher: active sessions, opening terminal")
         startActivity(Intent(this, SshTerminalActivity::class.java))
         finish()

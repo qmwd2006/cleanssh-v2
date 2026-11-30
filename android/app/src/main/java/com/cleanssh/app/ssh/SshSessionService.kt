@@ -91,9 +91,7 @@ class SshSessionService : Service() {
     override fun onBind(intent: Intent?): IBinder = binder
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        AppLog.w("ssh-service", "onTaskRemoved: closing all sessions")
-        hub.closeAll()
-        stopSelf()
+        AppLog.w("ssh-service", "onTaskRemoved: keeping sessions")
         super.onTaskRemoved(rootIntent)
     }
 
