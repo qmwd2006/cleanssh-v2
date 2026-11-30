@@ -20,6 +20,9 @@ class SshSessionService : Service() {
     companion object {
         @Volatile
         internal var active: SshSessionService? = null
+
+        private const val CHANNEL = "ssh_session"
+        private const val NOTIFICATION_ID = 1
     }
 
     internal lateinit var hub: SshSessionHub
@@ -103,10 +106,5 @@ class SshSessionService : Service() {
         wifiLock = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
-    }
-
-    private companion object {
-        const val CHANNEL = "ssh_session"
-        const val NOTIFICATION_ID = 1
     }
 }
