@@ -171,14 +171,6 @@ class SshDemoActivity : AppCompatActivity() {
             divider = themeColor(com.google.android.material.R.attr.colorOutlineVariant).toDrawable()
             dividerHeight = line()
             adapter = HostAdapter()
-            setOnItemClickListener { _, _, position, _ ->
-                val host = filteredHosts().getOrNull(position) ?: return@setOnItemClickListener
-                connect(host)
-            }
-            setOnItemLongClickListener { _, _, position, _ ->
-                filteredHosts().getOrNull(position)?.let { hostMenu(it) }
-                true
-            }
         }
         connectionsAdapter = list.adapter as HostAdapter
         connectionsList = list
@@ -440,7 +432,14 @@ class SshDemoActivity : AppCompatActivity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 background = touchFeedback()
+                isClickable = true
+                isFocusable = true
                 setPadding(dp(4), dp(10), dp(4), dp(10))
+                setOnClickListener { connect(host) }
+                setOnLongClickListener {
+                    hostMenu(host)
+                    true
+                }
             }
             val avatar = TextView(this@SshDemoActivity).apply {
                 text = host.name.take(1).uppercase()
