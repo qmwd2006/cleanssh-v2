@@ -7,6 +7,9 @@ import android.os.Handler
 import android.os.Looper
 import androidx.core.content.edit
 import net.schmizz.sshj.connection.channel.direct.Session
+import java.io.InterruptedIOException
+import java.net.SocketException
+import java.net.UnknownHostException
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
@@ -243,10 +246,18 @@ internal class SshSessionHub(context: Context) {
             return
         }
         val message = opened.keyError ?: error.message ?: error.javaClass.simpleName
-        tab.state = text(R.string.ssh_demo_failed, message)
         if (tab.chain === opened) tab.chain = null
         opened.close()
-        sessionsChanged()
+        val retryable = opened.keyError == null &&
+            (error is SocketException || error is UnknownHostException || error is InterruptedIOException)
+        if (retryable) {
+            AppLog.i("ssh-hub", "network-level connect failure; retrying ${tab.host.name}")
+            tab.state = text(R.string.ssh_demo_disconnected_tap)
+            scheduleReconnect(tab)
+        } else {
+            tab.state = text(R.string.ssh_demo_failed, message)
+            sessionsChanged()
+        }
     }
 
     private fun disconnect(tab: Tab) {
