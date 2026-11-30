@@ -38,7 +38,7 @@ class SshSessionService : Service() {
                 acquire()
             }
         wifiLock = getSystemService(WifiManager::class.java)
-            ?.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "cleanssh:wifi")
+            ?.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "cleanssh:wifi")
             ?.apply {
                 setReferenceCounted(false)
                 runCatching { acquire() }
