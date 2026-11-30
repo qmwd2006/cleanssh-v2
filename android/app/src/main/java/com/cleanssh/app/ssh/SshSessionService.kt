@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.net.wifi.WifiManager
 import android.os.Binder
 import android.os.IBinder
 import android.os.PowerManager
@@ -19,6 +20,7 @@ class SshSessionService : Service() {
     internal lateinit var hub: SshSessionHub
     private val binder = LocalBinder()
     private lateinit var wakeLock: PowerManager.WakeLock
+    private var wifiLock: WifiManager.WifiLock? = null
 
     inner class LocalBinder : Binder() {
         val service: SshSessionService get() = this@SshSessionService
@@ -35,6 +37,13 @@ class SshSessionService : Service() {
                 setReferenceCounted(false)
                 acquire()
             }
+        wifiLock = getSystemService(WifiManager::class.java)
+            ?.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "cleanssh:wifi")
+            ?.apply {
+                setReferenceCounted(false)
+                runCatching { acquire() }
+            }
+        AppLog.i("ssh-service", "locks acquired wake=${wakeLock.isHeld} wifi=${wifiLock?.isHeld == true}")
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(
@@ -83,6 +92,8 @@ class SshSessionService : Service() {
         AppLog.w("ssh-service", "onDestroy")
         hub.shutdown()
         if (::wakeLock.isInitialized && wakeLock.isHeld) wakeLock.release()
+        wifiLock?.let { if (it.isHeld) it.release() }
+        wifiLock = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }

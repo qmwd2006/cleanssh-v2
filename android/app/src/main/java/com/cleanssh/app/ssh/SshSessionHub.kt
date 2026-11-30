@@ -56,6 +56,14 @@ internal class SshSessionHub(context: Context) {
                 }
             }
         }
+
+        override fun onLost(network: Network) {
+            AppLog.w("ssh-hub", "network lost")
+        }
+
+        override fun onUnavailable() {
+            AppLog.w("ssh-hub", "network unavailable")
+        }
     }
 
     init {
