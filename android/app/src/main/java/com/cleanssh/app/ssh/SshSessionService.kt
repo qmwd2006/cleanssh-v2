@@ -17,6 +17,11 @@ import android.os.PowerManager
  * background/Doze; the activity only binds to render it.
  */
 class SshSessionService : Service() {
+    companion object {
+        @Volatile
+        internal var active: SshSessionService? = null
+    }
+
     internal lateinit var hub: SshSessionHub
     private val binder = LocalBinder()
     private lateinit var wakeLock: PowerManager.WakeLock
@@ -55,6 +60,7 @@ class SshSessionService : Service() {
                 setShowBadge(false)
             },
         )
+        active = this
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -90,6 +96,7 @@ class SshSessionService : Service() {
 
     override fun onDestroy() {
         AppLog.w("ssh-service", "onDestroy")
+        if (active === this) active = null
         hub.shutdown()
         if (::wakeLock.isInitialized && wakeLock.isHeld) wakeLock.release()
         wifiLock?.let { if (it.isHeld) it.release() }

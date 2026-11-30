@@ -310,7 +310,10 @@ class SshTerminalActivity : AppCompatActivity() {
             setOnMenuItemClickListener {
                 when (it.itemId) {
                     1 -> hub?.reconnect(id)
-                    2 -> startActivity(Intent(this@SshTerminalActivity, SshDemoActivity::class.java))
+                    2 -> startActivity(
+                        Intent(this@SshTerminalActivity, SshDemoActivity::class.java)
+                            .putExtra(SshDemoActivity.EXTRA_KEEP_LIST, true),
+                    )
                     3 -> closeTab(id)
                     4 -> startActivity(Intent(this@SshTerminalActivity, SettingsActivity::class.java))
                     5 -> startActivity(Intent(this@SshTerminalActivity, LogActivity::class.java))
@@ -352,7 +355,10 @@ class SshTerminalActivity : AppCompatActivity() {
         override fun newTab() = chooseHost()
 
         override fun hosts() {
-            startActivity(Intent(this@SshTerminalActivity, SshDemoActivity::class.java))
+            startActivity(
+                Intent(this@SshTerminalActivity, SshDemoActivity::class.java)
+                    .putExtra(SshDemoActivity.EXTRA_KEEP_LIST, true),
+            )
         }
 
         override fun menu(anchor: View) = showMenu(anchor)

@@ -30,6 +30,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /** Connection manager: custom flat UI matching the terminal, not a Material 3 navigation shell. */
 class SshDemoActivity : AppCompatActivity() {
+    companion object {
+        const val EXTRA_KEEP_LIST = "keep_list"
+    }
+
     private enum class Page(val icon: String, val label: Int) {
         CONNECTIONS("▤", R.string.nav_connections),
         FORWARDS("⇄", R.string.nav_forwards),
@@ -54,6 +58,7 @@ class SshDemoActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (openTerminalIfActive()) return
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = isLightTheme()
@@ -61,6 +66,23 @@ class SshDemoActivity : AppCompatActivity() {
         }
         buildShell()
         requestLocalNetworkAccess()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openTerminalIfActive()
+    }
+
+    private fun openTerminalIfActive(): Boolean {
+        if (intent.getBooleanExtra(EXTRA_KEEP_LIST, false)) return false
+        if (intent.action != Intent.ACTION_MAIN) return false
+        val active = SshSessionService.active ?: return false
+        if (active.hub.entries().isEmpty()) return false
+        AppLog.i("ssh-ui", "launcher: active sessions, opening terminal")
+        startActivity(Intent(this, SshTerminalActivity::class.java))
+        finish()
+        return true
     }
 
     private fun buildShell() {
