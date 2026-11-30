@@ -305,8 +305,9 @@ class SshTerminalActivity : AppCompatActivity() {
             menu.add(0, 1, 0, getString(R.string.ssh_demo_reconnect))
             menu.add(0, 2, 1, getString(R.string.ssh_demo_hosts))
             menu.add(0, 4, 2, getString(R.string.settings_title))
-            menu.add(0, 5, 3, getString(R.string.logs_title))
-            menu.add(0, 3, 4, getString(R.string.ssh_demo_close_tab))
+            menu.add(0, 6, 3, getString(R.string.nav_snippets))
+            menu.add(0, 5, 4, getString(R.string.logs_title))
+            menu.add(0, 3, 5, getString(R.string.ssh_demo_close_tab))
             setOnMenuItemClickListener {
                 when (it.itemId) {
                     1 -> hub?.reconnect(id)
@@ -317,11 +318,28 @@ class SshTerminalActivity : AppCompatActivity() {
                     3 -> closeTab(id)
                     4 -> startActivity(Intent(this@SshTerminalActivity, SettingsActivity::class.java))
                     5 -> startActivity(Intent(this@SshTerminalActivity, LogActivity::class.java))
+                    6 -> showSnippets(id)
                 }
                 true
             }
             show()
         }
+    }
+
+    private fun showSnippets(id: Long) {
+        val snippets = SshSnippetStore.load(this)
+        if (snippets.isEmpty()) {
+            Toast.makeText(this, R.string.snippet_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.snippets_title)
+            .setItems(snippets.map { it.name }.toTypedArray()) { _, which ->
+                val snippet = snippets[which]
+                hub?.session(id)?.write((snippet.command.trimEnd() + "\r").toByteArray())
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     override fun onDestroy() {

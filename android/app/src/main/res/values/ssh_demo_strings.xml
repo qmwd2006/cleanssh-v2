@@ -69,4 +69,15 @@
     <string name="section_authentication" translatable="false">Authentication</string>
     <string name="section_jump" translatable="false">Jump hosts</string>
     <string name="section_forwards" translatable="false">Port forwards</string>
+    <string name="nav_snippets" translatable="false">Snippets</string>
+    <string name="snippets_title" translatable="false">Snippets</string>
+    <string name="snippet_name" translatable="false">Name</string>
+    <string name="snippet_command" translatable="false">Command</string>
+    <string name="snippet_auto_run" translatable="false">Run after connect/reconnect</string>
+    <string name="snippet_new" translatable="false">New snippet</string>
+    <string name="snippet_edit" translatable="false">Edit snippet</string>
+    <string name="snippet_delete" translatable="false">Delete snippet</string>
+    <string name="snippet_required" translatable="false">Name and command are required.</string>
+    <string name="snippet_empty" translatable="false">No snippets yet.</string>
+    <string name="snippet_auto_summary" translatable="false">Auto-run · %1$s</string>
 </resources>

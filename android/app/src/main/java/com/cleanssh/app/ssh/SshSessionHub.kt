@@ -223,6 +223,13 @@ internal class SshSessionHub(context: Context) {
             },
         )
         opened.newHostKeys.forEach { listeners.forEach { l -> l.onNotice(text(R.string.ssh_demo_host_key_first, it)) } }
+        val autoSnippets = SshSnippetStore.load(appContext).filter { it.autoRun && it.command.isNotBlank() }
+        if (autoSnippets.isNotEmpty()) {
+            autoSnippets.forEach { snippet ->
+                next.write((snippet.command.trimEnd() + "\r").toByteArray())
+            }
+            AppLog.i("ssh-hub", "ran ${autoSnippets.size} auto snippet(s) for ${tab.host.name}")
+        }
         thread(isDaemon = true, name = "cleanssh-forwards") {
             try {
                 opened.startForwards()

@@ -38,6 +38,7 @@ class SshDemoActivity : AppCompatActivity() {
         CONNECTIONS("▤", R.string.nav_connections),
         FORWARDS("⇄", R.string.nav_forwards),
         IDENTITIES("◇", R.string.nav_identities),
+        SNIPPETS("⌘", R.string.nav_snippets),
         ME("☰", R.string.nav_me),
     }
 
@@ -164,6 +165,7 @@ class SshDemoActivity : AppCompatActivity() {
             Page.CONNECTIONS -> connectionsPage()
             Page.FORWARDS -> forwardsPage()
             Page.IDENTITIES -> identitiesPage()
+            Page.SNIPPETS -> snippetsPage()
             Page.ME -> mePage()
         }
         content.addView(page, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -290,6 +292,47 @@ class SshDemoActivity : AppCompatActivity() {
                     else -> getString(R.string.identity_missing)
                 }
                 list.addView(row("${host.name}  ·  $kind", host.user) { edit(host) })
+            }
+        }
+        val scroll = ScrollView(this).apply { addView(list) }
+        page.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        return page
+    }
+
+    private fun snippetsPage(): View {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), 0)
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(
+            title(R.string.nav_snippets),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        header.addView(textButton("+") {
+            startActivity(Intent(this, SnippetEditActivity::class.java))
+        })
+        page.addView(header)
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val snippets = SshSnippetStore.load(this)
+        if (snippets.isEmpty()) {
+            list.addView(emptyText(R.string.snippet_empty))
+        } else {
+            snippets.forEach { snippet ->
+                val summary = if (snippet.autoRun) {
+                    getString(R.string.snippet_auto_summary, snippet.command)
+                } else {
+                    snippet.command
+                }
+                list.addView(row(snippet.name, summary) {
+                    startActivity(
+                        Intent(this, SnippetEditActivity::class.java)
+                            .putExtra(SnippetEditActivity.EXTRA_SNIPPET, snippet.id),
+                    )
+                })
             }
         }
         val scroll = ScrollView(this).apply { addView(list) }
