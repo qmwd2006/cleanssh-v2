@@ -59,6 +59,12 @@
     <string name="identity_missing" translatable="false">No credential</string>
     <string name="me_settings_summary" translatable="false">Terminal theme, font and app settings</string>
     <string name="me_version" translatable="false">Version</string>
+    <string name="me_logs_summary" translatable="false">Inspect SSH connection and service events</string>
+    <string name="logs_title" translatable="false">Logs</string>
+    <string name="logs_copy" translatable="false">Copy</string>
+    <string name="logs_clear" translatable="false">Clear</string>
+    <string name="logs_copied" translatable="false">Logs copied</string>
+    <string name="logs_empty" translatable="false">No logs yet.</string>
     <string name="section_basics" translatable="false">Basics</string>
     <string name="section_authentication" translatable="false">Authentication</string>
     <string name="section_jump" translatable="false">Jump hosts</string>

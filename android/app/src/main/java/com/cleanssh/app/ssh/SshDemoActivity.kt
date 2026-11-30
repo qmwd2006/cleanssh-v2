@@ -286,6 +286,9 @@ class SshDemoActivity : AppCompatActivity() {
         page.addView(row(getString(R.string.me_version), "CleanSSH-V2") {
             Toast.makeText(this, R.string.me_version, Toast.LENGTH_SHORT).show()
         })
+        page.addView(row(getString(R.string.logs_title), getString(R.string.me_logs_summary)) {
+            startActivity(Intent(this, LogActivity::class.java))
+        })
         return page
     }
 

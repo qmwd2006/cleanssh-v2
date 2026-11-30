@@ -6,6 +6,7 @@ import android.app.Application
 class CleansshApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        AppLog.init(this)
         SshSettings.applyTheme(this)
     }
 }

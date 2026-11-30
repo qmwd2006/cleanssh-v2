@@ -49,6 +49,7 @@ class SshTerminalActivity : AppCompatActivity() {
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) {
+            AppLog.i("ssh-ui", "service connected")
             if (destroyed || isFinishing) return
             val connected = (binder as SshSessionService.LocalBinder).service
             service = connected
@@ -59,6 +60,7 @@ class SshTerminalActivity : AppCompatActivity() {
         }
 
         override fun onServiceDisconnected(name: ComponentName) {
+            AppLog.w("ssh-ui", "service disconnected")
             service = null
             bound = false
         }
@@ -303,13 +305,15 @@ class SshTerminalActivity : AppCompatActivity() {
             menu.add(0, 1, 0, getString(R.string.ssh_demo_reconnect))
             menu.add(0, 2, 1, getString(R.string.ssh_demo_hosts))
             menu.add(0, 4, 2, getString(R.string.settings_title))
-            menu.add(0, 3, 3, getString(R.string.ssh_demo_close_tab))
+            menu.add(0, 5, 3, getString(R.string.logs_title))
+            menu.add(0, 3, 4, getString(R.string.ssh_demo_close_tab))
             setOnMenuItemClickListener {
                 when (it.itemId) {
                     1 -> hub?.reconnect(id)
                     2 -> startActivity(Intent(this@SshTerminalActivity, SshDemoActivity::class.java))
                     3 -> closeTab(id)
                     4 -> startActivity(Intent(this@SshTerminalActivity, SettingsActivity::class.java))
+                    5 -> startActivity(Intent(this@SshTerminalActivity, LogActivity::class.java))
                 }
                 true
             }
@@ -318,6 +322,7 @@ class SshTerminalActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        AppLog.i("ssh-ui", "onDestroy finishing=$isFinishing changing=$isChangingConfigurations")
         destroyed = true
         val h = hub
         h?.removeListener(hubListener)

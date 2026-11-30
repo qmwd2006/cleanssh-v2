@@ -5,7 +5,6 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import androidx.core.content.edit
 import net.schmizz.sshj.connection.channel.direct.Session
 import java.util.concurrent.CopyOnWriteArrayList
@@ -45,6 +44,7 @@ internal class SshSessionHub(context: Context) {
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
+            AppLog.i("ssh-hub", "network available")
             post {
                 tabs.toList().forEach { tab ->
                     if (tab.chain == null && tab.session?.isRunning != true) {
@@ -156,6 +156,7 @@ internal class SshSessionHub(context: Context) {
     private fun connect(tab: Tab) {
         if (!tabs.contains(tab) || tab.chain != null) return
         val context = appContext
+        AppLog.i("ssh-hub", "connect ${tab.host.name}")
         tab.state = context.getString(R.string.ssh_demo_connecting)
         sessionsChanged()
         val opened = SshChain(context, tab.host)
@@ -182,6 +183,7 @@ internal class SshSessionHub(context: Context) {
         }
         VtNative.setTheme(handle, lightTheme)
         val next = SshSession(handle, shell, opened)
+        AppLog.i("ssh-hub", "connected ${tab.host.name} tab=$handle")
         tab.session = next
         tab.retryAttempt = 0
         cancelRetry(tab)
@@ -198,6 +200,7 @@ internal class SshSessionHub(context: Context) {
             onEnd = {
                 post {
                     if (!tabs.contains(tab) || tab.session !== next) return@post
+                    AppLog.w("ssh-hub", "session ended ${tab.host.name}")
                     disconnect(tab)
                     scheduleReconnect(tab)
                 }
@@ -226,7 +229,7 @@ internal class SshSessionHub(context: Context) {
     }
 
     private fun onFailed(tab: Tab, opened: SshChain, error: Exception) {
-        Log.w("CleanSSH", "SSH connect failed for ${tab.host.name}: ${error.message}", error)
+        AppLog.w("ssh-hub", "connect failed for ${tab.host.name}", error)
         if (!tabs.contains(tab)) {
             opened.close()
             return
@@ -266,6 +269,7 @@ internal class SshSessionHub(context: Context) {
         }
         tab.retryRunnable = runnable
         main.postDelayed(runnable, delay)
+        AppLog.i("ssh-hub", "reconnect ${tab.host.name} in ${delay / 1_000L}s")
         tab.state = appContext.getString(R.string.ssh_demo_reconnecting, delay / 1_000L)
         sessionsChanged()
     }
@@ -287,6 +291,7 @@ internal class SshSessionHub(context: Context) {
         }
         currentId = tabs.firstOrNull { it.host.id == savedCurrent }?.id
         if (tabs.isNotEmpty()) {
+            AppLog.i("ssh-hub", "restored ${tabs.size} session(s)")
             save()
             sessionsChanged()
         }

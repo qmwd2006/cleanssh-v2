@@ -27,6 +27,7 @@ class SshSessionService : Service() {
     @SuppressLint("WakelockTimeout")
     override fun onCreate() {
         super.onCreate()
+        AppLog.i("ssh-service", "onCreate")
         hub = SshSessionHub(this)
         wakeLock = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "cleanssh:ssn")
@@ -48,6 +49,7 @@ class SshSessionService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        AppLog.i("ssh-service", "onStartCommand startId=$startId")
         val open = PendingIntent.getActivity(
             this,
             0,
@@ -71,12 +73,14 @@ class SshSessionService : Service() {
     override fun onBind(intent: Intent?): IBinder = binder
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+        AppLog.w("ssh-service", "onTaskRemoved: closing all sessions")
         hub.closeAll()
         stopSelf()
         super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
+        AppLog.w("ssh-service", "onDestroy")
         hub.shutdown()
         if (::wakeLock.isInitialized && wakeLock.isHeld) wakeLock.release()
         stopForeground(STOP_FOREGROUND_REMOVE)

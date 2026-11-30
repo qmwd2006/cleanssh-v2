@@ -1,7 +1,6 @@
 package com.cleanssh.app.ssh
 
 import android.os.SystemClock
-import android.util.Log
 import net.schmizz.sshj.connection.channel.direct.Session
 import java.io.IOException
 import java.util.concurrent.Executors
@@ -70,6 +69,7 @@ internal class SshSession(
 
     /** Reads the channel from now on; [onTitle], [onEnd] and [onOutput] run on this thread. */
     fun startPump(onTitle: (String) -> Unit, onEnd: () -> Unit, onOutput: () -> Unit = {}) {
+        AppLog.i("ssh-session", "pump start tab=$tab")
         thread(isDaemon = true, name = "ssh-demo-pump") {
             try {
                 val buffer = ByteArray(64 * 1024)
@@ -97,9 +97,10 @@ internal class SshSession(
                     }
                 }
             } catch (e: IOException) {
-                Log.w("CleanSSH", "SSH pump ended: ${e.javaClass.simpleName}: ${e.message}", e)
+                AppLog.w("ssh-session", "pump ended tab=$tab", e)
             } finally {
                 running = false
+                AppLog.i("ssh-session", "pump finished tab=$tab running=$running")
                 if (ended.compareAndSet(false, true)) onEnd()
             }
         }
@@ -107,6 +108,7 @@ internal class SshSession(
 
     fun close() {
         if (!closed.compareAndSet(false, true)) return
+        AppLog.i("ssh-session", "close tab=$tab")
         running = false
         writer.shutdownNow()
         runCatching { shell.close() }
