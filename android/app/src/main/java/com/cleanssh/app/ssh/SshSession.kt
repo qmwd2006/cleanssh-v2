@@ -1,6 +1,7 @@
 package com.cleanssh.app.ssh
 
 import android.os.SystemClock
+import android.util.Log
 import net.schmizz.sshj.connection.channel.direct.Session
 import java.io.IOException
 import java.util.concurrent.Executors
@@ -95,8 +96,8 @@ internal class SshSession(
                         onTitle(title)
                     }
                 }
-            } catch (_: IOException) {
-                // The channel is gone
+            } catch (e: IOException) {
+                Log.w("CleanSSH", "SSH pump ended: ${e.javaClass.simpleName}: ${e.message}", e)
             } finally {
                 running = false
                 if (ended.compareAndSet(false, true)) onEnd()

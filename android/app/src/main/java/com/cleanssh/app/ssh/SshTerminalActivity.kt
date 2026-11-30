@@ -322,7 +322,9 @@ class SshTerminalActivity : AppCompatActivity() {
         val h = hub
         h?.removeListener(hubListener)
         if (::terminal.isInitialized) terminal.attach(null)
-        if (h?.entries()?.isEmpty() != false) {
+        // Only stop the service when this activity actually holds the hub and it is empty.
+        // A null hub means binding was not established yet; stopping there can kill a live session.
+        if (h != null && h.entries().isEmpty()) {
             stopService(Intent(this, SshSessionService::class.java))
         }
         if (bound) {

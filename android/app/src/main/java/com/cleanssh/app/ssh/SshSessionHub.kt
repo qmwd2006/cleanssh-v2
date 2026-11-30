@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.core.content.edit
 import net.schmizz.sshj.connection.channel.direct.Session
 import java.util.concurrent.CopyOnWriteArrayList
@@ -225,6 +226,7 @@ internal class SshSessionHub(context: Context) {
     }
 
     private fun onFailed(tab: Tab, opened: SshChain, error: Exception) {
+        Log.w("CleanSSH", "SSH connect failed for ${tab.host.name}: ${error.message}", error)
         if (!tabs.contains(tab)) {
             opened.close()
             return

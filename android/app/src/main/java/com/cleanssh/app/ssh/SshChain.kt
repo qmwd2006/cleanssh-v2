@@ -240,6 +240,6 @@ internal class SshChain(private val context: Context, private val target: SshHos
     private companion object {
         private val BC_LOCK = Any()
         const val CONNECT_TIMEOUT_MS = 15_000
-        const val KEEPALIVE_SECONDS = 30
+        const val KEEPALIVE_SECONDS = 15
     }
 }
