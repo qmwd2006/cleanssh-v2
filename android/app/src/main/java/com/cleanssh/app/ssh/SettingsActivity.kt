@@ -4,9 +4,16 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.text.InputType
+import android.text.method.PasswordTransformationMethod
+import android.view.WindowManager
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.RadioGroup
 import android.widget.SeekBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -15,6 +22,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.documentfile.provider.DocumentFile
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.radiobutton.MaterialRadioButton
 
@@ -24,6 +32,9 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var fontPreview: TextView
     private lateinit var fontSeek: SeekBar
     private lateinit var downloadDir: TextView
+    private lateinit var pinSwitch: MaterialSwitch
+    private lateinit var pinTimeoutValue: TextView
+    private lateinit var secureSwitch: MaterialSwitch
 
     private val chooseDownloadDir = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -95,6 +106,31 @@ class SettingsActivity : AppCompatActivity() {
         }
         renderDownloadDir()
 
+        pinSwitch = findViewById(R.id.pin_lock)
+        pinTimeoutValue = findViewById(R.id.pin_timeout_value)
+        secureSwitch = findViewById(R.id.secure_screen)
+        pinSwitch.isChecked = PinLockManager.isEnabled(this)
+        pinSwitch.setOnCheckedChangeListener { _, checked ->
+            if (checked && !PinLockManager.isEnabled(this)) {
+                pinSwitch.isChecked = false
+                promptSetPin()
+            } else if (!checked && PinLockManager.isEnabled(this)) {
+                PinLockManager.clear(this)
+                renderSecurity()
+            }
+        }
+        findViewById<LinearLayout>(R.id.pin_timeout_row).setOnClickListener { choosePinTimeout() }
+        secureSwitch.isChecked = PinLockManager.secureScreen(this)
+        secureSwitch.setOnCheckedChangeListener { _, checked ->
+            PinLockManager.setSecureScreen(this, checked)
+            if (checked) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
+        renderSecurity()
+
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
@@ -102,6 +138,72 @@ class SettingsActivity : AppCompatActivity() {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsetsCompat.CONSUMED
         }
+    }
+
+    private fun promptSetPin() {
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(8), dp(24), 0)
+        }
+        val first = pinField(R.string.pin_hint)
+        val second = pinField(R.string.pin_confirm_hint)
+        column.addView(first)
+        column.addView(second)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.pin_set_title)
+            .setView(column)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val pin = first.text.toString()
+                when {
+                    pin.length < 4 -> Toast.makeText(this, R.string.pin_short, Toast.LENGTH_SHORT).show()
+                    pin != second.text.toString() ->
+                        Toast.makeText(this, R.string.pin_mismatch, Toast.LENGTH_SHORT).show()
+                    else -> {
+                        PinLockManager.setPin(this, pin)
+                        pinSwitch.isChecked = true
+                        renderSecurity()
+                    }
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun pinField(hint: Int): EditText = EditText(this).apply {
+        this.hint = getString(hint)
+        inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        transformationMethod = PasswordTransformationMethod.getInstance()
+        importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO
+        setSingleLine()
+    }
+
+    private fun choosePinTimeout() {
+        val values = intArrayOf(0, 30, 60, 300)
+        val labels = values.map { timeoutLabel(it) }.toTypedArray()
+        val checked = values.indexOf(PinLockManager.timeoutSeconds(this)).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.pin_timeout)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                PinLockManager.setTimeoutSeconds(this, values[which])
+                renderSecurity()
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun timeoutLabel(seconds: Int): String = when (seconds) {
+        0 -> getString(R.string.pin_timeout_immediate)
+        30 -> getString(R.string.pin_timeout_30)
+        60 -> getString(R.string.pin_timeout_60)
+        else -> getString(R.string.pin_timeout_300)
+    }
+
+    private fun renderSecurity() {
+        pinTimeoutValue.text = timeoutLabel(PinLockManager.timeoutSeconds(this))
+        val enabled = PinLockManager.isEnabled(this)
+        pinTimeoutValue.alpha = if (enabled) 1f else 0.4f
+        pinTimeoutValue.isEnabled = enabled
     }
 
     private fun renderDownloadDir() {
