@@ -8,5 +8,6 @@ class CleansshApplication : Application() {
         super.onCreate()
         AppLog.init(this)
         SshSettings.applyTheme(this)
+        SshCredentialStore.migrate(this)
     }
 }

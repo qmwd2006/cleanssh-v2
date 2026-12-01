@@ -47,17 +47,14 @@
     <string name="ssh_demo_tab_number" translatable="false">%1$d</string>
     <string name="nav_connections">Connections</string>
     <string name="nav_forwards">Forwards</string>
-    <string name="nav_identities">Identities</string>
+    <string name="nav_identities">Credentials</string>
     <string name="nav_snippets">Snippets</string>
     <string name="nav_me">Me</string>
     <string name="search_connections">Search connections</string>
     <string name="connection_endpoint" translatable="false">%1$s@%2$s:%3$d</string>
     <string name="forward_for">From %1$s</string>
     <string name="empty_forwards">No port forwards. Add them in a connection.</string>
-    <string name="empty_identities">No credentials yet. Edit a connection.</string>
-    <string name="identity_private_key">Private key</string>
-    <string name="identity_password">Password</string>
-    <string name="identity_missing">No credential</string>
+    <string name="empty_identities">No credentials yet. Add one.</string>
     <string name="me_settings_summary">Terminal theme, font and app settings</string>
     <string name="me_version">Version</string>
     <string name="me_logs_summary">Inspect SSH connection and service events</string>
@@ -80,4 +77,36 @@
     <string name="snippet_required">Name and command are required.</string>
     <string name="snippet_empty">No snippets yet.</string>
     <string name="snippet_auto_summary">Auto-run · %1$s</string>
+    <string name="credential_new">New credential</string>
+    <string name="credential_edit">Edit credential</string>
+    <string name="credential_name">Name</string>
+    <string name="credential_username">Username</string>
+    <string name="credential_password">Password</string>
+    <string name="credential_key">Private key (OpenSSH/PEM)</string>
+    <string name="credential_passphrase">Key passphrase</string>
+    <string name="credential_public_key">Public key (authorized_keys)</string>
+    <string name="credential_generate">Generate key</string>
+    <string name="credential_import">Import key</string>
+    <string name="credential_export_private">Export private key</string>
+    <string name="credential_export_public">Export public key</string>
+    <string name="credential_generating">Generating an RSA-3072 key…</string>
+    <string name="credential_generated">Key pair generated.</string>
+    <string name="credential_generate_failed">Could not generate a key pair.</string>
+    <string name="credential_imported">Private key imported.</string>
+    <string name="credential_import_failed">Could not read the private key.</string>
+    <string name="credential_exported">Key exported.</string>
+    <string name="credential_export_failed">Could not export the key.</string>
+    <string name="credential_export_private_empty">No private key to export.</string>
+    <string name="credential_export_public_empty">No public key to export.</string>
+    <string name="credential_required">Name, username and a password or private key are required.</string>
+    <string name="credential_delete">Delete credential</string>
+    <string name="credential_delete_confirm">Delete this credential? Connections using it will lose access.</string>
+    <string name="credential_select">Select credential</string>
+    <string name="credential_none">No credential (use inline password/key)</string>
+    <string name="credential_missing">Credential missing</string>
+    <string name="credential_summary">%1$s · %2$s</string>
+    <string name="credential_option">%1$s (%2$s)</string>
+    <string name="credential_key_auth">Key</string>
+    <string name="credential_password_auth">Password</string>
+    <string name="credential_help">Shared by connections. Secrets stay encrypted on this device.</string>
 </resources>

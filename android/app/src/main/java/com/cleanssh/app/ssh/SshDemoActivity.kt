@@ -277,21 +277,33 @@ class SshDemoActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), 0)
         }
-        page.addView(title(R.string.nav_identities), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(
+            title(R.string.nav_identities),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        header.addView(textButton("+") {
+            startActivity(Intent(this, CredentialEditActivity::class.java))
+        })
+        page.addView(header)
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val all = SshHostStore.load(this)
-        if (all.isEmpty()) {
+        val credentials = SshCredentialStore.load(this)
+        if (credentials.isEmpty()) {
             list.addView(emptyText(R.string.empty_identities))
         } else {
-            all.forEach { host ->
-                val key = SshSecretStore.get(this, host.id, "key")
-                val password = SshSecretStore.get(this, host.id, "password")
-                val kind = when {
-                    !key.isNullOrBlank() -> getString(R.string.identity_private_key)
-                    !password.isNullOrBlank() -> getString(R.string.identity_password)
-                    else -> getString(R.string.identity_missing)
-                }
-                list.addView(row("${host.name}  ·  $kind", host.user) { edit(host) })
+            credentials.forEach { credential ->
+                val kind = getString(
+                    if (credential.keyAuth) R.string.credential_key_auth else R.string.credential_password_auth,
+                )
+                list.addView(
+                    row(
+                        credential.name,
+                        getString(R.string.credential_summary, credential.username, kind),
+                    ) { editCredential(credential) },
+                )
             }
         }
         val scroll = ScrollView(this).apply { addView(list) }
@@ -427,6 +439,13 @@ class SshDemoActivity : AppCompatActivity() {
         startActivity(
             Intent(this, HostEditActivity::class.java)
                 .putExtra(HostEditActivity.EXTRA_HOST, host.id),
+        )
+    }
+
+    private fun editCredential(credential: SshCredential) {
+        startActivity(
+            Intent(this, CredentialEditActivity::class.java)
+                .putExtra(CredentialEditActivity.EXTRA_CREDENTIAL, credential.id),
         )
     }
 

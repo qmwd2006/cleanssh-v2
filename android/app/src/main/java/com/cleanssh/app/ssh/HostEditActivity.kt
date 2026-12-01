@@ -14,6 +14,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /** Full-screen connection editor in the same flat, code-built style as the manager. */
 class HostEditActivity : AppCompatActivity() {
@@ -26,11 +28,13 @@ class HostEditActivity : AppCompatActivity() {
     private lateinit var portField: EditText
     private lateinit var userField: EditText
     private lateinit var jumpsField: EditText
+    private lateinit var credentialField: TextView
     private lateinit var passwordField: EditText
     private lateinit var keyField: EditText
     private lateinit var passphraseField: EditText
     private lateinit var forwardsField: EditText
     private var existing: SshHost? = null
+    private var selectedCredentialId = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,11 +49,20 @@ class HostEditActivity : AppCompatActivity() {
 
     private fun buildUi() {
         val id = existing?.id ?: ""
+        selectedCredentialId = existing?.credentialId.orEmpty()
         nameField = field(R.string.ssh_demo_name, existing?.name.orEmpty())
         hostField = field(R.string.ssh_demo_host, existing?.host.orEmpty())
         portField = field(R.string.ssh_demo_port, (existing?.port ?: 22).toString(), InputType.TYPE_CLASS_NUMBER)
         userField = field(R.string.ssh_demo_user, existing?.user.orEmpty())
         jumpsField = field(R.string.ssh_demo_jumps, existing?.jumps.orEmpty())
+        credentialField = TextView(this).apply {
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
+            setPadding(0, dp(12), 0, dp(12))
+            isClickable = true
+            isFocusable = true
+            background = touchFeedback()
+            setOnClickListener { chooseCredential() }
+        }
         passwordField = field(
             R.string.ssh_demo_password,
             SshSecretStore.get(this, id, "password").orEmpty(),
@@ -72,6 +85,7 @@ class HostEditActivity : AppCompatActivity() {
             addField(portField)
             addField(userField)
             section(R.string.section_authentication)
+            addView(credentialField, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addField(passwordField)
             addField(keyField)
             addField(passphraseField)
@@ -80,6 +94,8 @@ class HostEditActivity : AppCompatActivity() {
             section(R.string.section_forwards)
             addField(forwardsField)
         }
+        updateCredentialUi()
+        SshCredentialStore.find(this, selectedCredentialId)?.let { userField.setText(it.username) }
         val scroll = ScrollView(this).apply { addView(column) }
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -147,11 +163,49 @@ class HostEditActivity : AppCompatActivity() {
             }
         }
 
+    private fun chooseCredential() {
+        val credentials = SshCredentialStore.load(this)
+        val labels = mutableListOf(getString(R.string.credential_none))
+        labels += credentials.map { getString(R.string.credential_option, it.name, it.username) }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.credential_select)
+            .setItems(labels.toTypedArray()) { _, which ->
+                if (which == 0) {
+                    selectedCredentialId = ""
+                } else {
+                    val credential = credentials[which - 1]
+                    selectedCredentialId = credential.id
+                    userField.setText(credential.username)
+                }
+                updateCredentialUi()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun updateCredentialUi() {
+        val credential = SshCredentialStore.find(this, selectedCredentialId)
+        credentialField.text = when {
+            selectedCredentialId.isBlank() -> getString(R.string.credential_none)
+            credential != null -> getString(R.string.credential_option, credential.name, credential.username)
+            else -> getString(R.string.credential_missing)
+        }
+        val linked = selectedCredentialId.isNotBlank()
+        passwordField.isVisible = !linked
+        keyField.isVisible = !linked
+        passphraseField.isVisible = !linked
+    }
+
     private fun save(): Boolean {
         val hosts = SshHostStore.load(this)
         val address = hostField.text.toString().trim()
-        val user = userField.text.toString().trim()
+        val linkedCredential = SshCredentialStore.find(this, selectedCredentialId)
+        val user = userField.text.toString().trim().ifEmpty { linkedCredential?.username.orEmpty() }
         val port = portField.text.toString().trim().toIntOrNull()
+        if (selectedCredentialId.isNotBlank() && linkedCredential == null) {
+            Toast.makeText(this, R.string.credential_missing, Toast.LENGTH_SHORT).show()
+            return false
+        }
         if (address.isEmpty() || user.isEmpty()) {
             Toast.makeText(this, R.string.ssh_demo_required, Toast.LENGTH_SHORT).show()
             return false
@@ -185,23 +239,25 @@ class HostEditActivity : AppCompatActivity() {
         }
         val password = passwordField.text.toString()
         val key = keyField.text.toString().trim()
-        if (password.isEmpty() && key.isEmpty()) {
+        if (linkedCredential == null && password.isEmpty() && key.isEmpty()) {
             Toast.makeText(this, R.string.ssh_demo_required, Toast.LENGTH_SHORT).show()
             return false
         }
         val id = existing?.id ?: java.util.UUID.randomUUID().toString()
         SshHostStore.upsert(
             this,
-            SshHost(id, name, address, port, user, jumps.joinToString(","), forwards),
+            SshHost(id, name, address, port, user, jumps.joinToString(","), forwards, selectedCredentialId),
         )
-        if (key.isNotEmpty()) {
-            SshSecretStore.put(this, id, "key", key)
-            SshSecretStore.put(this, id, "passphrase", passphraseField.text.toString())
-            SshSecretStore.put(this, id, "password", null)
-        } else {
-            SshSecretStore.put(this, id, "password", password)
-            SshSecretStore.put(this, id, "key", null)
-            SshSecretStore.put(this, id, "passphrase", null)
+        if (linkedCredential == null) {
+            if (key.isNotEmpty()) {
+                SshSecretStore.put(this, id, "key", key)
+                SshSecretStore.put(this, id, "passphrase", passphraseField.text.toString())
+                SshSecretStore.put(this, id, "password", null)
+            } else {
+                SshSecretStore.put(this, id, "password", password)
+                SshSecretStore.put(this, id, "key", null)
+                SshSecretStore.put(this, id, "passphrase", null)
+            }
         }
         return true
     }

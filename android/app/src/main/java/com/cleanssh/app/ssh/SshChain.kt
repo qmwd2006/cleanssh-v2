@@ -12,8 +12,6 @@ import net.schmizz.sshj.connection.channel.direct.PTYMode
 import net.schmizz.sshj.connection.channel.direct.Session
 import net.schmizz.sshj.connection.channel.forwarded.ConnectListener
 import net.schmizz.sshj.connection.channel.forwarded.RemotePortForwarder
-import net.schmizz.sshj.common.SecurityUtils
-import org.bouncycastle.jce.provider.BouncyCastleProvider
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
@@ -22,7 +20,6 @@ import java.io.OutputStream
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
-import java.security.Security
 import java.util.Collections
 import kotlin.concurrent.thread
 
@@ -51,7 +48,7 @@ internal class SshChain(private val context: Context, private val target: SshHos
     val newHostKeys: List<String> get() = verifiers.filter { it.firstTrust }.mapNotNull { it.actual }
 
     fun connect(): Session.Shell {
-        installBouncyCastle()
+        SshKeyTools.installBouncyCastle()
         val jumpNames = target.jumpNames()
         val jumps = jumpNames.map { name ->
             SshHostStore.findByName(context, name)
@@ -112,52 +109,43 @@ internal class SshChain(private val context: Context, private val target: SshHos
         return started
     }
 
-    /**
-     * Android ships a stripped `BC` provider without X25519; sshj's curve25519-sha256 otherwise
-     * fails with `no such algorithm: X25519 for provider BC`. Replace it with bcprov in this
-     * process and point sshj at it. This is process-wide but only the demo uses sshj.
-     */
-    private fun installBouncyCastle() {
-        synchronized(BC_LOCK) {
-            val modern = "org.bouncycastle.jce.provider.BouncyCastleProvider"
-            val current = Security.getProvider("BC")
-            if (current?.javaClass?.name != modern) {
-                if (current != null) Security.removeProvider("BC")
-                val added = Security.addProvider(BouncyCastleProvider())
-                check(
-                    added != -1 ||
-                        Security.getProvider("BC")?.javaClass?.name == modern,
-                ) {
-                    "cannot install the BouncyCastle provider"
-                }
-            }
-            SecurityUtils.setSecurityProvider("BC")
-        }
-    }
-
     private fun authenticate(client: SSHClient, hop: SshHost) {
-        val key = SshSecretStore.get(context, hop.id, "key")
+        val credential = SshCredentialStore.find(context, hop.credentialId)
+        val user = credential?.username?.takeIf { it.isNotBlank() } ?: hop.user
+        val key = if (credential != null) {
+            SshSecretStore.get(context, credential.id, "key")
+        } else {
+            SshSecretStore.get(context, hop.id, "key")
+        }
         if (key != null && key.isNotBlank()) {
             val file = File(context.cacheDir, "demo-key-${hop.id}")
             try {
                 file.writeText(key)
                 file.setReadable(false, false)
                 file.setReadable(true, true)
-                val passphrase = SshSecretStore.get(context, hop.id, "passphrase")
+                val passphrase = if (credential != null) {
+                    SshSecretStore.get(context, credential.id, "passphrase")
+                } else {
+                    SshSecretStore.get(context, hop.id, "passphrase")
+                }
                 val provider = if (passphrase == null || passphrase.isEmpty()) {
                     client.loadKeys(file.path)
                 } else {
                     client.loadKeys(file.path, passphrase)
                 }
-                client.authPublickey(hop.user, provider)
+                client.authPublickey(user, provider)
             } finally {
                 file.delete()
             }
             return
         }
-        val password = SshSecretStore.get(context, hop.id, "password")
+        val password = if (credential != null) {
+            SshSecretStore.get(context, credential.id, "password")
+        } else {
+            SshSecretStore.get(context, hop.id, "password")
+        }
         if (password == null || password.isEmpty()) throw IOException("no credentials for ${hop.name}")
-        client.authPassword(hop.user, password)
+        client.authPassword(user, password)
     }
 
     /** Starts the target's forwarding rules; a failure aborts the whole set. */
@@ -238,7 +226,6 @@ internal class SshChain(private val context: Context, private val target: SshHos
     }
 
     private companion object {
-        private val BC_LOCK = Any()
         const val CONNECT_TIMEOUT_MS = 15_000
         const val KEEPALIVE_SECONDS = 15
     }

@@ -58,6 +58,8 @@ internal data class SshHost(
     val user: String,
     val jumps: String,
     val forwards: String,
+    /** Links to an [SshCredential]; empty keeps the legacy per-host secrets. */
+    val credentialId: String = "",
 ) {
     fun jumpNames(): List<String> = jumps.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
@@ -91,6 +93,7 @@ internal object SshHostStore {
                     o.getString("user"),
                     o.optString("jumps", ""),
                     o.optString("forwards", ""),
+                    o.optString("credentialId", ""),
                 )
             }
         }.getOrDefault(emptyList())
@@ -107,7 +110,8 @@ internal object SshHostStore {
                     .put("port", host.port)
                     .put("user", host.user)
                     .put("jumps", host.jumps)
-                    .put("forwards", host.forwards),
+                    .put("forwards", host.forwards)
+                    .put("credentialId", host.credentialId),
             )
         }
         prefs(context).edit { putString(HOSTS, array.toString()) }
