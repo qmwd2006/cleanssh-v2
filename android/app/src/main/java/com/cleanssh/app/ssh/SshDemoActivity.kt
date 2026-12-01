@@ -294,16 +294,15 @@ class SshDemoActivity : AppCompatActivity() {
         if (credentials.isEmpty()) {
             list.addView(emptyText(R.string.empty_identities))
         } else {
+            val hosts = SshHostStore.load(this)
             credentials.forEach { credential ->
-                val kind = getString(
-                    if (credential.keyAuth) R.string.credential_key_auth else R.string.credential_password_auth,
-                )
-                list.addView(
-                    row(
-                        credential.name,
-                        getString(R.string.credential_summary, credential.username, kind),
-                    ) { editCredential(credential) },
-                )
+                val count = hosts.count { it.credentialId == credential.id }
+                val usage = when (count) {
+                    0 -> getString(R.string.credential_unused)
+                    1 -> getString(R.string.credential_used_one)
+                    else -> getString(R.string.credential_used_many, count)
+                }
+                list.addView(row(credential.name, usage) { editCredential(credential) })
             }
         }
         val scroll = ScrollView(this).apply { addView(list) }
