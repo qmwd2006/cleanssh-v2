@@ -85,6 +85,11 @@
     <string name="sftp_uploaded">已上传</string>
     <string name="sftp_downloaded">已下载</string>
     <string name="sftp_transfer_failed">传输失败：%1$s</string>
+    <string name="sftp_uploading">正在上传 %1$s</string>
+    <string name="sftp_downloading">正在下载 %1$s</string>
+    <string name="sftp_cancel">取消</string>
+    <string name="sftp_cancelled">传输已取消。</string>
+    <string name="sftp_transfer_channel">文件传输</string>
     <string name="sftp_save">保存</string>
     <string name="sftp_save_failed">保存失败。</string>
     <string name="sftp_preview_failed">预览失败：%1$s</string>

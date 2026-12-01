@@ -89,6 +89,11 @@
     <string name="sftp_uploaded">Uploaded</string>
     <string name="sftp_downloaded">Downloaded</string>
     <string name="sftp_transfer_failed">Transfer failed: %1$s</string>
+    <string name="sftp_uploading">Uploading %1$s</string>
+    <string name="sftp_downloading">Downloading %1$s</string>
+    <string name="sftp_cancel">Cancel</string>
+    <string name="sftp_cancelled">Transfer cancelled.</string>
+    <string name="sftp_transfer_channel">File transfers</string>
     <string name="sftp_save">Save</string>
     <string name="sftp_save_failed">Save failed.</string>
     <string name="sftp_preview_failed">Preview failed: %1$s</string>

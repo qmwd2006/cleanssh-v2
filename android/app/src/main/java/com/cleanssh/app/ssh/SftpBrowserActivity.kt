@@ -33,6 +33,7 @@ class SftpBrowserActivity : AppCompatActivity() {
     private var path = "/"
     private var hostId = ""
     private var destroyed = false
+    private var transferId = ""
     private lateinit var adapter: SftpAdapter
     private lateinit var pathView: TextView
     private lateinit var list: RecyclerView
@@ -169,28 +170,41 @@ class SftpBrowserActivity : AppCompatActivity() {
         val name = displayName(uri) ?: "upload-${System.currentTimeMillis()}"
         val target = if (targetPath.endsWith("/")) "$targetPath$name" else "$targetPath/$name"
         progress.isVisible = true
+        val id = "upload-${System.nanoTime()}"
+        transferId = id
         thread(isDaemon = true, name = "cleanssh-sftp-upload") {
             val temp = File(cacheDir, "sftp-${System.nanoTime()}")
             val result = runCatching {
                 contentResolver.openInputStream(uri)?.use { input ->
                     temp.outputStream().use { output -> input.copyTo(output) }
                 } ?: error("cannot open source")
-                synchronized(client) { client.put(temp.path, target) }
+                val total = temp.length()
+                SftpTransfer.start(this, id, name, upload = true, total = total)
+                synchronized(client) {
+                    client.put(SftpTransfer.input(this, id, name, temp.inputStream(), total), target)
+                }
             }
+            val wasCancelled = SftpTransfer.isCancelled(id)
+            SftpTransfer.finish(this, id)
             temp.delete()
             runOnUiThread {
                 if (destroyed) return@runOnUiThread
                 progress.isVisible = false
-                if (result.isSuccess) {
-                    Toast.makeText(this, R.string.sftp_uploaded, Toast.LENGTH_SHORT).show()
-                    open(targetPath)
-                } else {
-                    val error = result.exceptionOrNull()
-                    Toast.makeText(
-                        this,
-                        getString(R.string.sftp_transfer_failed, error?.message ?: error?.javaClass?.simpleName.orEmpty()),
-                        Toast.LENGTH_LONG,
-                    ).show()
+                if (transferId == id) transferId = ""
+                when {
+                    wasCancelled -> Toast.makeText(this, R.string.sftp_cancelled, Toast.LENGTH_SHORT).show()
+                    result.isSuccess -> {
+                        Toast.makeText(this, R.string.sftp_uploaded, Toast.LENGTH_SHORT).show()
+                        open(targetPath)
+                    }
+                    else -> {
+                        val error = result.exceptionOrNull()
+                        Toast.makeText(
+                            this,
+                            getString(R.string.sftp_transfer_failed, error?.message ?: error?.javaClass?.simpleName.orEmpty()),
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
                 }
             }
         }
@@ -211,6 +225,10 @@ class SftpBrowserActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         destroyed = true
+        if (transferId.isNotEmpty()) {
+            SftpTransfer.cancel(transferId)
+            SftpTransfer.finish(this, transferId)
+        }
         runCatching { sftp?.close() }
         runCatching { chain?.close() }
         sftp = null

@@ -22,6 +22,7 @@ import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import net.schmizz.sshj.sftp.SFTPClient
 import java.io.File
+import java.io.FileOutputStream
 import kotlin.concurrent.thread
 
 /** Clone-style remote preview for images, text/code and the first PDF page. */
@@ -43,6 +44,7 @@ class SftpPreviewActivity : AppCompatActivity() {
     private var sftp: SFTPClient? = null
     private var cacheFile: File? = null
     private var remoteName = ""
+    private var transferId = ""
     private var destroyed = false
     private lateinit var textScroll: ScrollView
     private lateinit var text: TextView
@@ -114,14 +116,37 @@ class SftpPreviewActivity : AppCompatActivity() {
                     return@thread
                 }
                 val file = File(cacheDir, "preview-${System.nanoTime()}")
-                synchronized(client) { client.get(remote, file.path) }
+                val id = "download-${System.nanoTime()}"
+                transferId = id
+                SftpTransfer.start(this, id, name, upload = false, total = size)
+                synchronized(client) {
+                    client.get(remote, SftpTransfer.output(this, id, name, FileOutputStream(file), size))
+                }
+                val wasCancelled = SftpTransfer.isCancelled(id)
+                SftpTransfer.finish(this, id)
+                if (transferId == id) transferId = ""
+                if (wasCancelled) {
+                    file.delete()
+                    runOnUiThread { if (!destroyed) showMessage(getString(R.string.sftp_cancelled)) }
+                    return@thread
+                }
                 cacheFile = file
                 runOnUiThread {
                     if (!destroyed) show(file, name)
                 }
             } catch (e: Exception) {
+                val wasCancelled = transferId.isNotEmpty() && SftpTransfer.isCancelled(transferId)
+                if (transferId.isNotEmpty()) {
+                    SftpTransfer.finish(this, transferId)
+                    transferId = ""
+                }
                 runOnUiThread {
-                    if (!destroyed) showMessage(getString(R.string.sftp_preview_failed, e.message ?: e.javaClass.simpleName))
+                    if (!destroyed) {
+                        showMessage(
+                            if (wasCancelled) getString(R.string.sftp_cancelled)
+                            else getString(R.string.sftp_preview_failed, e.message ?: e.javaClass.simpleName),
+                        )
+                    }
                 }
             }
         }
@@ -210,6 +235,10 @@ class SftpPreviewActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         destroyed = true
+        if (transferId.isNotEmpty()) {
+            SftpTransfer.cancel(transferId)
+            SftpTransfer.finish(this, transferId)
+        }
         runCatching { sftp?.close() }
         runCatching { chain?.close() }
         cacheFile?.delete()
