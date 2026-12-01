@@ -16,6 +16,8 @@ internal object SshSettings {
     private const val THEME = "theme"
     private const val FONT_SIZE = "font_size_dp"
     private const val KEEP_SCREEN_ON = "keep_screen_on"
+    private const val DOWNLOAD_TREE = "download_tree"
+    private const val DOWNLOAD_NAME = "download_tree_name"
 
     const val FONT_SIZE_MIN_DP = 8
     const val FONT_SIZE_MAX_DP = 24
@@ -43,6 +45,19 @@ internal object SshSettings {
 
     fun setKeepScreenOn(context: Context, on: Boolean) {
         prefs(context).edit { putBoolean(KEEP_SCREEN_ON, on) }
+    }
+
+    fun downloadTreeUri(context: Context): String =
+        prefs(context).getString(DOWNLOAD_TREE, "").orEmpty()
+
+    fun downloadTreeName(context: Context): String =
+        prefs(context).getString(DOWNLOAD_NAME, "").orEmpty()
+
+    fun setDownloadTree(context: Context, uri: String, name: String) {
+        prefs(context).edit {
+            putString(DOWNLOAD_TREE, uri)
+            putString(DOWNLOAD_NAME, name)
+        }
     }
 
     /** Applies the persisted mode process-wide; call before activities are created. */

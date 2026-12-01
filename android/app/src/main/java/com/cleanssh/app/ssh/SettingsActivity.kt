@@ -1,15 +1,20 @@
 package com.cleanssh.app.ssh
 
+import android.content.Intent
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Bundle
 import android.widget.RadioGroup
 import android.widget.SeekBar
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.documentfile.provider.DocumentFile
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.radiobutton.MaterialRadioButton
 
@@ -18,6 +23,17 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var fontValue: TextView
     private lateinit var fontPreview: TextView
     private lateinit var fontSeek: SeekBar
+    private lateinit var downloadDir: TextView
+
+    private val chooseDownloadDir = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            runCatching { contentResolver.takePersistableUriPermission(uri, flags) }
+            val name = DocumentFile.fromTreeUri(this, uri)?.name ?: uri.lastPathSegment.orEmpty()
+            SshSettings.setDownloadTree(this, uri.toString(), name)
+            renderDownloadDir()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -73,6 +89,12 @@ class SettingsActivity : AppCompatActivity() {
             SshSettings.setKeepScreenOn(this, checked)
         }
 
+        downloadDir = findViewById(R.id.download_dir)
+        findViewById<MaterialButton>(R.id.choose_download_dir).setOnClickListener {
+            chooseDownloadDir.launch(null)
+        }
+        renderDownloadDir()
+
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
@@ -80,6 +102,11 @@ class SettingsActivity : AppCompatActivity() {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsetsCompat.CONSUMED
         }
+    }
+
+    private fun renderDownloadDir() {
+        downloadDir.text = SshSettings.downloadTreeName(this)
+            .ifBlank { getString(R.string.download_folder_default) }
     }
 
     private fun applyFont(value: Int) {

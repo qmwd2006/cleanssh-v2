@@ -121,6 +121,7 @@ kotlin {
 dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core)
+    implementation(libs.androidx.documentfile)
     implementation(libs.androidx.recyclerview)
     implementation(libs.material)
     implementation(libs.sshj)

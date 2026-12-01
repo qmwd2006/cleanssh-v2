@@ -95,6 +95,12 @@
     <string name="sftp_unsupported">No preview for this file type.</string>
     <string name="logs_title">Logs</string>
     <string name="keep_screen_on">Keep screen on</string>
+    <string name="download_folder">Download folder</string>
+    <string name="choose">Choose</string>
+    <string name="download_folder_default">System Downloads</string>
+    <string name="share_saved">Saved</string>
+    <string name="share_none">No shared file.</string>
+    <string name="share_failed">Could not save: %1$s</string>
     <string name="logs_copy">Copy</string>
     <string name="logs_clear">Clear</string>
     <string name="logs_copied">Logs copied</string>
