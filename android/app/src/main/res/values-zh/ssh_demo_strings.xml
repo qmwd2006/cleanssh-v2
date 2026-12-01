@@ -123,7 +123,6 @@
     <string name="credential_deleted">凭据已删除。</string>
     <string name="credential_unused">未使用</string>
     <plurals name="credential_used">
-        <item quantity="one">%1$d 个连接使用</item>
         <item quantity="other">%1$d 个连接使用</item>
     </plurals>
     <string name="credential_summary">%1$s · %2$s</string>
