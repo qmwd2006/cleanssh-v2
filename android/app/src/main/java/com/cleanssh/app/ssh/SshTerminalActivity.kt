@@ -217,7 +217,7 @@ class SshTerminalActivity : AppCompatActivity() {
             isFocusable = true
             isFocusableInTouchMode = true
         }
-        val overlayView = layoutInflater.inflate(R.layout.view_terminal_connecting, null)
+        val overlayView = layoutInflater.inflate(R.layout.view_terminal_connecting, FrameLayout(this), false)
         overlay = overlayView
         overlayMessage = overlayView.findViewById(R.id.overlay_message)
         overlayView.findViewById<com.google.android.material.button.MaterialButton>(R.id.overlay_retry)
@@ -369,7 +369,7 @@ class SshTerminalActivity : AppCompatActivity() {
 
     private fun showSwitcher() {
         val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(this)
-        val view = layoutInflater.inflate(R.layout.session_switcher, null)
+        val view = layoutInflater.inflate(R.layout.session_switcher, FrameLayout(this), false)
         dialog.setContentView(view)
         val list = view.findViewById<LinearLayout>(R.id.sessions)
         hub?.entries().orEmpty().forEach { entry ->
@@ -416,7 +416,7 @@ class SshTerminalActivity : AppCompatActivity() {
     private fun showMenu(anchor: View) {
         val id = currentId ?: return
         val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(this)
-        val view = layoutInflater.inflate(R.layout.session_menu, null)
+        val view = layoutInflater.inflate(R.layout.session_menu, FrameLayout(this), false)
         dialog.setContentView(view)
         view.findViewById<TextView>(R.id.sheet_title).text =
             hub?.entries()?.firstOrNull { it.id == id }?.title.orEmpty()
