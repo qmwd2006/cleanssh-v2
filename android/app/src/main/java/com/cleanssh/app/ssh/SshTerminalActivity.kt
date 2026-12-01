@@ -299,7 +299,7 @@ class SshTerminalActivity : AppCompatActivity() {
             menu.add(0, 5, 4, getString(R.string.logs_title))
             menu.add(0, 7, 5, getString(R.string.keep_screen_on))
                 .setCheckable(true)
-                .setChecked(SshSettings.keepScreenOn(this))
+                .setChecked(SshSettings.keepScreenOn(this@SshTerminalActivity))
             menu.add(0, 3, 6, getString(R.string.ssh_demo_close_tab))
             setOnMenuItemClickListener {
                 when (it.itemId) {
@@ -313,8 +313,8 @@ class SshTerminalActivity : AppCompatActivity() {
                     5 -> startActivity(Intent(this@SshTerminalActivity, LogActivity::class.java))
                     6 -> showSnippets(id)
                     7 -> {
-                        val on = !SshSettings.keepScreenOn(this)
-                        SshSettings.setKeepScreenOn(this, on)
+                        val on = !SshSettings.keepScreenOn(this@SshTerminalActivity)
+                        SshSettings.setKeepScreenOn(this@SshTerminalActivity, on)
                         applyKeepScreenOn()
                     }
                 }
