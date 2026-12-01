@@ -27,6 +27,16 @@ internal object BackupManager {
             .put("snippets", snippets(context))
             .put("forwards", forwards(context))
             .put("totp", totp(context))
+            .put(
+                "settings",
+                JSONObject()
+                    .put("theme", SshSettings.themeMode(context).key)
+                    .put("font", SshSettings.fontSizeDp(context))
+                    .put("margin", SshSettings.terminalMarginDp(context))
+                    .put("bell", SshSettings.bellEnabled(context))
+                    .put("keyboard", SshSettings.showKeyboardOnResume(context))
+                    .put("keep_screen_on", SshSettings.keepScreenOn(context)),
+            )
         return encrypt(payload.toString(), password)
     }
 
@@ -115,6 +125,16 @@ internal object BackupManager {
         SshSnippetStore.replaceAll(context, snippets)
         SshForwardStore.replaceAll(context, forwards)
         TotpStore.replaceAll(context, totp)
+        json.optJSONObject("settings")?.let { settings ->
+            SshSettings.ThemeMode.entries.firstOrNull { it.key == settings.optString("theme") }
+                ?.let { SshSettings.setThemeMode(context, it) }
+            SshSettings.setFontSizeDp(context, settings.optInt("font", SshSettings.FONT_SIZE_DEFAULT_DP))
+            SshSettings.setTerminalMarginDp(context, settings.optInt("margin", 0))
+            SshSettings.setBellEnabled(context, settings.optBoolean("bell", true))
+            SshSettings.setShowKeyboardOnResume(context, settings.optBoolean("keyboard", false))
+            SshSettings.setKeepScreenOn(context, settings.optBoolean("keep_screen_on", false))
+            SshSettings.applyTheme(context)
+        }
     }
 
     private fun hosts(context: Context): JSONArray {
