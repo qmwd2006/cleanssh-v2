@@ -50,7 +50,7 @@ internal class TotpAdapter(
         val code = TextView(context).apply {
             gravity = Gravity.END
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 24f)
-            setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary))
+            setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary))
             isClickable = true
             isFocusable = true
             setPadding(dp(context, 12), dp(context, 4), 0, dp(context, 4))

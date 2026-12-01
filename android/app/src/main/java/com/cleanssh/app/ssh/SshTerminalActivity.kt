@@ -320,7 +320,7 @@ class SshTerminalActivity : AppCompatActivity() {
                 setTextColor(
                     themeColor(
                         if (entry.id == currentId) {
-                            com.google.android.material.R.attr.colorPrimary
+                            androidx.appcompat.R.attr.colorPrimary
                         } else {
                             com.google.android.material.R.attr.colorOnSurface
                         },
