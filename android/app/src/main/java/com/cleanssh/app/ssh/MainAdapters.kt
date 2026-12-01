@@ -20,8 +20,10 @@ internal class HostCardAdapter(
     private var items: List<SshHost> = emptyList()
 
     fun submit(values: List<SshHost>) {
+        val old = items.size
         items = values
-        notifyDataSetChanged()
+        if (old > 0) notifyItemRangeRemoved(0, old)
+        if (values.isNotEmpty()) notifyItemRangeInserted(0, values.size)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
@@ -60,8 +62,10 @@ internal class CredentialCardAdapter(
     private var items: List<SshCredential> = emptyList()
 
     fun submit(values: List<SshCredential>) {
+        val old = items.size
         items = values
-        notifyDataSetChanged()
+        if (old > 0) notifyItemRangeRemoved(0, old)
+        if (values.isNotEmpty()) notifyItemRangeInserted(0, values.size)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
@@ -102,8 +106,10 @@ internal class ForwardCardAdapter(
     private var items: List<SshForwardProfile> = emptyList()
 
     fun submit(values: List<SshForwardProfile>) {
+        val old = items.size
         items = values
-        notifyDataSetChanged()
+        if (old > 0) notifyItemRangeRemoved(0, old)
+        if (values.isNotEmpty()) notifyItemRangeInserted(0, values.size)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
@@ -148,8 +154,10 @@ internal class SnippetCardAdapter(
     private var items: List<SshSnippet> = emptyList()
 
     fun submit(values: List<SshSnippet>) {
+        val old = items.size
         items = values
-        notifyDataSetChanged()
+        if (old > 0) notifyItemRangeRemoved(0, old)
+        if (values.isNotEmpty()) notifyItemRangeInserted(0, values.size)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {

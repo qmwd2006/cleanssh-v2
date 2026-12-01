@@ -23,8 +23,10 @@ internal class SftpAdapter(
     private var items: List<SftpItem> = emptyList()
 
     fun submit(values: List<SftpItem>) {
+        val old = items.size
         items = values
-        notifyDataSetChanged()
+        if (old > 0) notifyItemRangeRemoved(0, old)
+        if (values.isNotEmpty()) notifyItemRangeInserted(0, values.size)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
