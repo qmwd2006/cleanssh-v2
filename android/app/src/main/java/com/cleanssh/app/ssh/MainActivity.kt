@@ -317,8 +317,9 @@ class MainActivity : AppCompatActivity() {
     private fun hostMenu(host: SshHost, anchor: TextView) {
         PopupMenu(this, anchor).apply {
             menu.add(0, 1, 0, getString(R.string.ssh_demo_edit))
-            menu.add(0, 2, 1, getString(R.string.ssh_demo_delete))
-            menu.add(0, 3, 2, getString(R.string.sftp_title))
+            menu.add(0, 3, 1, getString(R.string.sftp_title))
+            menu.add(0, 4, 2, getString(R.string.ssh_demo_forget_key))
+            menu.add(0, 2, 3, getString(R.string.ssh_demo_delete))
             setOnMenuItemClickListener {
                 when (it.itemId) {
                     1 -> startActivity(
@@ -330,6 +331,10 @@ class MainActivity : AppCompatActivity() {
                         Intent(this@MainActivity, SftpBrowserActivity::class.java)
                             .putExtra(SftpBrowserActivity.EXTRA_HOST, host.id),
                     )
+                    4 -> {
+                        SshHostStore.forgetHostKey(this, host.id)
+                        Toast.makeText(this, R.string.ssh_demo_forgotten, Toast.LENGTH_SHORT).show()
+                    }
                 }
                 true
             }
