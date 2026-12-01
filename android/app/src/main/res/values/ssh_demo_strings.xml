@@ -117,6 +117,7 @@
     <string name="pin_hint">PIN</string>
     <string name="pin_unlock">Unlock</string>
     <string name="pin_wrong">Wrong PIN.</string>
+    <string name="pin_locked_out">Try again in %1$d s</string>
     <string name="secure_screen">Block screenshots</string>
     <string name="authenticator_title">Authenticator</string>
     <string name="me_authenticator_summary">TOTP codes</string>

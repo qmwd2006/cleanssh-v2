@@ -113,6 +113,7 @@
     <string name="pin_hint">PIN</string>
     <string name="pin_unlock">解锁</string>
     <string name="pin_wrong">PIN 错误。</string>
+    <string name="pin_locked_out">%1$d 秒后重试</string>
     <string name="secure_screen">阻止截屏</string>
     <string name="authenticator_title">验证器</string>
     <string name="me_authenticator_summary">TOTP 验证码</string>

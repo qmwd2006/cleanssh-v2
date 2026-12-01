@@ -1,6 +1,8 @@
 package com.cleanssh.app.ssh
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
@@ -16,6 +18,13 @@ import com.google.android.material.textfield.TextInputEditText
 class LockActivity : AppCompatActivity() {
     private lateinit var pin: TextInputEditText
     private lateinit var error: TextView
+    private lateinit var unlockButton: MaterialButton
+    private val handler = Handler(Looper.getMainLooper())
+    private val tick = object : Runnable {
+        override fun run() {
+            updateLockout()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,7 +41,9 @@ class LockActivity : AppCompatActivity() {
         setContentView(R.layout.activity_lock)
         pin = findViewById(R.id.pin)
         error = findViewById(R.id.error)
-        findViewById<MaterialButton>(R.id.unlock).setOnClickListener { unlock() }
+        unlockButton = findViewById(R.id.unlock)
+        unlockButton.setOnClickListener { unlock() }
+        updateLockout()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = Unit
         })
@@ -46,6 +57,10 @@ class LockActivity : AppCompatActivity() {
     }
 
     private fun unlock() {
+        if (PinLockManager.lockoutRemainingSeconds(this) > 0) {
+            updateLockout()
+            return
+        }
         val value = pin.text.toString()
         if (PinLockManager.verify(this, value)) {
             finish()
@@ -54,10 +69,29 @@ class LockActivity : AppCompatActivity() {
             error.visibility = View.VISIBLE
             pin.setText("")
             Toast.makeText(this, R.string.pin_wrong, Toast.LENGTH_SHORT).show()
+            updateLockout()
+        }
+    }
+
+    private fun updateLockout() {
+        val remaining = PinLockManager.lockoutRemainingSeconds(this)
+        if (remaining > 0) {
+            error.text = getString(R.string.pin_locked_out, remaining)
+            error.visibility = View.VISIBLE
+            unlockButton.isEnabled = false
+            handler.removeCallbacks(tick)
+            handler.postDelayed(tick, 1000)
+        } else {
+            unlockButton.isEnabled = true
+            handler.removeCallbacks(tick)
+            if (error.text.toString().startsWith(getString(R.string.pin_locked_out, 1).takeWhile { !it.isDigit() })) {
+                error.visibility = View.GONE
+            }
         }
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(tick)
         PinLockManager.lockDismissed()
         super.onDestroy()
     }

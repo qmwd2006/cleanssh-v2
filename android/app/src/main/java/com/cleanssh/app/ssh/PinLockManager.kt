@@ -16,7 +16,11 @@ internal object PinLockManager {
     private const val TIMEOUT = "pin_timeout"
     private const val LAST_BACKGROUND = "last_background"
     private const val SECURE = "secure_screen"
+    private const val FAILED = "pin_failed"
+    private const val LOCKOUT = "pin_lockout"
     private const val ITERATIONS = 120_000
+    private const val MAX_FAILED = 5
+    private const val LOCKOUT_MS = 30_000L
 
     @Volatile
     private var unlocked = false
@@ -36,16 +40,23 @@ internal object PinLockManager {
                 PIN,
                 "$ITERATIONS:${Base64.encodeToString(salt, Base64.NO_WRAP)}:${Base64.encodeToString(hash, Base64.NO_WRAP)}",
             )
+            remove(FAILED)
+            remove(LOCKOUT)
         }
         unlocked = true
     }
 
     fun clear(context: Context) {
-        prefs(context).edit { remove(PIN) }
+        prefs(context).edit {
+            remove(PIN)
+            remove(FAILED)
+            remove(LOCKOUT)
+        }
         unlocked = true
     }
 
     fun verify(context: Context, pin: String): Boolean {
+        if (lockoutRemainingSeconds(context) > 0) return false
         val stored = prefs(context).getString(PIN, null) ?: return false
         val parts = stored.split(':')
         if (parts.size != 3) return false
@@ -53,9 +64,30 @@ internal object PinLockManager {
         val salt = runCatching { Base64.decode(parts[1], Base64.NO_WRAP) }.getOrNull() ?: return false
         val expected = runCatching { Base64.decode(parts[2], Base64.NO_WRAP) }.getOrNull() ?: return false
         val actual = hash(pin, salt, iterations)
-        if (!actual.contentEquals(expected)) return false
+        if (!actual.contentEquals(expected)) {
+            val failed = prefs(context).getInt(FAILED, 0) + 1
+            prefs(context).edit {
+                if (failed >= MAX_FAILED) {
+                    putLong(LOCKOUT, System.currentTimeMillis() + LOCKOUT_MS)
+                    remove(FAILED)
+                } else {
+                    putInt(FAILED, failed)
+                }
+            }
+            return false
+        }
+        prefs(context).edit {
+            remove(FAILED)
+            remove(LOCKOUT)
+        }
         unlocked = true
         return true
+    }
+
+    fun lockoutRemainingSeconds(context: Context): Int {
+        val until = prefs(context).getLong(LOCKOUT, 0L)
+        if (until <= System.currentTimeMillis()) return 0
+        return ((until - System.currentTimeMillis()) / 1000L).toInt().coerceAtLeast(1)
     }
 
     fun timeoutSeconds(context: Context): Int =
