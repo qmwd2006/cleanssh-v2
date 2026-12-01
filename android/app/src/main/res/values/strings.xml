@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <resources>
-    <!-- Only the strings the terminal UI uses; demo strings live in ssh_demo_strings.xml. -->
     <string name="app_name" translatable="false">CleanSSH-V2</string>
     <string name="modifier_locked">%1$s locked</string>
     <string name="open_link">Open link</string>

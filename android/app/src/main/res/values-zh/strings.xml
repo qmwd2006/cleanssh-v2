@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<resources>
+    <string name="modifier_locked">%1$s 已锁定</string>
+    <string name="open_link">打开链接</string>
+    <string name="paste_unsafe_title">粘贴可能执行命令的文本？</string>
+    <string name="paste_unsafe">程序会将每个换行视为回车，粘贴后各行可能立即作为命令执行：\n\n^1</string>
+    <string name="paste_as_is">按原样粘贴</string>
+    <string name="paste_without_trailing_newlines">删除末尾换行</string>
+    <string name="select_rectangle">矩形选择</string>
+    <string name="select_lines">按行选择</string>
+    <string name="select_output">选择输出</string>
+</resources>

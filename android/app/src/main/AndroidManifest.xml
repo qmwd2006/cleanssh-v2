@@ -21,6 +21,7 @@
             android:fullBackupContent="false"
             android:icon="@mipmap/ic_launcher"
             android:label="@string/ssh_demo_app"
+            android:localeConfig="@xml/locales_config"
             android:theme="@style/Theme.Cleanssh"
             tools:ignore="MissingApplicationIcon,GoogleAppIndexingWarning,UnusedAttribute">
 
