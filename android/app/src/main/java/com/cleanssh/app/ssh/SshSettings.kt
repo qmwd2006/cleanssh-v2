@@ -12,6 +12,12 @@ internal object SshSettings {
         LIGHT("light"),
     }
 
+    enum class KeyboardLayout(val key: String) {
+        AUTO("auto"),
+        TWO_ROWS("two_rows"),
+        SINGLE_ROW("single_row"),
+    }
+
     private const val PREFS = "cleanssh_v2_settings"
     private const val THEME = "theme"
     private const val FONT_SIZE = "font_size_dp"
@@ -21,6 +27,7 @@ internal object SshSettings {
     private const val SHOW_KEYBOARD = "show_keyboard_on_resume"
     private const val BELL = "bell_enabled"
     private const val MARGIN = "terminal_margin_dp"
+    private const val KEYBOARD = "keyboard_layout"
 
     const val FONT_SIZE_MIN_DP = 8
     const val FONT_SIZE_MAX_DP = 24
@@ -82,6 +89,15 @@ internal object SshSettings {
 
     fun setTerminalMarginDp(context: Context, dp: Int) {
         prefs(context).edit { putInt(MARGIN, dp.coerceIn(0, 16)) }
+    }
+
+    fun keyboardLayout(context: Context): KeyboardLayout {
+        val stored = prefs(context).getString(KEYBOARD, null)
+        return KeyboardLayout.entries.firstOrNull { it.key == stored } ?: KeyboardLayout.AUTO
+    }
+
+    fun setKeyboardLayout(context: Context, layout: KeyboardLayout) {
+        prefs(context).edit { putString(KEYBOARD, layout.key) }
     }
 
     /** Applies the persisted mode process-wide; call before activities are created. */

@@ -120,8 +120,20 @@ class SftpPreviewActivity : AppCompatActivity() {
                 transferId = id
                 SftpTransfer.start(this, id, name, upload = false, total = size)
                 synchronized(client) {
-                    SftpTransfer.output(this, id, name, FileOutputStream(file), size).use { output ->
-                        client.get(remote, output)
+                    val remoteFile = client.open(remote)
+                    try {
+                        SftpTransfer.output(this, id, name, FileOutputStream(file), size).use { output ->
+                            val buffer = ByteArray(64 * 1024)
+                            var offset = 0L
+                            while (true) {
+                                val count = remoteFile.read(offset, buffer, 0, buffer.size)
+                                if (count < 0) break
+                                output.write(buffer, 0, count)
+                                offset += count
+                            }
+                        }
+                    } finally {
+                        runCatching { remoteFile.close() }
                     }
                 }
                 val wasCancelled = SftpTransfer.isCancelled(id)

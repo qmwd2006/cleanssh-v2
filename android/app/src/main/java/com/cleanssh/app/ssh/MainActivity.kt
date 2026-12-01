@@ -343,8 +343,8 @@ class MainActivity : AppCompatActivity() {
                             .putExtra(SftpBrowserActivity.EXTRA_HOST, host.id),
                     )
                     4 -> {
-                        SshHostStore.forgetHostKey(this, host.id)
-                        Toast.makeText(this, R.string.ssh_demo_forgotten, Toast.LENGTH_SHORT).show()
+                        SshHostStore.forgetHostKey(this@MainActivity, host.id)
+                        Toast.makeText(this@MainActivity, R.string.ssh_demo_forgotten, Toast.LENGTH_SHORT).show()
                     }
                 }
                 true

@@ -131,6 +131,23 @@ class SettingsActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(seek: SeekBar) = Unit
         })
 
+        val keyboardGroup = findViewById<RadioGroup>(R.id.keyboard_group)
+        findViewById<MaterialRadioButton>(R.id.keyboard_auto).tag = SshSettings.KeyboardLayout.AUTO
+        findViewById<MaterialRadioButton>(R.id.keyboard_two_rows).tag = SshSettings.KeyboardLayout.TWO_ROWS
+        findViewById<MaterialRadioButton>(R.id.keyboard_single_row).tag = SshSettings.KeyboardLayout.SINGLE_ROW
+        keyboardGroup.check(
+            when (SshSettings.keyboardLayout(this)) {
+                SshSettings.KeyboardLayout.AUTO -> R.id.keyboard_auto
+                SshSettings.KeyboardLayout.TWO_ROWS -> R.id.keyboard_two_rows
+                SshSettings.KeyboardLayout.SINGLE_ROW -> R.id.keyboard_single_row
+            },
+        )
+        keyboardGroup.setOnCheckedChangeListener { _, checkedId ->
+            val layout = findViewById<MaterialRadioButton>(checkedId)?.tag as? SshSettings.KeyboardLayout
+                ?: return@setOnCheckedChangeListener
+            SshSettings.setKeyboardLayout(this, layout)
+        }
+
         val keepOn = findViewById<MaterialSwitch>(R.id.keep_screen_on)
         keepOn.isChecked = SshSettings.keepScreenOn(this)
         keepOn.setOnCheckedChangeListener { _, checked ->

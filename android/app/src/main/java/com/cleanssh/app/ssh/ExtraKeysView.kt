@@ -68,7 +68,17 @@ import kotlin.math.roundToInt
  * not shown with the symbols, waits there for another page. The android/keys map.
  */
 @SuppressLint("ViewConstructor") // Created only in code, never in layout files
-internal class ExtraKeysView(context: Context, private val target: Target) : FrameLayout(context) {
+internal class ExtraKeysView(
+    context: Context,
+    private val target: Target,
+    private var layoutMode: SshSettings.KeyboardLayout = SshSettings.KeyboardLayout.AUTO,
+) : FrameLayout(context) {
+
+    fun setLayoutMode(mode: SshSettings.KeyboardLayout) {
+        if (mode == layoutMode) return
+        layoutMode = mode
+        requestLayout()
+    }
 
     /** Where the keys go: the activity routes them to the focused search bar or terminal view. */
     interface Target {
@@ -312,8 +322,13 @@ internal class ExtraKeysView(context: Context, private val target: Target) : Fra
 
     private fun updateLayoutMode(width: Int) {
         val config = resources.configuration
-        val useSingleRow = width >= (SINGLE_ROW_WIDTH_DP * density).roundToInt() ||
+        val automatic = width >= (SINGLE_ROW_WIDTH_DP * density).roundToInt() ||
             (config.orientation == Configuration.ORIENTATION_LANDSCAPE && config.screenHeightDp <= COMPACT_HEIGHT_DP)
+        val useSingleRow = when (layoutMode) {
+            SshSettings.KeyboardLayout.SINGLE_ROW -> true
+            SshSettings.KeyboardLayout.TWO_ROWS -> false
+            SshSettings.KeyboardLayout.AUTO -> automatic
+        }
         if (useSingleRow == singleRow) return
         // Reuse the keys so the selected page and one-shot/locked modifiers survive resizing.
         // Cancel delayed repeats before their keys move underneath a held finger.

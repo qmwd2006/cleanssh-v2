@@ -12,6 +12,10 @@
     <string name="bell_enabled">Terminal bell</string>
     <string name="terminal_margin">Terminal margin</string>
     <string name="terminal_margin_value">%1$d dp</string>
+    <string name="keyboard_bar">Keyboard bar</string>
+    <string name="keyboard_auto">Automatic</string>
+    <string name="keyboard_two_rows">Two rows</string>
+    <string name="keyboard_single_row">Single row</string>
     <string name="settings_font_size_value">%1$d dp</string>
     <string name="settings_font_preview" translatable="false">Aa 0123  &gt;_</string>
 </resources>

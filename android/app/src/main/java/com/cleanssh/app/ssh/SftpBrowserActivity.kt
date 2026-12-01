@@ -17,8 +17,10 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.progressindicator.CircularProgressIndicator
+import net.schmizz.sshj.sftp.OpenMode
 import net.schmizz.sshj.sftp.SFTPClient
 import java.io.File
+import java.util.EnumSet
 import kotlin.concurrent.thread
 
 /** Browse and transfer a host's remote files over SFTP using the current sshj chain. */
@@ -181,8 +183,23 @@ class SftpBrowserActivity : AppCompatActivity() {
                 val total = temp.length()
                 SftpTransfer.start(this, id, name, upload = true, total = total)
                 synchronized(client) {
-                    SftpTransfer.input(this, id, name, temp.inputStream(), total).use { input ->
-                        client.put(input, target)
+                    val remoteFile = client.open(
+                        target,
+                        EnumSet.of(OpenMode.WRITE, OpenMode.CREAT, OpenMode.TRUNC),
+                    )
+                    try {
+                        SftpTransfer.input(this, id, name, temp.inputStream(), total).use { input ->
+                            val buffer = ByteArray(64 * 1024)
+                            var offset = 0L
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                remoteFile.write(offset, buffer, 0, count)
+                                offset += count
+                            }
+                        }
+                    } finally {
+                        runCatching { remoteFile.close() }
                     }
                 }
             }

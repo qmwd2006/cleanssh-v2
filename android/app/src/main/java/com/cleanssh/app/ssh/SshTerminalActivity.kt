@@ -159,6 +159,7 @@ class SshTerminalActivity : AppCompatActivity() {
         applyKeepScreenOn()
         terminal.setFontSize(fontSizePx())
         terminal.setBellEnabled(SshSettings.bellEnabled(this))
+        extraKeys.setLayoutMode(SshSettings.keyboardLayout(this))
         hub?.setLightTheme(isLightTheme())
         render()
         if (SshSettings.showKeyboardOnResume(this)) {
@@ -197,7 +198,7 @@ class SshTerminalActivity : AppCompatActivity() {
             contentDescription = getString(R.string.ssh_demo_reconnect)
             setOnClickListener { reconnectCurrent() }
         }
-        extraKeys = ExtraKeysView(this, Keys())
+        extraKeys = ExtraKeysView(this, Keys(), SshSettings.keyboardLayout(this))
         tabBar.visibility = View.GONE
         switcher = TextView(this).apply {
             text = "⇄"
