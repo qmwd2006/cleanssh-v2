@@ -15,6 +15,7 @@ internal object SshSettings {
     private const val PREFS = "cleanssh_v2_settings"
     private const val THEME = "theme"
     private const val FONT_SIZE = "font_size_dp"
+    private const val KEEP_SCREEN_ON = "keep_screen_on"
 
     const val FONT_SIZE_MIN_DP = 8
     const val FONT_SIZE_MAX_DP = 24
@@ -35,6 +36,13 @@ internal object SshSettings {
 
     fun setFontSizeDp(context: Context, dp: Int) {
         prefs(context).edit { putInt(FONT_SIZE, dp.coerceIn(FONT_SIZE_MIN_DP, FONT_SIZE_MAX_DP)) }
+    }
+
+    fun keepScreenOn(context: Context): Boolean =
+        prefs(context).getBoolean(KEEP_SCREEN_ON, false)
+
+    fun setKeepScreenOn(context: Context, on: Boolean) {
+        prefs(context).edit { putBoolean(KEEP_SCREEN_ON, on) }
     }
 
     /** Applies the persisted mode process-wide; call before activities are created. */

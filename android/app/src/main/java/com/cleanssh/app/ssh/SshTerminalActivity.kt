@@ -13,6 +13,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.PopupMenu
@@ -125,9 +126,18 @@ class SshTerminalActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (!::terminal.isInitialized) return
+        applyKeepScreenOn()
         terminal.setFontSize(fontSizePx())
         hub?.setLightTheme(isLightTheme())
         render()
+    }
+
+    private fun applyKeepScreenOn() {
+        if (SshSettings.keepScreenOn(this)) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
     }
 
     private fun fontSizePx(): Float = TypedValue.applyDimension(
@@ -287,7 +297,10 @@ class SshTerminalActivity : AppCompatActivity() {
             menu.add(0, 4, 2, getString(R.string.settings_title))
             menu.add(0, 6, 3, getString(R.string.nav_snippets))
             menu.add(0, 5, 4, getString(R.string.logs_title))
-            menu.add(0, 3, 5, getString(R.string.ssh_demo_close_tab))
+            menu.add(0, 7, 5, getString(R.string.keep_screen_on))
+                .setCheckable(true)
+                .setChecked(SshSettings.keepScreenOn(this))
+            menu.add(0, 3, 6, getString(R.string.ssh_demo_close_tab))
             setOnMenuItemClickListener {
                 when (it.itemId) {
                     1 -> hub?.reconnect(id)
@@ -299,6 +312,11 @@ class SshTerminalActivity : AppCompatActivity() {
                     4 -> startActivity(Intent(this@SshTerminalActivity, SettingsActivity::class.java))
                     5 -> startActivity(Intent(this@SshTerminalActivity, LogActivity::class.java))
                     6 -> showSnippets(id)
+                    7 -> {
+                        val on = !SshSettings.keepScreenOn(this)
+                        SshSettings.setKeepScreenOn(this, on)
+                        applyKeepScreenOn()
+                    }
                 }
                 true
             }
