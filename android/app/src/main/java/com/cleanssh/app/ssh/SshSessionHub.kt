@@ -223,8 +223,8 @@ internal class SshSessionHub(context: Context) {
             },
         )
         opened.newHostKeys.forEach { listeners.forEach { l -> l.onNotice(text(R.string.ssh_demo_host_key_first, it)) } }
-        val autoSnippets = SshSnippetStore.forHost(appContext, tab.host.id)
-            .filter { it.autoRun && it.command.isNotBlank() }
+        val autoSnippets = SshSnippetStore.selected(appContext, tab.host.snippetIds)
+            .filter { it.command.isNotBlank() }
         if (autoSnippets.isNotEmpty()) {
             autoSnippets.forEach { snippet ->
                 next.write((snippet.command.trimEnd() + "\r").toByteArray())

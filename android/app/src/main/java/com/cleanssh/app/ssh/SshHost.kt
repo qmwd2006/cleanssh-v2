@@ -60,6 +60,8 @@ internal data class SshHost(
     val forwards: String,
     /** Links to an [SshCredential]; empty keeps the legacy per-host secrets. */
     val credentialId: String = "",
+    /** Snippets executed after connecting to this host. */
+    val snippetIds: List<String> = emptyList(),
 ) {
     fun jumpNames(): List<String> = jumps.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
@@ -94,6 +96,9 @@ internal object SshHostStore {
                     o.optString("jumps", ""),
                     o.optString("forwards", ""),
                     o.optString("credentialId", ""),
+                    o.optJSONArray("snippetIds")?.let { ids ->
+                        (0 until ids.length()).map { ids.getString(it) }
+                    }.orEmpty(),
                 )
             }
         }.getOrDefault(emptyList())
@@ -102,6 +107,8 @@ internal object SshHostStore {
     private fun write(context: Context, hosts: List<SshHost>) {
         val array = JSONArray()
         for (host in hosts) {
+            val snippets = JSONArray()
+            host.snippetIds.forEach { snippets.put(it) }
             array.put(
                 JSONObject()
                     .put("id", host.id)
@@ -111,7 +118,8 @@ internal object SshHostStore {
                     .put("user", host.user)
                     .put("jumps", host.jumps)
                     .put("forwards", host.forwards)
-                    .put("credentialId", host.credentialId),
+                    .put("credentialId", host.credentialId)
+                    .put("snippetIds", snippets),
             )
         }
         prefs(context).edit { putString(HOSTS, array.toString()) }
@@ -126,7 +134,6 @@ internal object SshHostStore {
         write(context, load(context).filterNot { it.id == host.id })
         SshSecretStore.clear(context, host.id)
         forgetHostKey(context, host.id)
-        SshSnippetStore.clearHost(context, host.id)
     }
 
     fun find(context: Context, id: String): SshHost? = load(context).firstOrNull { it.id == id }

@@ -23,6 +23,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -197,14 +198,34 @@ class SshTerminalActivity : AppCompatActivity() {
         }
         setContentView(root)
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
-                    WindowInsetsCompat.Type.ime(),
-            )
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            applyTerminalInsets(view, insets)
             WindowInsetsCompat.CONSUMED
         }
+        ViewCompat.setWindowInsetsAnimationCallback(
+            root,
+            object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                override fun onProgress(
+                    insets: WindowInsetsCompat,
+                    runningAnimations: MutableList<WindowInsetsAnimationCompat>,
+                ): WindowInsetsCompat {
+                    applyTerminalInsets(root, insets)
+                    return insets
+                }
+            },
+        )
         terminal.post { terminal.requestFocus() }
+    }
+
+    /**
+     * The keyboard changes the terminal height, but its animation must drive the layout every
+     * frame; applying the final inset only at the end makes the terminal jump.
+     */
+    private fun applyTerminalInsets(view: View, insets: WindowInsetsCompat) {
+        val bars = insets.getInsets(
+            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+        )
+        val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+        view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime))
     }
 
     private fun adopt(host: SshHost?) {
@@ -327,10 +348,10 @@ class SshTerminalActivity : AppCompatActivity() {
     }
 
     private fun showSnippets(id: Long) {
-        val hostId = hub?.entries()?.firstOrNull { it.id == id }?.host?.id
-        val snippets = SshSnippetStore.forHost(this, hostId)
+        val entry = hub?.entries()?.firstOrNull { it.id == id }
+        val snippets = SshSnippetStore.selected(this, entry?.host?.snippetIds.orEmpty())
         if (snippets.isEmpty()) {
-            Toast.makeText(this, R.string.snippet_empty, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.snippet_host_none, Toast.LENGTH_SHORT).show()
             return
         }
         MaterialAlertDialogBuilder(this)

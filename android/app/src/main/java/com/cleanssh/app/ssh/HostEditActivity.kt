@@ -32,6 +32,7 @@ class HostEditActivity : AppCompatActivity() {
     private lateinit var forwardsField: EditText
     private var existing: SshHost? = null
     private var selectedCredentialId = ""
+    private val selectedSnippetIds = mutableSetOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,6 +47,8 @@ class HostEditActivity : AppCompatActivity() {
 
     private fun buildUi() {
         selectedCredentialId = existing?.credentialId.orEmpty()
+        selectedSnippetIds.clear()
+        selectedSnippetIds += existing?.snippetIds.orEmpty()
         nameField = field(R.string.ssh_demo_name, existing?.name.orEmpty())
         hostField = field(R.string.ssh_demo_host, existing?.host.orEmpty())
         portField = field(R.string.ssh_demo_port, (existing?.port ?: 22).toString(), InputType.TYPE_CLASS_NUMBER)
@@ -76,14 +79,7 @@ class HostEditActivity : AppCompatActivity() {
                 orientation = LinearLayout.VERTICAL
             }
             addView(snippetsContainer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            if (existing != null) {
-                addView(topButton(R.string.snippet_add_for_host) {
-                    startActivity(
-                        Intent(this@HostEditActivity, SnippetEditActivity::class.java)
-                            .putExtra(SnippetEditActivity.EXTRA_HOST, existing?.id.orEmpty()),
-                    )
-                })
-            }
+            addView(topButton(R.string.snippet_select) { chooseSnippets() })
             section(R.string.section_forwards)
             addField(forwardsField)
         }
@@ -164,24 +160,14 @@ class HostEditActivity : AppCompatActivity() {
     private fun refreshSnippets() {
         if (!::snippetsContainer.isInitialized) return
         snippetsContainer.removeAllViews()
-        val hostId = existing?.id
-        if (hostId.isNullOrBlank()) {
-            snippetsContainer.addView(snippetText(getString(R.string.snippet_save_host_first), null))
-            return
-        }
-        val snippets = SshSnippetStore.forHost(this, hostId)
+        val snippets = SshSnippetStore.selected(this, selectedSnippetIds)
         if (snippets.isEmpty()) {
-            snippetsContainer.addView(snippetText(getString(R.string.snippet_empty), null))
+            snippetsContainer.addView(snippetText(getString(R.string.snippet_selected_empty), null))
             return
         }
         snippets.forEach { snippet ->
-            val label = if (snippet.autoRun) {
-                getString(R.string.snippet_host_item_auto, snippet.name)
-            } else {
-                snippet.name
-            }
             snippetsContainer.addView(
-                snippetText(label) {
+                snippetText(snippet.name) {
                     startActivity(
                         Intent(this, SnippetEditActivity::class.java)
                             .putExtra(SnippetEditActivity.EXTRA_SNIPPET, snippet.id),
@@ -189,6 +175,29 @@ class HostEditActivity : AppCompatActivity() {
                 },
             )
         }
+    }
+
+    private fun chooseSnippets() {
+        val snippets = SshSnippetStore.load(this)
+        if (snippets.isEmpty()) {
+            Toast.makeText(this, R.string.snippet_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val checked = snippets.map { it.id in selectedSnippetIds }.toBooleanArray()
+        val draft = selectedSnippetIds.toMutableSet()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.snippet_select)
+            .setMultiChoiceItems(snippets.map { it.name }.toTypedArray(), checked) { _, which, isChecked ->
+                val id = snippets[which].id
+                if (isChecked) draft += id else draft -= id
+            }
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                selectedSnippetIds.clear()
+                selectedSnippetIds += draft
+                refreshSnippets()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun snippetText(label: String, action: (() -> Unit)?): TextView = TextView(this).apply {
@@ -274,7 +283,17 @@ class HostEditActivity : AppCompatActivity() {
         val id = existing?.id ?: java.util.UUID.randomUUID().toString()
         SshHostStore.upsert(
             this,
-            SshHost(id, name, address, port, user, jumps.joinToString(","), forwards, selectedCredentialId),
+            SshHost(
+                id = id,
+                name = name,
+                host = address,
+                port = port,
+                user = user,
+                jumps = jumps.joinToString(","),
+                forwards = forwards,
+                credentialId = selectedCredentialId,
+                snippetIds = SshSnippetStore.selected(this, selectedSnippetIds).map { it.id },
+            ),
         )
         return true
     }

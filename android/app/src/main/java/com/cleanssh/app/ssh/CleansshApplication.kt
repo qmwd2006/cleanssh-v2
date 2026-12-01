@@ -9,5 +9,6 @@ class CleansshApplication : Application() {
         AppLog.init(this)
         SshSettings.applyTheme(this)
         SshCredentialStore.migrate(this)
+        SshSnippetStore.migrateHostSelections(this)
     }
 }

@@ -6,21 +6,18 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
-/** A saved command that can run on demand and, optionally, after every SSH connect/reconnect. */
+/** A saved command in the shared snippet library. Hosts select which snippets to run. */
 internal data class SshSnippet(
     val id: String,
     val name: String,
     val command: String,
-    val hostId: String,
-    val autoRun: Boolean,
 ) {
     companion object {
-        fun new(name: String, command: String, hostId: String, autoRun: Boolean) =
-            SshSnippet(UUID.randomUUID().toString(), name, command, hostId, autoRun)
+        fun new(name: String, command: String) =
+            SshSnippet(UUID.randomUUID().toString(), name, command)
     }
 }
 
-/** Command snippets scoped to one host. */
 internal object SshSnippetStore {
     private const val PREFS = "cleanssh_v2_snippets"
     private const val KEY = "snippets"
@@ -38,17 +35,17 @@ internal object SshSnippetStore {
                     o.getString("id"),
                     o.getString("name"),
                     o.getString("command"),
-                    o.optString("hostId", ""),
-                    o.optBoolean("auto", false),
                 )
             }
         }.getOrDefault(emptyList())
     }
 
-    fun forHost(context: Context, hostId: String?): List<SshSnippet> =
-        hostId?.takeIf { it.isNotBlank() }
-            ?.let { id -> load(context).filter { it.hostId == id } }
-            .orEmpty()
+    /** Resolves a host's selected snippet IDs in library order. */
+    fun selected(context: Context, ids: Collection<String>): List<SshSnippet> {
+        val wanted = ids.toSet()
+        if (wanted.isEmpty()) return emptyList()
+        return load(context).filter { it.id in wanted }
+    }
 
     fun upsert(context: Context, snippet: SshSnippet) {
         val list = load(context).toMutableList()
@@ -61,9 +58,35 @@ internal object SshSnippetStore {
         write(context, load(context).filterNot { it.id == id })
     }
 
-    /** Keeps snippets after a host deletion but removes their association. */
-    fun clearHost(context: Context, hostId: String) {
-        write(context, load(context).map { if (it.hostId == hostId) it.copy(hostId = "") else it })
+    /**
+     * Older builds stored one host and an auto-run flag on each snippet. Move those auto-run
+     * snippets into the owning host's selection and rewrite the library without the old fields.
+     */
+    fun migrateHostSelections(context: Context) {
+        val raw = prefs(context).getString(KEY, null) ?: return
+        val legacy = runCatching { JSONArray(raw) }.getOrNull() ?: return
+        val selections = mutableMapOf<String, MutableSet<String>>()
+        var hadLegacyFields = false
+        for (index in 0 until legacy.length()) {
+            val o = legacy.optJSONObject(index) ?: continue
+            if (!o.has("hostId") && !o.has("auto")) continue
+            hadLegacyFields = true
+            val hostId = o.optString("hostId", "")
+            if (hostId.isNotBlank() && o.optBoolean("auto", false)) {
+                selections.getOrPut(hostId) { mutableSetOf() } += o.getString("id")
+            }
+        }
+        if (!hadLegacyFields) return
+        SshHostStore.load(context).forEach { host ->
+            val extra = selections[host.id].orEmpty()
+            if (extra.isNotEmpty()) {
+                val merged = (host.snippetIds + extra).distinct()
+                if (merged != host.snippetIds) {
+                    SshHostStore.upsert(context, host.copy(snippetIds = merged))
+                }
+            }
+        }
+        write(context, load(context))
     }
 
     private fun write(context: Context, snippets: List<SshSnippet>) {
@@ -73,9 +96,7 @@ internal object SshSnippetStore {
                 JSONObject()
                     .put("id", snippet.id)
                     .put("name", snippet.name)
-                    .put("command", snippet.command)
-                    .put("hostId", snippet.hostId)
-                    .put("auto", snippet.autoRun),
+                    .put("command", snippet.command),
             )
         }
         prefs(context).edit { putString(KEY, array.toString()) }
