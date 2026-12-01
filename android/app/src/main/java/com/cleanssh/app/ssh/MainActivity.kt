@@ -103,6 +103,16 @@ class MainActivity : AppCompatActivity() {
                 finish()
                 return true
             }
+            HostShortcuts.ACTION_OPEN_HOST -> {
+                intent.getStringExtra(HostShortcuts.EXTRA_HOST_ID)?.let { id ->
+                    startActivity(
+                        Intent(this, SshTerminalActivity::class.java)
+                            .putExtra(SshTerminalActivity.EXTRA_HOST, id),
+                    )
+                }
+                finish()
+                return true
+            }
         }
         return false
     }
@@ -125,6 +135,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        HostShortcuts.publish(this)
         if (::content.isInitialized) renderPage()
     }
 
