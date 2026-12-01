@@ -297,10 +297,10 @@ class SshDemoActivity : AppCompatActivity() {
             val hosts = SshHostStore.load(this)
             credentials.forEach { credential ->
                 val count = hosts.count { it.credentialId == credential.id }
-                val usage = when (count) {
-                    0 -> getString(R.string.credential_unused)
-                    1 -> getString(R.string.credential_used_one)
-                    else -> getString(R.string.credential_used_many, count)
+                val usage = if (count == 0) {
+                    getString(R.string.credential_unused)
+                } else {
+                    resources.getQuantityString(R.plurals.credential_used, count, count)
                 }
                 list.addView(row(credential.name, usage) { editCredential(credential) })
             }

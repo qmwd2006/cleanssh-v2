@@ -126,8 +126,10 @@
     <string name="credential_public_copied">Public key copied.</string>
     <string name="credential_deleted">Credential deleted.</string>
     <string name="credential_unused">Unused</string>
-    <string name="credential_used_one">1 connection uses</string>
-    <string name="credential_used_many">%1$d connections use</string>
+    <plurals name="credential_used">
+        <item quantity="one">%1$d connection uses</item>
+        <item quantity="other">%1$d connections use</item>
+    </plurals>
     <string name="credential_summary">%1$s · %2$s</string>
     <string name="credential_option">%1$s (%2$s)</string>
     <string name="credential_key_auth">Key</string>
