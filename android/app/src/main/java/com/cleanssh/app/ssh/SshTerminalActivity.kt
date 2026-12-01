@@ -50,6 +50,8 @@ class SshTerminalActivity : AppCompatActivity() {
     private lateinit var terminal: VtView
     private lateinit var tabBar: SshTabBar
     private lateinit var switcher: TextView
+    private lateinit var overlay: View
+    private lateinit var overlayMessage: TextView
     private lateinit var extraKeys: ExtraKeysView
 
     private val connection = object : ServiceConnection {
@@ -202,6 +204,16 @@ class SshTerminalActivity : AppCompatActivity() {
             isFocusable = true
             isFocusableInTouchMode = true
         }
+        val overlayView = layoutInflater.inflate(R.layout.view_terminal_connecting, null)
+        overlay = overlayView
+        overlayMessage = overlayView.findViewById(R.id.overlay_message)
+        overlayView.findViewById<com.google.android.material.button.MaterialButton>(R.id.overlay_retry)
+            .setOnClickListener { currentId?.let { hub?.reconnect(it) } }
+        overlayView.findViewById<com.google.android.material.button.MaterialButton>(R.id.overlay_cancel)
+            .setOnClickListener {
+                currentId?.let { hub?.close(it) }
+                finish()
+            }
         val terminalBody = FrameLayout(this).apply {
             setBackgroundColor(getColor(R.color.terminal_background))
             addView(
@@ -217,6 +229,13 @@ class SshTerminalActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP or Gravity.START).apply {
                     setMargins(dp(8), dp(8), 0, 0)
                 },
+            )
+            addView(
+                overlayView,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                ),
             )
         }
         val root = LinearLayout(this).apply {
@@ -274,8 +293,10 @@ class SshTerminalActivity : AppCompatActivity() {
         h.setCurrent(entry.id)
         tabBar.render(entries.map { SshTabBar.Entry(it.id, it.title) }, currentId)
         terminal.attach(h.session(entry.id))
-        status.text = entry.state
-        status.isVisible = entry.state != getString(R.string.ssh_demo_connected)
+        status.visibility = View.GONE
+        val connected = entry.state == getString(R.string.ssh_demo_connected)
+        overlay.visibility = if (connected) View.GONE else View.VISIBLE
+        overlayMessage.text = entry.state
     }
 
     private fun openTab(host: SshHost) {
