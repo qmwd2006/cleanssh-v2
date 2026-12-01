@@ -23,7 +23,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -164,7 +163,7 @@ class SshTerminalActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM,
+                    Gravity.CENTER_HORIZONTAL or Gravity.TOP,
                 ),
             )
             addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
@@ -172,7 +171,7 @@ class SshTerminalActivity : AppCompatActivity() {
                     right > left && bottom > top
                 ) {
                     // Let the view measure the body's full size so regrid can choose the new
-                    // columns and rows, then onGrid returns it to the exact bottom-aligned grid.
+                    // columns and rows, then onGrid returns it to the exact top-aligned grid.
                     val params = terminal.layoutParams as? FrameLayout.LayoutParams
                     if (params != null &&
                         (params.width != ViewGroup.LayoutParams.MATCH_PARENT ||
@@ -181,7 +180,7 @@ class SshTerminalActivity : AppCompatActivity() {
                         terminal.layoutParams = FrameLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT,
-                            Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM,
+                            Gravity.CENTER_HORIZONTAL or Gravity.TOP,
                         )
                         terminal.requestLayout()
                     }
@@ -198,34 +197,14 @@ class SshTerminalActivity : AppCompatActivity() {
         }
         setContentView(root)
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            applyTerminalInsets(view, insets)
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime(),
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsetsCompat.CONSUMED
         }
-        ViewCompat.setWindowInsetsAnimationCallback(
-            root,
-            object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
-                override fun onProgress(
-                    insets: WindowInsetsCompat,
-                    runningAnimations: MutableList<WindowInsetsAnimationCompat>,
-                ): WindowInsetsCompat {
-                    applyTerminalInsets(root, insets)
-                    return insets
-                }
-            },
-        )
         terminal.post { terminal.requestFocus() }
-    }
-
-    /**
-     * The keyboard changes the terminal height, but its animation must drive the layout every
-     * frame; applying the final inset only at the end makes the terminal jump.
-     */
-    private fun applyTerminalInsets(view: View, insets: WindowInsetsCompat) {
-        val bars = insets.getInsets(
-            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
-        )
-        val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-        view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime))
     }
 
     private fun adopt(host: SshHost?) {
@@ -429,7 +408,7 @@ class SshTerminalActivity : AppCompatActivity() {
                 terminal.layoutParams = FrameLayout.LayoutParams(
                     exactWidth,
                     exactHeight,
-                    Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM,
+                    Gravity.CENTER_HORIZONTAL or Gravity.TOP,
                 )
             }
             currentId?.let { hub?.resize(it, cols, rows, cellWidth, cellHeight) }
