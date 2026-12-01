@@ -41,6 +41,9 @@
                 <data android:scheme="ssh" />
                 <data android:scheme="sftp" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <activity

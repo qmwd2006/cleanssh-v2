@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="quick_connect"
+        android:enabled="true"
+        android:icon="@drawable/ic_terminal"
+        android:shortcutShortLabel="@string/quick_connect"
+        android:shortcutLongLabel="@string/quick_connect">
+        <intent
+            android:action="com.cleanssh.app.ssh.QUICK_CONNECT"
+            android:targetClass="com.cleanssh.app.ssh.MainActivity"
+            android:targetPackage="com.cleanssh.app.ssh.v2" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="new_connection"
+        android:enabled="true"
+        android:icon="@drawable/ic_add"
+        android:shortcutShortLabel="@string/ssh_demo_add"
+        android:shortcutLongLabel="@string/ssh_demo_add">
+        <intent
+            android:action="com.cleanssh.app.ssh.NEW_CONNECTION"
+            android:targetClass="com.cleanssh.app.ssh.MainActivity"
+            android:targetPackage="com.cleanssh.app.ssh.v2" />
+    </shortcut>
+</shortcuts>

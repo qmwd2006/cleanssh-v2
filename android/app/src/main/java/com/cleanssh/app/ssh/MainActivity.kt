@@ -40,6 +40,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (handleShortcut(intent)) return
         if (handleDeepLink(intent)) return
         if (openTerminalIfActive()) return
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -80,8 +81,25 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (handleShortcut(intent)) return
         if (handleDeepLink(intent)) return
         openTerminalIfActive()
+    }
+
+    private fun handleShortcut(intent: Intent): Boolean {
+        when (intent.action) {
+            "com.cleanssh.app.ssh.QUICK_CONNECT" -> {
+                startActivity(Intent(this, QuickConnectActivity::class.java))
+                finish()
+                return true
+            }
+            "com.cleanssh.app.ssh.NEW_CONNECTION" -> {
+                startActivity(Intent(this, HostEditActivity::class.java))
+                finish()
+                return true
+            }
+        }
+        return false
     }
 
     private fun handleDeepLink(intent: Intent): Boolean {
