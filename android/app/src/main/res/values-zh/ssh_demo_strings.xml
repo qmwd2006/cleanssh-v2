@@ -84,6 +84,11 @@
     <string name="sftp_uploaded">已上传</string>
     <string name="sftp_downloaded">已下载</string>
     <string name="sftp_transfer_failed">传输失败：%1$s</string>
+    <string name="sftp_save">保存</string>
+    <string name="sftp_save_failed">保存失败。</string>
+    <string name="sftp_preview_failed">预览失败：%1$s</string>
+    <string name="sftp_too_large">文件过大，无法预览。</string>
+    <string name="sftp_unsupported">此文件类型暂不支持预览。</string>
     <string name="logs_title">日志</string>
     <string name="keep_screen_on">保持屏幕常亮</string>
     <string name="logs_copy">复制</string>

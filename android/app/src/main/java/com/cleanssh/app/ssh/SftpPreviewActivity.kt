@@ -1,0 +1,201 @@
+package com.cleanssh.app.ssh
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.pdf.PdfRenderer
+import android.net.Uri
+import android.os.Bundle
+import android.os.ParcelFileDescriptor
+import android.widget.ImageView
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.progressindicator.CircularProgressIndicator
+import net.schmizz.sshj.sftp.SFTPClient
+import java.io.File
+import kotlin.concurrent.thread
+
+/** Clone-style remote preview for images, text/code and the first PDF page. */
+class SftpPreviewActivity : AppCompatActivity() {
+    companion object {
+        const val EXTRA_HOST = "host_id"
+        const val EXTRA_PATH = "remote_path"
+        const val EXTRA_NAME = "remote_name"
+        private const val MAX_PREVIEW_BYTES = 8L * 1024 * 1024
+        private val IMAGE = setOf("png", "jpg", "jpeg", "gif", "webp", "bmp")
+        private val TEXT = setOf(
+            "txt", "md", "json", "xml", "yml", "yaml", "toml", "ini", "conf", "cfg",
+            "log", "kt", "java", "py", "sh", "bash", "zsh", "rs", "c", "h", "cpp",
+            "js", "ts", "html", "css", "sql",
+        )
+    }
+
+    private var chain: SshChain? = null
+    private var sftp: SFTPClient? = null
+    private var cacheFile: File? = null
+    private var destroyed = false
+    private lateinit var textScroll: ScrollView
+    private lateinit var text: TextView
+    private lateinit var image: ImageView
+    private lateinit var message: TextView
+    private lateinit var progress: CircularProgressIndicator
+
+    private val save = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream"),
+    ) { uri ->
+        uri?.let(::writeSaved)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = isLightTheme()
+            isAppearanceLightNavigationBars = isLightTheme()
+        }
+        val host = intent.getStringExtra(EXTRA_HOST)?.let { SshHostStore.find(this, it) }
+        val remote = intent.getStringExtra(EXTRA_PATH)
+        val name = intent.getStringExtra(EXTRA_NAME) ?: remote?.substringAfterLast('/')
+        if (host == null || remote.isNullOrBlank() || name.isNullOrBlank()) {
+            finish()
+            return
+        }
+        setContentView(R.layout.activity_sftp_preview)
+        val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
+        toolbar.title = name
+        toolbar.setNavigationOnClickListener { finish() }
+        toolbar.inflateMenu(R.menu.sftp_preview_actions)
+        toolbar.setOnMenuItemClickListener { item ->
+            if (item.itemId == R.id.action_save) {
+                cacheFile?.let { save.launch(name) }
+                true
+            } else {
+                false
+            }
+        }
+        textScroll = findViewById(R.id.text_scroll)
+        text = findViewById(R.id.text)
+        image = findViewById(R.id.image)
+        message = findViewById(R.id.message)
+        progress = findViewById(R.id.progress)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        progress.isVisible = true
+        thread(isDaemon = true, name = "cleanssh-sftp-preview") {
+            try {
+                val opened = SshChain(this, host)
+                chain = opened
+                val client = opened.connectSftp()
+                sftp = client
+                val size = synchronized(client) { client.stat(remote).size }
+                if (size > MAX_PREVIEW_BYTES) {
+                    runOnUiThread { showMessage(getString(R.string.sftp_too_large)) }
+                    return@thread
+                }
+                val file = File(cacheDir, "preview-${System.nanoTime()}")
+                synchronized(client) { client.get(remote, file.path) }
+                cacheFile = file
+                runOnUiThread {
+                    if (!destroyed) show(file, name)
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    if (!destroyed) showMessage(getString(R.string.sftp_preview_failed, e.message ?: e.javaClass.simpleName))
+                }
+            }
+        }
+    }
+
+    private fun show(file: File, name: String) {
+        progress.isVisible = false
+        val ext = name.substringAfterLast('.', "").lowercase()
+        when {
+            ext in IMAGE -> {
+                val bitmap = BitmapFactory.decodeFile(file.path)
+                if (bitmap == null) showMessage(getString(R.string.sftp_preview_failed, name))
+                else {
+                    image.setImageBitmap(bitmap)
+                    image.isVisible = true
+                }
+            }
+            ext == "pdf" -> {
+                val bitmap = renderPdf(file)
+                if (bitmap == null) showMessage(getString(R.string.sftp_preview_failed, name))
+                else {
+                    image.setImageBitmap(bitmap)
+                    image.isVisible = true
+                }
+            }
+            ext in TEXT -> {
+                text.text = file.readText()
+                textScroll.isVisible = true
+            }
+            else -> showMessage(getString(R.string.sftp_unsupported))
+        }
+    }
+
+    private fun renderPdf(file: File): Bitmap? = runCatching {
+        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+            val renderer = PdfRenderer(descriptor)
+            try {
+                if (renderer.pageCount == 0) return@runCatching null
+                val page = renderer.openPage(0)
+                try {
+                    val width = minOf(page.width, 1600)
+                    val height = (width * page.height.toFloat() / page.width).toInt().coerceAtLeast(1)
+                    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    bitmap
+                } finally {
+                    page.close()
+                }
+            } finally {
+                renderer.close()
+            }
+        }
+    }.getOrNull()
+
+    private fun showMessage(value: String) {
+        progress.isVisible = false
+        textScroll.isVisible = false
+        image.isVisible = false
+        message.text = value
+        message.isVisible = true
+    }
+
+    private fun writeSaved(uri: Uri) {
+        val file = cacheFile ?: return
+        val ok = runCatching {
+            contentResolver.openOutputStream(uri)?.use { output ->
+                file.inputStream().use { input -> input.copyTo(output) }
+            } ?: error("cannot open destination")
+        }.isSuccess
+        Toast.makeText(
+            this,
+            if (ok) R.string.sftp_downloaded else R.string.sftp_save_failed,
+            Toast.LENGTH_SHORT,
+        ).show()
+    }
+
+    override fun onDestroy() {
+        destroyed = true
+        runCatching { sftp?.close() }
+        runCatching { chain?.close() }
+        cacheFile?.delete()
+        sftp = null
+        chain = null
+        super.onDestroy()
+    }
+}

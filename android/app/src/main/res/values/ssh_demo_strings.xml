@@ -88,6 +88,11 @@
     <string name="sftp_uploaded">Uploaded</string>
     <string name="sftp_downloaded">Downloaded</string>
     <string name="sftp_transfer_failed">Transfer failed: %1$s</string>
+    <string name="sftp_save">Save</string>
+    <string name="sftp_save_failed">Save failed.</string>
+    <string name="sftp_preview_failed">Preview failed: %1$s</string>
+    <string name="sftp_too_large">File is too large to preview.</string>
+    <string name="sftp_unsupported">No preview for this file type.</string>
     <string name="logs_title">Logs</string>
     <string name="keep_screen_on">Keep screen on</string>
     <string name="logs_copy">Copy</string>

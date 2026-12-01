@@ -1,5 +1,6 @@
 package com.cleanssh.app.ssh
 
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -30,8 +31,8 @@ class SftpBrowserActivity : AppCompatActivity() {
     private var sftp: SFTPClient? = null
     private var home = "/"
     private var path = "/"
+    private var hostId = ""
     private var destroyed = false
-    private var pendingDownload: SftpItem? = null
     private lateinit var adapter: SftpAdapter
     private lateinit var pathView: TextView
     private lateinit var list: RecyclerView
@@ -40,11 +41,6 @@ class SftpBrowserActivity : AppCompatActivity() {
 
     private val upload = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(::uploadFile)
-    }
-    private val download = registerForActivityResult(
-        ActivityResultContracts.CreateDocument("application/octet-stream"),
-    ) { uri ->
-        uri?.let(::downloadFile)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,6 +55,7 @@ class SftpBrowserActivity : AppCompatActivity() {
             finish()
             return
         }
+        hostId = host.id
         setContentView(R.layout.activity_sftp_browser)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.title = host.name
@@ -77,7 +74,16 @@ class SftpBrowserActivity : AppCompatActivity() {
         progress = findViewById(R.id.progress)
         empty = findViewById(R.id.empty)
         adapter = SftpAdapter(this) { item ->
-            if (item.directory) open(item.path) else startDownload(item)
+            if (item.directory) {
+                open(item.path)
+            } else {
+                startActivity(
+                    Intent(this, SftpPreviewActivity::class.java)
+                        .putExtra(SftpPreviewActivity.EXTRA_HOST, hostId)
+                        .putExtra(SftpPreviewActivity.EXTRA_PATH, item.path)
+                        .putExtra(SftpPreviewActivity.EXTRA_NAME, item.name),
+                )
+            }
         }
         list.layoutManager = LinearLayoutManager(this)
         list.adapter = adapter
@@ -152,42 +158,6 @@ class SftpBrowserActivity : AppCompatActivity() {
                         R.string.sftp_failed,
                         error.message ?: error.javaClass.simpleName,
                     )
-                }
-            }
-        }
-    }
-
-    private fun startDownload(item: SftpItem) {
-        pendingDownload = item
-        download.launch(item.name)
-    }
-
-    private fun downloadFile(uri: Uri) {
-        val item = pendingDownload ?: return
-        pendingDownload = null
-        val client = sftp ?: return
-        progress.isVisible = true
-        thread(isDaemon = true, name = "cleanssh-sftp-download") {
-            val temp = File(cacheDir, "sftp-${System.nanoTime()}")
-            val result = runCatching {
-                synchronized(client) { client.get(item.path, temp.path) }
-                contentResolver.openOutputStream(uri)?.use { output ->
-                    temp.inputStream().use { input -> input.copyTo(output) }
-                } ?: error("cannot open destination")
-            }
-            temp.delete()
-            runOnUiThread {
-                if (destroyed) return@runOnUiThread
-                progress.isVisible = false
-                if (result.isSuccess) {
-                    Toast.makeText(this, R.string.sftp_downloaded, Toast.LENGTH_SHORT).show()
-                } else {
-                    val error = result.exceptionOrNull()
-                    Toast.makeText(
-                        this,
-                        getString(R.string.sftp_transfer_failed, error?.message ?: error?.javaClass?.simpleName.orEmpty()),
-                        Toast.LENGTH_LONG,
-                    ).show()
                 }
             }
         }
