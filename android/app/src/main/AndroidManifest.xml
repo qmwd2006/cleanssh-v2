@@ -185,6 +185,14 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+                android:name="com.cleanssh.app.ssh.PortForwardCancelReceiver"
+                android:exported="false">
+            <intent-filter>
+                <action android:name="com.cleanssh.app.ssh.PORT_FORWARD_STOP" />
+            </intent-filter>
+        </receiver>
+
     </application>
 
 </manifest>

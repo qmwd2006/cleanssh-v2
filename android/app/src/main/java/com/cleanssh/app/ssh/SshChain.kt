@@ -179,6 +179,7 @@ internal class SshChain(private val context: Context, private val target: SshHos
             val socks = Socks5Server(client, profile.listenPort)
             socks.start()
             socksForwards[profile.id] = socks
+            forwardStarted(profile)
             return emptyList()
         }
         val rule = profile.rule()
@@ -198,6 +199,7 @@ internal class SshChain(private val context: Context, private val target: SshHos
             thread(isDaemon = true, name = "ssh-local-forward") {
                 runCatching { forwarder.listen() }
             }
+            forwardStarted(profile)
             return if (profile.openInBrowser) {
                 listOf("http://127.0.0.1:${rule.listenPort}")
             } else {
@@ -219,10 +221,23 @@ internal class SshChain(private val context: Context, private val target: SshHos
             }
         }
         remoteForwards[profile.id] = client.remotePortForwarder.bind(forward, listener)
+        forwardStarted(profile)
         return emptyList()
     }
 
+    private fun forwardStarted(profile: SshForwardProfile) {
+        PortForwardNotifications.start(context, profile)
+        PortForwardRegistry.register(profile.id) {
+            SshForwardStore.load(context)
+                .firstOrNull { it.id == profile.id }
+                ?.let { SshForwardStore.upsert(context, it.copy(enabled = false)) }
+            stopForward(profile.id)
+        }
+    }
+
     private fun stopForward(id: String) {
+        PortForwardRegistry.unregister(id)
+        PortForwardNotifications.stop(context, id)
         localForwards.remove(id)?.let { (server, forwarder) ->
             runCatching { forwarder.close() }
             runCatching { server.close() }
@@ -255,6 +270,11 @@ internal class SshChain(private val context: Context, private val target: SshHos
     }
 
     override fun close() {
+        val forwardIds = localForwards.keys + remoteForwards.keys + socksForwards.keys
+        forwardIds.forEach {
+            PortForwardRegistry.unregister(it)
+            PortForwardNotifications.stop(context, it)
+        }
         localForwards.values.forEach { (server, forwarder) ->
             runCatching { forwarder.close() }
             runCatching { server.close() }
