@@ -50,6 +50,7 @@
     <string name="nav_identities">Credentials</string>
     <string name="nav_snippets">Snippets</string>
     <string name="nav_me">Me</string>
+    <string name="add">Add</string>
     <string name="search_connections">Search connections</string>
     <string name="connection_endpoint" translatable="false">%1$s@%2$s:%3$d</string>
     <string name="forward_for">From %1$s</string>

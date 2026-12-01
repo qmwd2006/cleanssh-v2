@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/tab_connections"
+        android:icon="@drawable/ic_terminal"
+        android:title="@string/nav_connections" />
+    <item
+        android:id="@+id/tab_forwards"
+        android:icon="@drawable/ic_forward_swap"
+        android:title="@string/nav_forwards" />
+    <item
+        android:id="@+id/tab_identities"
+        android:icon="@drawable/ic_contacts"
+        android:title="@string/nav_identities" />
+    <item
+        android:id="@+id/tab_me"
+        android:icon="@drawable/ic_cogs"
+        android:title="@string/nav_me" />
+</menu>

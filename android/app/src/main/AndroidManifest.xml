@@ -26,7 +26,7 @@
             tools:ignore="MissingApplicationIcon,GoogleAppIndexingWarning,UnusedAttribute">
 
         <activity
-                android:name="com.cleanssh.app.ssh.SshDemoActivity"
+                android:name="com.cleanssh.app.ssh.MainActivity"
                 android:exported="true"
                 android:theme="@style/Theme.Cleanssh">
             <intent-filter>
@@ -34,6 +34,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+                android:name="com.cleanssh.app.ssh.SshDemoActivity"
+                android:exported="false"
+                android:theme="@style/Theme.Cleanssh" />
+
+        <activity
+                android:name="com.cleanssh.app.ssh.SnippetListActivity"
+                android:exported="false"
+                android:theme="@style/Theme.Cleanssh" />
 
         <activity
                 android:name="com.cleanssh.app.ssh.SettingsActivity"

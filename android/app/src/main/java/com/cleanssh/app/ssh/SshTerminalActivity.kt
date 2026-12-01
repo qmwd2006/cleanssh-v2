@@ -305,8 +305,8 @@ class SshTerminalActivity : AppCompatActivity() {
                 when (it.itemId) {
                     1 -> hub?.reconnect(id)
                     2 -> startActivity(
-                        Intent(this@SshTerminalActivity, SshDemoActivity::class.java)
-                            .putExtra(SshDemoActivity.EXTRA_KEEP_LIST, true),
+                        Intent(this@SshTerminalActivity, MainActivity::class.java)
+                            .putExtra(MainActivity.EXTRA_KEEP_LIST, true),
                     )
                     3 -> closeTab(id)
                     4 -> startActivity(Intent(this@SshTerminalActivity, SettingsActivity::class.java))
@@ -373,8 +373,8 @@ class SshTerminalActivity : AppCompatActivity() {
 
         override fun hosts() {
             startActivity(
-                Intent(this@SshTerminalActivity, SshDemoActivity::class.java)
-                    .putExtra(SshDemoActivity.EXTRA_KEEP_LIST, true),
+                Intent(this@SshTerminalActivity, MainActivity::class.java)
+                    .putExtra(MainActivity.EXTRA_KEEP_LIST, true),
             )
         }
 

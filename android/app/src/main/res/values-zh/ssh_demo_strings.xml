@@ -47,6 +47,7 @@
     <string name="nav_identities">凭据</string>
     <string name="nav_snippets">命令片段</string>
     <string name="nav_me">我的</string>
+    <string name="add">添加</string>
     <string name="search_connections">搜索连接</string>
     <string name="forward_for">来自 %1$s</string>
     <string name="forward_new">新建端口转发</string>
