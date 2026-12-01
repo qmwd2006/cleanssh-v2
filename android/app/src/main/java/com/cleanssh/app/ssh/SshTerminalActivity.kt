@@ -163,23 +163,9 @@ class SshTerminalActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM,
+                    Gravity.CENTER_HORIZONTAL or Gravity.TOP,
                 ),
             )
-            addOnLayoutChangeListener { _, _, _, _, bottom, _, _, _, oldBottom ->
-                if (bottom <= 0 || bottom == oldBottom) return@addOnLayoutChangeListener
-                // Height must be re-measured before onGrid can bottom-align the new row count.
-                // Width stays MATCH_PARENT so keyboard changes cannot move the terminal sideways.
-                val params = terminal.layoutParams as? FrameLayout.LayoutParams
-                if (params != null && params.height != ViewGroup.LayoutParams.MATCH_PARENT) {
-                    terminal.layoutParams = FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM,
-                    )
-                    terminal.requestLayout()
-                }
-            }
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -395,15 +381,6 @@ class SshTerminalActivity : AppCompatActivity() {
 
     private inner class Host : VtView.Host {
         override fun onGrid(cols: Int, rows: Int, cellWidth: Int, cellHeight: Int) {
-            val exactHeight = rows * cellHeight
-            val params = terminal.layoutParams as? FrameLayout.LayoutParams
-            if (params == null || params.height != exactHeight) {
-                terminal.layoutParams = FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    exactHeight,
-                    Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM,
-                )
-            }
             currentId?.let { hub?.resize(it, cols, rows, cellWidth, cellHeight) }
         }
 

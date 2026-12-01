@@ -17,11 +17,10 @@ Showing or hiding the soft keyboard made the terminal visibly jitter, mainly lef
 
 ## Fix
 
-- The terminal width always fills `terminalBody`; `onGrid()` never changes `layoutParams.width`, so
-  the keyboard cannot move the terminal sideways.
-- The terminal height is set to the exact grid height and anchored to the body bottom. When the
-  body height changes, a layout listener re-measures the terminal height to `MATCH_PARENT` once,
-  then `onGrid()` re-applies the new row count and bottom anchor.
+- The terminal width always fills `terminalBody`; `onGrid()` never changes `layoutParams`, so the
+  keyboard cannot move the terminal sideways.
+- The terminal fills the body top-left. It does not use an exact grid height or bottom anchor:
+  bottom alignment re-measured the height on every keyboard change and caused vertical jitter.
 - The root listener takes left/right/top padding from `systemBars | displayCutout` only. The
   bottom padding is `max(system bottom, IME bottom)`.
 - The IME animation experiment was removed. Keyboard insets still resize the terminal, but through
@@ -29,11 +28,9 @@ Showing or hiding the soft keyboard made the terminal visibly jitter, mainly lef
 
 ## Remaining risk
 
-- The height re-measure plus `onGrid()` is a two-pass vertical layout; it may still produce a
-  vertical jump on keyboard height changes. Width is stable.
-- `adjustResize` and the manual IME bottom padding can both resize the window on some OEM/IME
-  combinations, producing a vertical double resize. If that is observed, keep exactly one source:
-  either `adjustNothing` with IME inset padding, or `adjustResize` without IME padding.
+`adjustResize` and the manual IME bottom padding can both resize the window on some OEM/IME
+combinations, producing a vertical double resize. If that is observed, keep exactly one source:
+either `adjustNothing` with IME inset padding, or `adjustResize` without IME padding.
 
 ## Files
 
