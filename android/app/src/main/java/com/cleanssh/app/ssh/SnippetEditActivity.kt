@@ -1,29 +1,24 @@
 package com.cleanssh.app.ssh
 
 import android.os.Bundle
-import android.text.InputType
-import android.view.Gravity
-import android.view.View
-import android.view.ViewGroup
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.textfield.TextInputEditText
 
-/** Full-screen editor for a shared command snippet. */
+/** Clone-style editor for a shared command snippet. */
 class SnippetEditActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_SNIPPET = "snippet_id"
     }
 
     private var existing: SshSnippet? = null
-    private lateinit var nameField: EditText
-    private lateinit var commandField: EditText
+    private lateinit var nameField: TextInputEditText
+    private lateinit var commandField: TextInputEditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,55 +30,32 @@ class SnippetEditActivity : AppCompatActivity() {
         existing = intent.getStringExtra(EXTRA_SNIPPET)?.let { id ->
             SshSnippetStore.load(this).firstOrNull { it.id == id }
         }
-        buildUi()
-    }
-
-    private fun buildUi() {
-        nameField = field(R.string.snippet_name, existing?.name.orEmpty())
-        commandField = field(
-            R.string.snippet_command,
-            existing?.command.orEmpty(),
-            multiline = true,
-        )
-        val column = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(24))
-            addView(nameField)
-            addView(commandField)
-            if (existing != null) {
-                addView(topButton(R.string.snippet_delete) {
-                    existing?.let { SshSnippetStore.delete(this@SnippetEditActivity, it.id) }
-                    finish()
-                })
+        setContentView(R.layout.activity_snippet_edit_clone)
+        val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
+        toolbar.title = getString(if (existing == null) R.string.snippet_new else R.string.snippet_edit)
+        toolbar.setNavigationOnClickListener { finish() }
+        toolbar.inflateMenu(R.menu.host_edit)
+        toolbar.setOnMenuItemClickListener { item ->
+            if (item.itemId == R.id.action_save) {
+                if (save()) finish()
+                true
+            } else {
+                false
             }
         }
-        val top = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(4), dp(8), dp(4))
-            addView(topButton(android.R.string.cancel) { finish() })
-            addView(TextView(this@SnippetEditActivity).apply {
-                setText(if (existing == null) R.string.snippet_new else R.string.snippet_edit)
-                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                gravity = Gravity.CENTER
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(topButton(R.string.ssh_demo_save) { if (save()) finish() })
+        nameField = findViewById(R.id.name)
+        commandField = findViewById(R.id.command)
+        nameField.setText(existing?.name.orEmpty())
+        commandField.setText(existing?.command.orEmpty())
+        val delete = findViewById<MaterialButton>(R.id.delete)
+        delete.visibility = if (existing == null) android.view.View.GONE else android.view.View.VISIBLE
+        delete.setOnClickListener {
+            existing?.let { SshSnippetStore.delete(this, it.id) }
+            finish()
         }
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(themeColor(com.google.android.material.R.attr.colorSurface))
-            addView(top, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)))
-            addView(
-                ScrollView(this@SnippetEditActivity).apply { addView(column) },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
-            )
-        }
-        setContentView(root)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
-                    WindowInsetsCompat.Type.ime(),
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
             )
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsetsCompat.CONSUMED
@@ -101,27 +73,5 @@ class SnippetEditActivity : AppCompatActivity() {
             ?: SshSnippet.new(name, command)
         SshSnippetStore.upsert(this, snippet)
         return true
-    }
-
-    private fun field(hint: Int, value: String, multiline: Boolean = false) = EditText(this).apply {
-        setHint(hint)
-        setText(value)
-        importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
-        inputType = if (multiline) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE else InputType.TYPE_CLASS_TEXT
-        setSingleLine(!multiline)
-        if (multiline) {
-            minLines = 5
-            gravity = Gravity.TOP or Gravity.START
-        }
-    }
-
-    private fun topButton(id: Int, action: () -> Unit): TextView = TextView(this).apply {
-        setText(id)
-        gravity = Gravity.CENTER
-        setPadding(dp(12), dp(8), dp(12), dp(8))
-        isClickable = true
-        isFocusable = true
-        background = touchFeedback()
-        setOnClickListener { action() }
     }
 }

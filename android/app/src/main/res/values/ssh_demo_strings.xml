@@ -79,6 +79,7 @@
     <string name="me_settings_summary">Terminal theme, font and app settings</string>
     <string name="me_version">Version</string>
     <string name="me_logs_summary">Inspect SSH connection and service events</string>
+    <string name="me_snippets_summary">Manage command snippets</string>
     <string name="logs_title">Logs</string>
     <string name="keep_screen_on">Keep screen on</string>
     <string name="logs_copy">Copy</string>

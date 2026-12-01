@@ -194,7 +194,7 @@ class MainActivity : AppCompatActivity() {
         column.addView(meRow(getString(R.string.settings_title), getString(R.string.me_settings_summary)) {
             startActivity(Intent(this, SettingsActivity::class.java))
         })
-        column.addView(meRow(getString(R.string.nav_snippets), getString(R.string.snippet_empty)) {
+        column.addView(meRow(getString(R.string.nav_snippets), getString(R.string.me_snippets_summary)) {
             startActivity(Intent(this, SnippetListActivity::class.java))
         })
         column.addView(meRow(getString(R.string.logs_title), getString(R.string.me_logs_summary)) {

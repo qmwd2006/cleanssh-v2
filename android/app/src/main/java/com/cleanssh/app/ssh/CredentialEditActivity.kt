@@ -6,13 +6,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
 import android.text.method.PasswordTransformationMethod
-import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,30 +16,31 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.TextInputEditText
 import java.util.UUID
 import kotlin.concurrent.thread
 
-/**
- * Edits a reusable credential. Passwords, passphrases and key material are never rendered:
- * the form only shows whether a secret is set and exposes explicit key actions.
- */
+/** Clone-style credential editor. Secrets remain status-only; key material is never rendered. */
 class CredentialEditActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_CREDENTIAL = "credential_id"
     }
 
     private var existing: SshCredential? = null
-    private lateinit var nameField: EditText
-    private lateinit var usernameField: EditText
-    private lateinit var passwordRow: TextView
-    private lateinit var keyRow: TextView
-    private lateinit var passphraseRow: TextView
+    private lateinit var nameField: TextInputEditText
+    private lateinit var usernameField: TextInputEditText
+    private lateinit var passwordStatus: TextView
+    private lateinit var keyStatus: TextView
+    private lateinit var passphraseStatus: TextView
     private lateinit var status: TextView
-    private lateinit var generateButton: TextView
-    private lateinit var exportPrivateButton: TextView
-    private lateinit var exportPublicButton: TextView
-    private lateinit var copyPublicButton: TextView
+    private lateinit var generateButton: MaterialButton
+    private lateinit var exportPrivateButton: MaterialButton
+    private lateinit var exportPublicButton: MaterialButton
+    private lateinit var copyPublicButton: MaterialButton
+    private lateinit var deleteButton: MaterialButton
 
     private var pendingPassword: String? = null
     private var pendingKey: String? = null
@@ -56,14 +53,10 @@ class CredentialEditActivity : AppCompatActivity() {
     }
     private val exportPrivate = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream"),
-    ) { uri ->
-        uri?.let { writeExport(it) }
-    }
+    ) { uri -> uri?.let { writeExport(it) } }
     private val exportFile = registerForActivityResult(
         ActivityResultContracts.CreateDocument("text/plain"),
-    ) { uri ->
-        uri?.let { writeExport(it) }
-    }
+    ) { uri -> uri?.let { writeExport(it) } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,83 +68,55 @@ class CredentialEditActivity : AppCompatActivity() {
         existing = intent.getStringExtra(EXTRA_CREDENTIAL)?.let { id ->
             SshCredentialStore.load(this).firstOrNull { it.id == id }
         }
-        buildUi()
-    }
-
-    private fun buildUi() {
-        nameField = field(R.string.credential_name, existing?.name.orEmpty())
-        usernameField = field(R.string.credential_username, existing?.username.orEmpty())
-        passwordRow = secretRow(R.string.credential_password) { editPassword() }
-        keyRow = secretRow(R.string.credential_key) { importPrivate.launch(arrayOf("text/plain", "*/*")) }
-        passphraseRow = secretRow(R.string.credential_passphrase) { editPassphrase() }
-        status = TextView(this).apply {
-            setText(R.string.credential_help)
-            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
-            setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
-            setPadding(0, dp(8), 0, dp(8))
-        }
-        generateButton = actionButton(R.string.credential_generate) { generateKey() }
-        exportPrivateButton = actionButton(R.string.credential_export_private) { exportKey(public = false) }
-        exportPublicButton = actionButton(R.string.credential_export_public) { exportKey(public = true) }
-        copyPublicButton = actionButton(R.string.credential_copy_public) { copyPublicKey() }
-
-        val actions = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(generateButton)
-            addView(actionButton(R.string.credential_import) { importPrivate.launch(arrayOf("text/plain", "*/*")) })
-            addView(exportPrivateButton)
-            addView(exportPublicButton)
-            addView(copyPublicButton)
-            addView(actionButton(R.string.credential_key_clear) { clearKey() })
-        }
-        val column = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(24))
-            section(R.string.credential_section_identity)
-            addField(nameField)
-            addField(usernameField)
-            section(R.string.credential_section_secrets)
-            addView(passwordRow)
-            addView(keyRow)
-            addView(passphraseRow)
-            addView(actions, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(status)
-            if (existing != null) {
-                addView(actionButton(R.string.credential_delete) { confirmDelete() })
+        setContentView(R.layout.activity_credential_edit_clone)
+        val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
+        toolbar.title = getString(if (existing == null) R.string.credential_new else R.string.credential_edit)
+        toolbar.setNavigationOnClickListener { finish() }
+        toolbar.inflateMenu(R.menu.host_edit)
+        toolbar.setOnMenuItemClickListener { item ->
+            if (item.itemId == R.id.action_save) {
+                if (save()) finish()
+                true
+            } else {
+                false
             }
         }
-        val top = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(4), dp(8), dp(4))
-            addView(topButton(android.R.string.cancel) { finish() })
-            addView(TextView(this@CredentialEditActivity).apply {
-                setText(if (existing == null) R.string.credential_new else R.string.credential_edit)
-                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                gravity = Gravity.CENTER
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(topButton(R.string.ssh_demo_save) { if (save()) finish() })
+
+        nameField = findViewById(R.id.name)
+        usernameField = findViewById(R.id.username)
+        passwordStatus = findViewById(R.id.password_status)
+        keyStatus = findViewById(R.id.key_status)
+        passphraseStatus = findViewById(R.id.passphrase_status)
+        status = findViewById(R.id.status)
+        generateButton = findViewById(R.id.generate)
+        exportPrivateButton = findViewById(R.id.export_private)
+        exportPublicButton = findViewById(R.id.export_public)
+        copyPublicButton = findViewById(R.id.copy_public)
+        deleteButton = findViewById(R.id.delete)
+        nameField.setText(existing?.name.orEmpty())
+        usernameField.setText(existing?.username.orEmpty())
+        deleteButton.visibility = if (existing == null) View.GONE else View.VISIBLE
+
+        findViewById<MaterialButton>(R.id.password_button).setOnClickListener { editPassword() }
+        findViewById<MaterialButton>(R.id.key_button).setOnClickListener {
+            importPrivate.launch(arrayOf("text/plain", "*/*"))
         }
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(themeColor(com.google.android.material.R.attr.colorSurface))
-            addView(top, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)))
-            addView(
-                ScrollView(this@CredentialEditActivity).apply { addView(column) },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
-            )
-        }
-        setContentView(root)
-        updateRows()
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+        findViewById<MaterialButton>(R.id.passphrase_button).setOnClickListener { editPassphrase() }
+        generateButton.setOnClickListener { generateKey() }
+        exportPrivateButton.setOnClickListener { exportKey(public = false) }
+        exportPublicButton.setOnClickListener { exportKey(public = true) }
+        copyPublicButton.setOnClickListener { copyPublicKey() }
+        findViewById<MaterialButton>(R.id.clear_key).setOnClickListener { clearKey() }
+        deleteButton.setOnClickListener { confirmDelete() }
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
-                    WindowInsetsCompat.Type.ime(),
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
             )
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsetsCompat.CONSUMED
         }
+        updateRows()
     }
 
     private fun updateRows() {
@@ -159,13 +124,13 @@ class CredentialEditActivity : AppCompatActivity() {
         val password = currentPassword()
         val passphrase = currentPassphrase()
         val public = currentPublic()
-        passwordRow.text = getString(
+        passwordStatus.text = getString(
             if (password.isNullOrEmpty()) R.string.credential_password_unset else R.string.credential_password_set,
         )
-        keyRow.text = getString(
+        keyStatus.text = getString(
             if (key.isNullOrEmpty()) R.string.credential_key_unset else R.string.credential_key_set,
         )
-        passphraseRow.text = getString(
+        passphraseStatus.text = getString(
             if (passphrase.isNullOrEmpty()) R.string.credential_passphrase_unset else R.string.credential_passphrase_set,
         )
         val canExportKey = !key.isNullOrEmpty()
@@ -187,8 +152,7 @@ class CredentialEditActivity : AppCompatActivity() {
     private fun currentPassphrase(): String? =
         pendingPassphrase ?: existing?.let { SshSecretStore.get(this, it.id, "passphrase") }
 
-    private fun currentPublic(): String? =
-        pendingPublic ?: existing?.publicKey
+    private fun currentPublic(): String? = pendingPublic ?: existing?.publicKey
 
     private fun editPassword() {
         val input = passwordInput(R.string.credential_password_hint)
@@ -335,7 +299,6 @@ class CredentialEditActivity : AppCompatActivity() {
             .setMessage(R.string.credential_delete_confirm)
             .setPositiveButton(R.string.credential_delete) { _, _ ->
                 SshCredentialStore.delete(this, credential.id)
-                Toast.makeText(this, R.string.credential_deleted, Toast.LENGTH_SHORT).show()
                 finish()
             }
             .setNegativeButton(android.R.string.cancel, null)
@@ -352,14 +315,16 @@ class CredentialEditActivity : AppCompatActivity() {
             return false
         }
         val id = existing?.id ?: UUID.randomUUID().toString()
-        val credential = SshCredential(
-            id = id,
-            name = name,
-            username = username,
-            keyAuth = key.isNotEmpty(),
-            publicKey = currentPublic().orEmpty(),
+        SshCredentialStore.upsert(
+            this,
+            SshCredential(
+                id = id,
+                name = name,
+                username = username,
+                keyAuth = key.isNotEmpty(),
+                publicKey = currentPublic().orEmpty(),
+            ),
         )
-        SshCredentialStore.upsert(this, credential)
         SshSecretStore.put(this, id, "key", key.takeIf { it.isNotEmpty() })
         SshSecretStore.put(
             this,
@@ -369,16 +334,6 @@ class CredentialEditActivity : AppCompatActivity() {
         )
         SshSecretStore.put(this, id, "password", password.takeIf { it.isNotEmpty() })
         return true
-    }
-
-    private fun secretRow(label: Int, action: () -> Unit): TextView = TextView(this).apply {
-        setText(label)
-        setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
-        setPadding(0, dp(14), 0, dp(14))
-        isClickable = true
-        isFocusable = true
-        background = touchFeedback()
-        setOnClickListener { action() }
     }
 
     private fun passwordInput(hint: Int): EditText = EditText(this).apply {
@@ -392,48 +347,5 @@ class CredentialEditActivity : AppCompatActivity() {
     private fun dialogField(input: EditText): View = FrameLayout(this).apply {
         setPadding(dp(24), dp(8), dp(24), 0)
         addView(input)
-    }
-
-    private fun LinearLayout.addField(field: EditText) {
-        addView(field, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-    }
-
-    private fun LinearLayout.section(id: Int) {
-        addView(TextView(this@CredentialEditActivity).apply {
-            setText(id)
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setPadding(0, dp(18), 0, dp(4))
-            setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
-        })
-    }
-
-    private fun actionButton(id: Int, action: () -> Unit): TextView = TextView(this).apply {
-        setText(id)
-        gravity = Gravity.CENTER
-        setTextColor(terminalControlColor(true))
-        setPadding(dp(12), dp(8), dp(12), dp(8))
-        isClickable = true
-        isFocusable = true
-        background = touchFeedback()
-        setOnClickListener { action() }
-    }
-
-    private fun topButton(id: Int, action: () -> Unit): TextView = actionButton(id, action)
-
-    private fun field(
-        hint: Int,
-        value: String,
-        inputType: Int = InputType.TYPE_CLASS_TEXT,
-        multiline: Boolean = false,
-    ) = EditText(this).apply {
-        setHint(hint)
-        setText(value)
-        importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
-        this.inputType = if (multiline) inputType or InputType.TYPE_TEXT_FLAG_MULTI_LINE else inputType
-        setSingleLine(!multiline)
-        if (multiline) {
-            minLines = 4
-            gravity = Gravity.TOP or Gravity.START
-        }
     }
 }
