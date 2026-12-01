@@ -84,6 +84,10 @@
     <string name="sftp_folder">Folder</string>
     <string name="sftp_empty">This folder is empty.</string>
     <string name="sftp_failed">SFTP failed: %1$s</string>
+    <string name="sftp_upload">Upload</string>
+    <string name="sftp_uploaded">Uploaded</string>
+    <string name="sftp_downloaded">Downloaded</string>
+    <string name="sftp_transfer_failed">Transfer failed: %1$s</string>
     <string name="logs_title">Logs</string>
     <string name="keep_screen_on">Keep screen on</string>
     <string name="logs_copy">Copy</string>

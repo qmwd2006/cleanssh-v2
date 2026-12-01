@@ -80,6 +80,10 @@
     <string name="sftp_folder">文件夹</string>
     <string name="sftp_empty">此文件夹为空。</string>
     <string name="sftp_failed">SFTP 失败：%1$s</string>
+    <string name="sftp_upload">上传</string>
+    <string name="sftp_uploaded">已上传</string>
+    <string name="sftp_downloaded">已下载</string>
+    <string name="sftp_transfer_failed">传输失败：%1$s</string>
     <string name="logs_title">日志</string>
     <string name="keep_screen_on">保持屏幕常亮</string>
     <string name="logs_copy">复制</string>

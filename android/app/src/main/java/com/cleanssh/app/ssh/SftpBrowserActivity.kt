@@ -1,9 +1,12 @@
 package com.cleanssh.app.ssh
 
+import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -14,9 +17,10 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import net.schmizz.sshj.sftp.SFTPClient
+import java.io.File
 import kotlin.concurrent.thread
 
-/** Phase 4a: browse a host's remote files over SFTP using the current sshj chain. */
+/** Browse and transfer a host's remote files over SFTP using the current sshj chain. */
 class SftpBrowserActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_HOST = "host_id"
@@ -27,11 +31,21 @@ class SftpBrowserActivity : AppCompatActivity() {
     private var home = "/"
     private var path = "/"
     private var destroyed = false
+    private var pendingDownload: SftpItem? = null
     private lateinit var adapter: SftpAdapter
     private lateinit var pathView: TextView
     private lateinit var list: RecyclerView
     private lateinit var progress: CircularProgressIndicator
     private lateinit var empty: TextView
+
+    private val upload = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(::uploadFile)
+    }
+    private val download = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream"),
+    ) { uri ->
+        uri?.let(::downloadFile)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,12 +63,21 @@ class SftpBrowserActivity : AppCompatActivity() {
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.title = host.name
         toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
+        toolbar.inflateMenu(R.menu.sftp_actions)
+        toolbar.setOnMenuItemClickListener { item ->
+            if (item.itemId == R.id.action_upload) {
+                upload.launch(arrayOf("*/*"))
+                true
+            } else {
+                false
+            }
+        }
         pathView = findViewById(R.id.path)
         list = findViewById(R.id.list)
         progress = findViewById(R.id.progress)
         empty = findViewById(R.id.empty)
         adapter = SftpAdapter(this) { item ->
-            if (item.directory) open(item.path) else Toast.makeText(this, item.path, Toast.LENGTH_SHORT).show()
+            if (item.directory) open(item.path) else startDownload(item)
         }
         list.layoutManager = LinearLayoutManager(this)
         list.adapter = adapter
@@ -100,7 +123,7 @@ class SftpBrowserActivity : AppCompatActivity() {
         empty.isVisible = false
         thread(isDaemon = true, name = "cleanssh-sftp-list") {
             val result = runCatching {
-                val entries = client.ls(target).map { item ->
+                val entries = synchronized(client) { client.ls(target) }.map { item ->
                     SftpItem(
                         name = item.name,
                         path = item.path,
@@ -133,6 +156,82 @@ class SftpBrowserActivity : AppCompatActivity() {
             }
         }
     }
+
+    private fun startDownload(item: SftpItem) {
+        pendingDownload = item
+        download.launch(item.name)
+    }
+
+    private fun downloadFile(uri: Uri) {
+        val item = pendingDownload ?: return
+        pendingDownload = null
+        val client = sftp ?: return
+        progress.isVisible = true
+        thread(isDaemon = true, name = "cleanssh-sftp-download") {
+            val temp = File(cacheDir, "sftp-${System.nanoTime()}")
+            val result = runCatching {
+                synchronized(client) { client.get(item.path, temp.path) }
+                contentResolver.openOutputStream(uri)?.use { output ->
+                    temp.inputStream().use { input -> input.copyTo(output) }
+                } ?: error("cannot open destination")
+            }
+            temp.delete()
+            runOnUiThread {
+                if (destroyed) return@runOnUiThread
+                progress.isVisible = false
+                if (result.isSuccess) {
+                    Toast.makeText(this, R.string.sftp_downloaded, Toast.LENGTH_SHORT).show()
+                } else {
+                    val error = result.exceptionOrNull()
+                    Toast.makeText(
+                        this,
+                        getString(R.string.sftp_transfer_failed, error?.message ?: error?.javaClass?.simpleName.orEmpty()),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+            }
+        }
+    }
+
+    private fun uploadFile(uri: Uri) {
+        val client = sftp ?: return
+        val targetPath = path
+        val name = displayName(uri) ?: "upload-${System.currentTimeMillis()}"
+        val target = if (targetPath.endsWith("/")) "$targetPath$name" else "$targetPath/$name"
+        progress.isVisible = true
+        thread(isDaemon = true, name = "cleanssh-sftp-upload") {
+            val temp = File(cacheDir, "sftp-${System.nanoTime()}")
+            val result = runCatching {
+                contentResolver.openInputStream(uri)?.use { input ->
+                    temp.outputStream().use { output -> input.copyTo(output) }
+                } ?: error("cannot open source")
+                synchronized(client) { client.put(temp.path, target) }
+            }
+            temp.delete()
+            runOnUiThread {
+                if (destroyed) return@runOnUiThread
+                progress.isVisible = false
+                if (result.isSuccess) {
+                    Toast.makeText(this, R.string.sftp_uploaded, Toast.LENGTH_SHORT).show()
+                    open(targetPath)
+                } else {
+                    val error = result.exceptionOrNull()
+                    Toast.makeText(
+                        this,
+                        getString(R.string.sftp_transfer_failed, error?.message ?: error?.javaClass?.simpleName.orEmpty()),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+            }
+        }
+    }
+
+    private fun displayName(uri: Uri): String? =
+        runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        }.getOrNull()
 
     private fun parent(value: String): String {
         val trimmed = value.trimEnd('/')
