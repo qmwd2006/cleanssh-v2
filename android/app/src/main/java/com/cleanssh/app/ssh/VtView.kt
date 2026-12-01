@@ -453,10 +453,15 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
         scrollLen = 0
         dropImages()
         val hadTerminal = s != null && s.tab != 0L
+        val tabChanged = s?.tab != previous?.tab
         session = s
         hasFrame = false
         s?.view = this
+        if (s == null || tabChanged) {
+            renderer.clear()
+        }
         if (s != null && cols > 0) {
+            if (tabChanged) renderer.resize(cols, rows)
             s.resize(cols, rows, cellWidth, cellHeight)
             // A tab whose shell has not started yet starts on this grid
             host.onGrid(cols, rows, cellWidth, cellHeight)

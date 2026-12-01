@@ -167,6 +167,16 @@ internal class VtRenderer(
         rowNodes?.forEach(RenderNode::discardDisplayList)
     }
 
+    /** Drops the grid and blanks the screen so a detached or newly attached tab cannot show stale cells. */
+    fun clear() {
+        rowNodes?.forEach(RenderNode::discardDisplayList)
+        rowNodes = null
+        gridWidth = 0
+        gridHeight = 0
+        screen.resize(0, 0)
+        rowState.resize(0)
+    }
+
     private fun recordRow(node: RenderNode, y: Int) {
         val rc = node.beginRecording()
         try {
