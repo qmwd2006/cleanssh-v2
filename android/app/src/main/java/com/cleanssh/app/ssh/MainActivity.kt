@@ -231,6 +231,7 @@ class MainActivity : AppCompatActivity() {
         PopupMenu(this, anchor).apply {
             menu.add(0, 1, 0, getString(R.string.ssh_demo_edit))
             menu.add(0, 2, 1, getString(R.string.ssh_demo_delete))
+            menu.add(0, 3, 2, getString(R.string.sftp_title))
             setOnMenuItemClickListener {
                 when (it.itemId) {
                     1 -> startActivity(
@@ -238,6 +239,10 @@ class MainActivity : AppCompatActivity() {
                             .putExtra(HostEditActivity.EXTRA_HOST, host.id),
                     )
                     2 -> confirmDelete(host)
+                    3 -> startActivity(
+                        Intent(this@MainActivity, SftpBrowserActivity::class.java)
+                            .putExtra(SftpBrowserActivity.EXTRA_HOST, host.id),
+                    )
                 }
                 true
             }

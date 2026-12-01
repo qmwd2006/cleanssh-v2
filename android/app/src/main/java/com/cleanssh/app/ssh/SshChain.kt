@@ -48,6 +48,19 @@ internal class SshChain(private val context: Context, private val target: SshHos
     val newHostKeys: List<String> get() = verifiers.filter { it.firstTrust }.mapNotNull { it.actual }
 
     fun connect(): Session.Shell {
+        val client = openChain()
+        val opened = client.startSession()
+        session = opened
+        opened.allocatePTY("xterm-256color", 80, 24, 0, 0, emptyMap<PTYMode, Int>())
+        val started = opened.startShell()
+        shell = started
+        return started
+    }
+
+    /** Connects the same jump chain and returns an SFTP client without opening a shell. */
+    fun connectSftp(): net.schmizz.sshj.sftp.SFTPClient = openChain().newSFTPClient()
+
+    private fun openChain(): SSHClient {
         SshKeyTools.installBouncyCastle()
         val jumpNames = target.jumpNames()
         val jumps = jumpNames.map { name ->
@@ -100,13 +113,7 @@ internal class SshChain(private val context: Context, private val target: SshHos
                 ssh = client
             }
         }
-        val client = ssh ?: throw IOException("no connection")
-        val opened = client.startSession()
-        session = opened
-        opened.allocatePTY("xterm-256color", 80, 24, 0, 0, emptyMap<PTYMode, Int>())
-        val started = opened.startShell()
-        shell = started
-        return started
+        return ssh ?: throw IOException("no connection")
     }
 
     private fun authenticate(client: SSHClient, hop: SshHost) {
