@@ -16,7 +16,6 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -291,37 +290,45 @@ class SshTerminalActivity : AppCompatActivity() {
 
     private fun showMenu(anchor: View) {
         val id = currentId ?: return
-        PopupMenu(this, anchor).apply {
-            menu.add(0, 1, 0, getString(R.string.ssh_demo_reconnect))
-            menu.add(0, 2, 1, getString(R.string.ssh_demo_hosts))
-            menu.add(0, 4, 2, getString(R.string.settings_title))
-            menu.add(0, 6, 3, getString(R.string.nav_snippets))
-            menu.add(0, 5, 4, getString(R.string.logs_title))
-            menu.add(0, 7, 5, getString(R.string.keep_screen_on))
-                .setCheckable(true)
-                .setChecked(SshSettings.keepScreenOn(this@SshTerminalActivity))
-            menu.add(0, 3, 6, getString(R.string.ssh_demo_close_tab))
-            setOnMenuItemClickListener {
-                when (it.itemId) {
-                    1 -> hub?.reconnect(id)
-                    2 -> startActivity(
-                        Intent(this@SshTerminalActivity, MainActivity::class.java)
-                            .putExtra(MainActivity.EXTRA_KEEP_LIST, true),
-                    )
-                    3 -> closeTab(id)
-                    4 -> startActivity(Intent(this@SshTerminalActivity, SettingsActivity::class.java))
-                    5 -> startActivity(Intent(this@SshTerminalActivity, LogActivity::class.java))
-                    6 -> showSnippets(id)
-                    7 -> {
-                        val on = !SshSettings.keepScreenOn(this@SshTerminalActivity)
-                        SshSettings.setKeepScreenOn(this@SshTerminalActivity, on)
-                        applyKeepScreenOn()
-                    }
-                }
-                true
-            }
-            show()
+        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.session_menu, null)
+        dialog.setContentView(view)
+        view.findViewById<TextView>(R.id.sheet_title).text =
+            hub?.entries()?.firstOrNull { it.id == id }?.title.orEmpty()
+        view.findViewById<TextView>(R.id.menu_reconnect).setOnClickListener {
+            dialog.dismiss()
+            hub?.reconnect(id)
         }
+        view.findViewById<TextView>(R.id.menu_hosts).setOnClickListener {
+            dialog.dismiss()
+            startActivity(
+                Intent(this@SshTerminalActivity, MainActivity::class.java)
+                    .putExtra(MainActivity.EXTRA_KEEP_LIST, true),
+            )
+        }
+        view.findViewById<TextView>(R.id.menu_snippets).setOnClickListener {
+            dialog.dismiss()
+            showSnippets(id)
+        }
+        view.findViewById<TextView>(R.id.menu_settings).setOnClickListener {
+            dialog.dismiss()
+            startActivity(Intent(this@SshTerminalActivity, SettingsActivity::class.java))
+        }
+        view.findViewById<TextView>(R.id.menu_logs).setOnClickListener {
+            dialog.dismiss()
+            startActivity(Intent(this@SshTerminalActivity, LogActivity::class.java))
+        }
+        view.findViewById<TextView>(R.id.menu_close).setOnClickListener {
+            dialog.dismiss()
+            closeTab(id)
+        }
+        val keep = view.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.menu_keep_screen)
+        keep.isChecked = SshSettings.keepScreenOn(this)
+        keep.setOnCheckedChangeListener { _, checked ->
+            SshSettings.setKeepScreenOn(this, checked)
+            applyKeepScreenOn()
+        }
+        dialog.show()
     }
 
     private fun showSnippets(id: Long) {

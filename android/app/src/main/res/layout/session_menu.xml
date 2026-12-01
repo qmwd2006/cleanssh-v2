@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:background="?attr/colorSurface"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="16dp"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <TextView
+        android:id="@+id/sheet_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="16dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp"
+        android:textAppearance="?attr/textAppearanceTitleMedium"
+        android:textColor="?attr/colorOnSurface" />
+
+    <TextView
+        android:id="@+id/menu_reconnect"
+        style="@style/Widget.Cleanssh.SheetRow"
+        android:text="@string/ssh_demo_reconnect" />
+
+    <TextView
+        android:id="@+id/menu_hosts"
+        style="@style/Widget.Cleanssh.SheetRow"
+        android:text="@string/ssh_demo_hosts" />
+
+    <TextView
+        android:id="@+id/menu_snippets"
+        style="@style/Widget.Cleanssh.SheetRow"
+        android:text="@string/nav_snippets" />
+
+    <TextView
+        android:id="@+id/menu_settings"
+        style="@style/Widget.Cleanssh.SheetRow"
+        android:text="@string/settings_title" />
+
+    <TextView
+        android:id="@+id/menu_logs"
+        style="@style/Widget.Cleanssh.SheetRow"
+        android:text="@string/logs_title" />
+
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/menu_keep_screen"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="16dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp"
+        android:text="@string/keep_screen_on"
+        android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+    <TextView
+        android:id="@+id/menu_close"
+        style="@style/Widget.Cleanssh.SheetRow"
+        android:text="@string/ssh_demo_close_tab"
+        android:textColor="?attr/colorError" />
+
+</LinearLayout>
