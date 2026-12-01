@@ -141,6 +141,11 @@
     <string name="restore_confirm">Replace all current connections, credentials, snippets, forwards and authenticator accounts?</string>
     <string name="quick_connect">Quick connect</string>
     <string name="me_quick_summary">Connect without saving a host</string>
+    <string name="http_share">Share via HTTP</string>
+    <string name="http_share_channel">HTTP file share</string>
+    <string name="http_share_active">Sharing over HTTP</string>
+    <string name="http_share_stop">Stop sharing</string>
+    <string name="http_share_failed">HTTP share failed: %1$s</string>
     <string name="logs_copy">Copy</string>
     <string name="logs_clear">Clear</string>
     <string name="logs_copied">Logs copied</string>

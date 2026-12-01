@@ -5,4 +5,8 @@
         android:id="@+id/action_save"
         android:title="@string/sftp_save"
         app:showAsAction="never" />
+    <item
+        android:id="@+id/action_http_share"
+        android:title="@string/http_share"
+        app:showAsAction="never" />
 </menu>

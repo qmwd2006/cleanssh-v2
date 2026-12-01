@@ -1,5 +1,6 @@
 package com.cleanssh.app.ssh
 
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
@@ -12,6 +13,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -40,6 +42,7 @@ class SftpPreviewActivity : AppCompatActivity() {
     private var chain: SshChain? = null
     private var sftp: SFTPClient? = null
     private var cacheFile: File? = null
+    private var remoteName = ""
     private var destroyed = false
     private lateinit var textScroll: ScrollView
     private lateinit var text: TextView
@@ -67,17 +70,23 @@ class SftpPreviewActivity : AppCompatActivity() {
             finish()
             return
         }
+        remoteName = name
         setContentView(R.layout.activity_sftp_preview)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.title = name
         toolbar.setNavigationOnClickListener { finish() }
         toolbar.inflateMenu(R.menu.sftp_preview_actions)
         toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.action_save) {
-                cacheFile?.let { save.launch(name) }
-                true
-            } else {
-                false
+            when (item.itemId) {
+                R.id.action_save -> {
+                    cacheFile?.let { save.launch(name) }
+                    true
+                }
+                R.id.action_http_share -> {
+                    startHttpShare()
+                    true
+                }
+                else -> false
             }
         }
         textScroll = findViewById(R.id.text_scroll)
@@ -173,6 +182,16 @@ class SftpPreviewActivity : AppCompatActivity() {
         image.isVisible = false
         message.text = value
         message.isVisible = true
+    }
+
+    private fun startHttpShare() {
+        val file = cacheFile ?: return
+        ContextCompat.startForegroundService(
+            this,
+            Intent(this, HttpShareService::class.java)
+                .putExtra(HttpShareService.EXTRA_PATH, file.path)
+                .putExtra(HttpShareService.EXTRA_NAME, remoteName),
+        )
     }
 
     private fun writeSaved(uri: Uri) {
