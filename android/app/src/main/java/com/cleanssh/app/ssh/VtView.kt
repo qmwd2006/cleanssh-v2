@@ -457,14 +457,11 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
         session = s
         hasFrame = false
         s?.view = this
-        if (s == null || tabChanged) {
+        if (s == null) {
             renderer.clear()
-        }
-        if (s != null && cols > 0) {
-            if (tabChanged) renderer.resize(cols, rows)
-            s.resize(cols, rows, cellWidth, cellHeight)
-            // A tab whose shell has not started yet starts on this grid
-            host.onGrid(cols, rows, cellWidth, cellHeight)
+        } else if (tabChanged) {
+            renderer.clear()
+            regrid()
         }
         if (windowFocused == true && s != null) {
             focusedSession = s
@@ -1553,6 +1550,7 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
      */
     @SuppressLint("ClickableViewAccessibility") // Taps open the keyboard; selection has its own menu
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (tab == 0L || cols <= 0 || rows <= 0) return false
         if (resizePreview != null) {
             clearResizePreview()
             invalidate()
