@@ -166,7 +166,7 @@ class SshTerminalActivity : AppCompatActivity() {
             terminal.post {
                 terminal.requestFocus()
                 (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager)
-                    .showSoftInput(terminal, InputMethodManager.SHOW_IMPLICIT)
+                    .showSoftInput(terminal, 0)
             }
         }
     }
