@@ -166,26 +166,6 @@ class SshTerminalActivity : AppCompatActivity() {
                     Gravity.CENTER_HORIZONTAL or Gravity.TOP,
                 ),
             )
-            addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
-                if ((right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) &&
-                    right > left && bottom > top
-                ) {
-                    // Let the view measure the body's full size so regrid can choose the new
-                    // columns and rows, then onGrid returns it to the exact top-aligned grid.
-                    val params = terminal.layoutParams as? FrameLayout.LayoutParams
-                    if (params != null &&
-                        (params.width != ViewGroup.LayoutParams.MATCH_PARENT ||
-                            params.height != ViewGroup.LayoutParams.MATCH_PARENT)
-                    ) {
-                        terminal.layoutParams = FrameLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            Gravity.CENTER_HORIZONTAL or Gravity.TOP,
-                        )
-                        terminal.requestLayout()
-                    }
-                }
-            }
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -198,10 +178,10 @@ class SshTerminalActivity : AppCompatActivity() {
         setContentView(root)
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
-                    WindowInsetsCompat.Type.ime(),
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
             )
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, imeBottom))
             WindowInsetsCompat.CONSUMED
         }
         terminal.post { terminal.requestFocus() }
@@ -401,16 +381,6 @@ class SshTerminalActivity : AppCompatActivity() {
 
     private inner class Host : VtView.Host {
         override fun onGrid(cols: Int, rows: Int, cellWidth: Int, cellHeight: Int) {
-            val exactWidth = cols * cellWidth
-            val exactHeight = rows * cellHeight
-            val params = terminal.layoutParams as? FrameLayout.LayoutParams
-            if (params == null || params.width != exactWidth || params.height != exactHeight) {
-                terminal.layoutParams = FrameLayout.LayoutParams(
-                    exactWidth,
-                    exactHeight,
-                    Gravity.CENTER_HORIZONTAL or Gravity.TOP,
-                )
-            }
             currentId?.let { hub?.resize(it, cols, rows, cellWidth, cellHeight) }
         }
 
