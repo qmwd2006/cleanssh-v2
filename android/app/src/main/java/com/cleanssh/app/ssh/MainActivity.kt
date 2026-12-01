@@ -242,6 +242,9 @@ class MainActivity : AppCompatActivity() {
         column.addView(meRow(getString(R.string.logs_title), getString(R.string.me_logs_summary)) {
             startActivity(Intent(this, LogActivity::class.java))
         })
+        column.addView(meRow(getString(R.string.about_title), getString(R.string.me_about_summary)) {
+            startActivity(Intent(this, AboutActivity::class.java))
+        })
         column.addView(meRow(getString(R.string.me_version), "CleanSSH-V2") {
             Toast.makeText(this, R.string.me_version, Toast.LENGTH_SHORT).show()
         })

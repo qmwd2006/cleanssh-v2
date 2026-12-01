@@ -81,13 +81,13 @@ internal class CredentialCardAdapter(
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val credential = items[position]
         holder.title.text = credential.name
-        holder.subtitle.text = context.getString(
-            R.string.credential_summary,
-            credential.username,
-            context.getString(
-                if (credential.keyAuth) R.string.credential_key_auth else R.string.credential_password_auth,
-            ),
-        )
+        val count = SshHostStore.load(context).count { it.credentialId == credential.id }
+        val usage = if (count == 0) {
+            context.getString(R.string.credential_unused)
+        } else {
+            context.resources.getQuantityString(R.plurals.credential_used, count, count)
+        }
+        holder.subtitle.text = context.getString(R.string.credential_summary, credential.username, usage)
         holder.itemView.setOnClickListener { onOpen(credential) }
     }
 

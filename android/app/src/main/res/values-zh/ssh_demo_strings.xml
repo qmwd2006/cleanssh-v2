@@ -139,6 +139,9 @@
     <string name="restore_confirm">替换当前所有连接、凭据、片段、端口转发和验证器账户？</string>
     <string name="quick_connect">快速连接</string>
     <string name="me_quick_summary">不保存主机直接连接</string>
+    <string name="about_title">关于</string>
+    <string name="me_about_summary">版本与开源许可</string>
+    <string name="about_text">CleanSSH-V2 %1$s\n\n基于 sshj 与原生终端渲染器的独立 Android SSH 客户端。\n\n开源组件：\n• sshj — Apache License 2.0\n• BouncyCastle — MIT 风格许可\n• AndroidX 与 Material Components — Apache License 2.0\n• libghostty-vt 与 Appine 终端子集 — AGPL-3.0-or-later\n\n本应用以 AGPL-3.0-or-later 分发。</string>
     <string name="http_share">通过 HTTP 分享</string>
     <string name="http_share_channel">HTTP 文件分享</string>
     <string name="http_share_active">正在通过 HTTP 分享</string>

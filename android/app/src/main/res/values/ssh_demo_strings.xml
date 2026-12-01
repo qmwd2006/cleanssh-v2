@@ -143,6 +143,9 @@
     <string name="restore_confirm">Replace all current connections, credentials, snippets, forwards and authenticator accounts?</string>
     <string name="quick_connect">Quick connect</string>
     <string name="me_quick_summary">Connect without saving a host</string>
+    <string name="about_title">About</string>
+    <string name="me_about_summary">Version and open-source licenses</string>
+    <string name="about_text">CleanSSH-V2 %1$s\n\nA standalone Android SSH terminal built on sshj and a native terminal renderer.\n\nOpen-source components:\n• sshj — Apache License 2.0\n• BouncyCastle — MIT-style license\n• AndroidX and Material Components — Apache License 2.0\n• libghostty-vt and Appine terminal subset — AGPL-3.0-or-later\n\nThe application itself is distributed under AGPL-3.0-or-later.</string>
     <string name="http_share">Share via HTTP</string>
     <string name="http_share_channel">HTTP file share</string>
     <string name="http_share_active">Sharing over HTTP</string>
