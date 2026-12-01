@@ -1,0 +1,66 @@
+package com.cleanssh.app.ssh
+
+import android.content.Intent
+import android.os.Bundle
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.textfield.TextInputEditText
+
+/** Clone-style temporary SSH connection; credentials are not added to the address book. */
+class QuickConnectActivity : AppCompatActivity() {
+    companion object {
+        const val EXTRA_HOST = "quick_host"
+        const val EXTRA_PORT = "quick_port"
+        const val EXTRA_USER = "quick_user"
+        const val EXTRA_PASSWORD = "quick_password"
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = isLightTheme()
+            isAppearanceLightNavigationBars = isLightTheme()
+        }
+        setContentView(R.layout.activity_quick_connect)
+        findViewById<MaterialToolbar>(R.id.toolbar).setNavigationOnClickListener { finish() }
+        val hostField = findViewById<TextInputEditText>(R.id.host)
+        val portField = findViewById<TextInputEditText>(R.id.port)
+        val userField = findViewById<TextInputEditText>(R.id.user)
+        val passwordField = findViewById<TextInputEditText>(R.id.password)
+        hostField.setText(intent.getStringExtra(EXTRA_HOST).orEmpty())
+        portField.setText((intent.getIntExtra(EXTRA_PORT, 22)).toString())
+        userField.setText(intent.getStringExtra(EXTRA_USER).orEmpty())
+        passwordField.setText(intent.getStringExtra(EXTRA_PASSWORD).orEmpty())
+        findViewById<MaterialButton>(R.id.connect).setOnClickListener {
+            val host = hostField.text.toString().trim()
+            val port = portField.text.toString().trim().toIntOrNull()
+            val user = userField.text.toString().trim()
+            val password = passwordField.text.toString()
+            if (host.isEmpty() || user.isEmpty() || password.isEmpty() || port == null || port !in 1..65535) {
+                Toast.makeText(this, R.string.ssh_demo_required, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            startActivity(
+                Intent(this, SshTerminalActivity::class.java)
+                    .putExtra(SshTerminalActivity.EXTRA_QUICK_HOST, host)
+                    .putExtra(SshTerminalActivity.EXTRA_QUICK_PORT, port)
+                    .putExtra(SshTerminalActivity.EXTRA_QUICK_USER, user)
+                    .putExtra(SshTerminalActivity.EXTRA_QUICK_PASSWORD, password),
+            )
+            finish()
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+    }
+}

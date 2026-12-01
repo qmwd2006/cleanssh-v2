@@ -34,6 +34,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 class SshTerminalActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_HOST = "host"
+        const val EXTRA_QUICK_HOST = "quick_host"
+        const val EXTRA_QUICK_PORT = "quick_port"
+        const val EXTRA_QUICK_USER = "quick_user"
+        const val EXTRA_QUICK_PASSWORD = "quick_password"
     }
 
     private var currentId: Long? = null
@@ -100,7 +104,7 @@ class SshTerminalActivity : AppCompatActivity() {
             isAppearanceLightNavigationBars = isLightTheme()
         }
         val requestedId = intent.getStringExtra(EXTRA_HOST)
-        requestedHost = requestedId?.let { SshHostStore.find(this, it) }
+        requestedHost = quickHost(intent) ?: requestedId?.let { SshHostStore.find(this, it) }
         buildUi()
         requestNotificationPermission()
         val serviceIntent = Intent(this, SshSessionService::class.java)
@@ -119,8 +123,27 @@ class SshTerminalActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         val requestedId = intent.getStringExtra(EXTRA_HOST)
-        requestedHost = requestedId?.let { SshHostStore.find(this, it) }
+        requestedHost = quickHost(intent) ?: requestedId?.let { SshHostStore.find(this, it) }
         adopt(requestedHost)
+    }
+
+    private fun quickHost(intent: Intent): SshHost? {
+        val address = intent.getStringExtra(EXTRA_QUICK_HOST) ?: return null
+        val user = intent.getStringExtra(EXTRA_QUICK_USER).orEmpty()
+        val password = intent.getStringExtra(EXTRA_QUICK_PASSWORD).orEmpty()
+        val port = intent.getIntExtra(EXTRA_QUICK_PORT, 22)
+        val id = "quick-${java.util.UUID.randomUUID()}"
+        SshSecretStore.put(this, id, "password", password)
+        return SshHost(
+            id = id,
+            name = address,
+            host = address,
+            port = port,
+            user = user,
+            jumps = "",
+            forwards = "",
+            credentialId = "",
+        )
     }
 
     override fun onResume() {

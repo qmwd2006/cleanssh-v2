@@ -40,6 +40,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (handleDeepLink(intent)) return
         if (openTerminalIfActive()) return
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -79,7 +80,24 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (handleDeepLink(intent)) return
         openTerminalIfActive()
+    }
+
+    private fun handleDeepLink(intent: Intent): Boolean {
+        if (intent.action != Intent.ACTION_VIEW) return false
+        val data = intent.data ?: return false
+        if (data.scheme != "ssh" && data.scheme != "sftp") return false
+        val host = data.host ?: return false
+        val port = if (data.port > 0) data.port else 22
+        startActivity(
+            Intent(this, QuickConnectActivity::class.java)
+                .putExtra(QuickConnectActivity.EXTRA_HOST, host)
+                .putExtra(QuickConnectActivity.EXTRA_PORT, port)
+                .putExtra(QuickConnectActivity.EXTRA_USER, data.userInfo.orEmpty()),
+        )
+        finish()
+        return true
     }
 
     override fun onResume() {
@@ -191,6 +209,9 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(8), dp(16), dp(16))
         }
+        column.addView(meRow(getString(R.string.quick_connect), getString(R.string.me_quick_summary)) {
+            startActivity(Intent(this, QuickConnectActivity::class.java))
+        })
         column.addView(meRow(getString(R.string.settings_title), getString(R.string.me_settings_summary)) {
             startActivity(Intent(this, SettingsActivity::class.java))
         })
