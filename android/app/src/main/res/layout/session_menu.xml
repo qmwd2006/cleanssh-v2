@@ -45,6 +45,11 @@
         style="@style/Widget.Cleanssh.SheetRow"
         android:text="@string/logs_title" />
 
+    <TextView
+        android:id="@+id/menu_transcript"
+        style="@style/Widget.Cleanssh.SheetRow"
+        android:text="@string/transcript_title" />
+
     <com.google.android.material.materialswitch.MaterialSwitch
         android:id="@+id/menu_keep_screen"
         android:layout_width="match_parent"

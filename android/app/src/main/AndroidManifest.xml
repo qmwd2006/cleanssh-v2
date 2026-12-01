@@ -111,6 +111,11 @@
                 android:theme="@style/Theme.Cleanssh" />
 
         <activity
+                android:name="com.cleanssh.app.ssh.TranscriptActivity"
+                android:exported="false"
+                android:theme="@style/Theme.Cleanssh" />
+
+        <activity
                 android:name="com.cleanssh.app.ssh.TotpEditActivity"
                 android:exported="false"
                 android:theme="@style/Theme.Cleanssh" />

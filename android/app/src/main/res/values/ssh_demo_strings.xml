@@ -147,6 +147,11 @@
     <string name="http_share_active">Sharing over HTTP</string>
     <string name="http_share_stop">Stop sharing</string>
     <string name="http_share_failed">HTTP share failed: %1$s</string>
+    <string name="transcript_title">Transcript</string>
+    <string name="transcript_save">Save transcript</string>
+    <string name="transcript_saved">Transcript saved.</string>
+    <string name="transcript_failed">Could not save transcript.</string>
+    <string name="transcript_empty">No transcript.</string>
     <string name="logs_copy">Copy</string>
     <string name="logs_clear">Clear</string>
     <string name="logs_copied">Logs copied</string>

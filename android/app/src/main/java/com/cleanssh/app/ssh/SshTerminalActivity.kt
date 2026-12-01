@@ -428,6 +428,10 @@ class SshTerminalActivity : AppCompatActivity() {
             dialog.dismiss()
             startActivity(Intent(this@SshTerminalActivity, LogActivity::class.java))
         }
+        view.findViewById<TextView>(R.id.menu_transcript).setOnClickListener {
+            dialog.dismiss()
+            showTranscript(id)
+        }
         view.findViewById<TextView>(R.id.menu_close).setOnClickListener {
             dialog.dismiss()
             closeTab(id)
@@ -439,6 +443,23 @@ class SshTerminalActivity : AppCompatActivity() {
             applyKeepScreenOn()
         }
         dialog.show()
+    }
+
+    private fun showTranscript(id: Long) {
+        val session = hub?.session(id) ?: return
+        val text = VtNative.transcript(session.tab)
+        if (text.isNullOrBlank()) {
+            Toast.makeText(this, R.string.transcript_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val file = java.io.File(cacheDir, "transcript-${System.nanoTime()}.txt")
+        file.writeText(text)
+        val title = hub?.entries()?.firstOrNull { it.id == id }?.title ?: "transcript"
+        startActivity(
+            Intent(this, TranscriptActivity::class.java)
+                .putExtra(TranscriptActivity.EXTRA_PATH, file.path)
+                .putExtra(TranscriptActivity.EXTRA_NAME, "$title.txt"),
+        )
     }
 
     private fun showSnippets(id: Long) {
