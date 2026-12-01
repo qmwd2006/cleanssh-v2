@@ -197,6 +197,9 @@ class MainActivity : AppCompatActivity() {
         column.addView(meRow(getString(R.string.nav_snippets), getString(R.string.me_snippets_summary)) {
             startActivity(Intent(this, SnippetListActivity::class.java))
         })
+        column.addView(meRow(getString(R.string.authenticator_title), getString(R.string.me_authenticator_summary)) {
+            startActivity(Intent(this, AuthenticatorActivity::class.java))
+        })
         column.addView(meRow(getString(R.string.logs_title), getString(R.string.me_logs_summary)) {
             startActivity(Intent(this, LogActivity::class.java))
         })
