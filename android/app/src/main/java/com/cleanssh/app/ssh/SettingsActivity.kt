@@ -36,6 +36,8 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var pinSwitch: MaterialSwitch
     private lateinit var pinTimeoutValue: TextView
     private lateinit var secureSwitch: MaterialSwitch
+    private lateinit var marginValue: TextView
+    private lateinit var marginSeek: SeekBar
     private var pendingPassword = ""
     private var pendingRestore: Uri? = null
 
@@ -106,6 +108,28 @@ class SettingsActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(seek: SeekBar) = Unit
         })
         applyFont(SshSettings.fontSizeDp(this))
+
+        val showKeyboard = findViewById<MaterialSwitch>(R.id.show_keyboard)
+        showKeyboard.isChecked = SshSettings.showKeyboardOnResume(this)
+        showKeyboard.setOnCheckedChangeListener { _, checked ->
+            SshSettings.setShowKeyboardOnResume(this, checked)
+        }
+        val bell = findViewById<MaterialSwitch>(R.id.bell)
+        bell.isChecked = SshSettings.bellEnabled(this)
+        bell.setOnCheckedChangeListener { _, checked -> SshSettings.setBellEnabled(this, checked) }
+        marginValue = findViewById(R.id.margin_value)
+        marginSeek = findViewById(R.id.margin_seek)
+        marginSeek.progress = SshSettings.terminalMarginDp(this)
+        updateMargin(marginSeek.progress)
+        marginSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seek: SeekBar, value: Int, fromUser: Boolean) {
+                updateMargin(value)
+                if (fromUser) SshSettings.setTerminalMarginDp(this@SettingsActivity, value)
+            }
+
+            override fun onStartTrackingTouch(seek: SeekBar) = Unit
+            override fun onStopTrackingTouch(seek: SeekBar) = Unit
+        })
 
         val keepOn = findViewById<MaterialSwitch>(R.id.keep_screen_on)
         keepOn.isChecked = SshSettings.keepScreenOn(this)
@@ -217,6 +241,11 @@ class SettingsActivity : AppCompatActivity() {
         30 -> getString(R.string.pin_timeout_30)
         60 -> getString(R.string.pin_timeout_60)
         else -> getString(R.string.pin_timeout_300)
+    }
+
+    private fun updateMargin(value: Int) {
+        val dp = value.coerceIn(0, 16)
+        marginValue.text = getString(R.string.terminal_margin_value, dp)
     }
 
     private fun renderSecurity() {

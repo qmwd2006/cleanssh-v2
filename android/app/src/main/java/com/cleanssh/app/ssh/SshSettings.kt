@@ -18,6 +18,9 @@ internal object SshSettings {
     private const val KEEP_SCREEN_ON = "keep_screen_on"
     private const val DOWNLOAD_TREE = "download_tree"
     private const val DOWNLOAD_NAME = "download_tree_name"
+    private const val SHOW_KEYBOARD = "show_keyboard_on_resume"
+    private const val BELL = "bell_enabled"
+    private const val MARGIN = "terminal_margin_dp"
 
     const val FONT_SIZE_MIN_DP = 8
     const val FONT_SIZE_MAX_DP = 24
@@ -58,6 +61,27 @@ internal object SshSettings {
             putString(DOWNLOAD_TREE, uri)
             putString(DOWNLOAD_NAME, name)
         }
+    }
+
+    fun showKeyboardOnResume(context: Context): Boolean =
+        prefs(context).getBoolean(SHOW_KEYBOARD, false)
+
+    fun setShowKeyboardOnResume(context: Context, on: Boolean) {
+        prefs(context).edit { putBoolean(SHOW_KEYBOARD, on) }
+    }
+
+    fun bellEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(BELL, true)
+
+    fun setBellEnabled(context: Context, on: Boolean) {
+        prefs(context).edit { putBoolean(BELL, on) }
+    }
+
+    fun terminalMarginDp(context: Context): Int =
+        prefs(context).getInt(MARGIN, 0).coerceIn(0, 16)
+
+    fun setTerminalMarginDp(context: Context, dp: Int) {
+        prefs(context).edit { putInt(MARGIN, dp.coerceIn(0, 16)) }
     }
 
     /** Applies the persisted mode process-wide; call before activities are created. */

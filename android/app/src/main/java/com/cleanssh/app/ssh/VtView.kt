@@ -185,6 +185,7 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
 
     /** When the bell last vibrated ([bell]). */
     private var lastBell = 0L
+    private var bellEnabled = true
 
     // The scrollable area (scrollback and screen) in rows, the viewport's first row in it and the
     // rows it shows, for the scroll bar; and whether the viewport is at its bottom (the active area)
@@ -563,10 +564,15 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
      * beeps or a flood of BELs do not buzz on.
      */
     fun bell() {
+        if (!bellEnabled) return
         val now = SystemClock.uptimeMillis()
         if (now - lastBell < BELL_MS) return
         lastBell = now
         performHapticFeedback(HapticFeedbackConstants.REJECT)
+    }
+
+    fun setBellEnabled(on: Boolean) {
+        bellEnabled = on
     }
 
     // ---- Metrics and the grid ----

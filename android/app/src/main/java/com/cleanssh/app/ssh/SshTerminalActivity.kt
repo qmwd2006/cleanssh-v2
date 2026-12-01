@@ -14,6 +14,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -153,8 +154,16 @@ class SshTerminalActivity : AppCompatActivity() {
         if (!::terminal.isInitialized) return
         applyKeepScreenOn()
         terminal.setFontSize(fontSizePx())
+        terminal.setBellEnabled(SshSettings.bellEnabled(this))
         hub?.setLightTheme(isLightTheme())
         render()
+        if (SshSettings.showKeyboardOnResume(this)) {
+            terminal.post {
+                terminal.requestFocus()
+                (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager)
+                    .showSoftInput(terminal, InputMethodManager.SHOW_IMPLICIT)
+            }
+        }
     }
 
     private fun applyKeepScreenOn() {
@@ -216,6 +225,8 @@ class SshTerminalActivity : AppCompatActivity() {
             }
         val terminalBody = FrameLayout(this).apply {
             setBackgroundColor(getColor(R.color.terminal_background))
+            val margin = dp(SshSettings.terminalMarginDp(this@SshTerminalActivity))
+            setPadding(margin, margin, margin, margin)
             addView(
                 terminal,
                 FrameLayout.LayoutParams(

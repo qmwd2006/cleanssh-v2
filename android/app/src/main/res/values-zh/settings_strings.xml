@@ -7,5 +7,10 @@
     <string name="settings_theme_dark">深色</string>
     <string name="settings_theme_light">浅色</string>
     <string name="settings_font_size">终端字号</string>
+    <string name="terminal_options">终端选项</string>
+    <string name="show_keyboard_on_resume">恢复时显示键盘</string>
+    <string name="bell_enabled">终端响铃</string>
+    <string name="terminal_margin">终端边距</string>
+    <string name="terminal_margin_value">%1$d dp</string>
     <string name="settings_font_size_value">%1$d dp</string>
 </resources>

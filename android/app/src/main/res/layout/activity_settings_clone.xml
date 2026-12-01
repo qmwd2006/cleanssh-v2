@@ -96,6 +96,40 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
+                android:text="@string/terminal_options"
+                android:textAppearance="?attr/textAppearanceTitleSmall"
+                android:textColor="?attr/colorPrimary" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/show_keyboard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/show_keyboard_on_resume" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/bell"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/bell_enabled" />
+
+            <TextView
+                android:id="@+id/margin_value"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+            <SeekBar
+                android:id="@+id/margin_seek"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="16" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
                 android:text="@string/keep_screen_on"
                 android:textAppearance="?attr/textAppearanceTitleSmall"
                 android:textColor="?attr/colorPrimary" />
