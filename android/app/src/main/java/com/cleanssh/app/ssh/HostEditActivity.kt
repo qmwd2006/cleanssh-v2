@@ -29,7 +29,6 @@ class HostEditActivity : AppCompatActivity() {
     private lateinit var jumpsField: EditText
     private lateinit var credentialField: TextView
     private lateinit var snippetsContainer: LinearLayout
-    private lateinit var forwardsField: EditText
     private var existing: SshHost? = null
     private var selectedCredentialId = ""
     private val selectedSnippetIds = mutableSetOf<String>()
@@ -61,7 +60,6 @@ class HostEditActivity : AppCompatActivity() {
             background = touchFeedback()
             setOnClickListener { chooseCredential() }
         }
-        forwardsField = field(R.string.ssh_demo_forwards, existing?.forwards.orEmpty(), multiline = true)
 
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -80,8 +78,6 @@ class HostEditActivity : AppCompatActivity() {
             }
             addView(snippetsContainer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(topButton(R.string.snippet_select) { chooseSnippets() })
-            section(R.string.section_forwards)
-            addField(forwardsField)
         }
         updateCredentialUi()
         refreshSnippets()
@@ -259,11 +255,6 @@ class HostEditActivity : AppCompatActivity() {
         }
         val name = nameField.text.toString().trim().ifEmpty { address }
         val jumps = jumpsField.text.toString().split(',').map { it.trim() }.filter { it.isNotEmpty() }
-        val forwards = forwardsField.text.toString().trim()
-        if (forwards.isNotEmpty() && runCatching { SshForward.parse(forwards) }.isFailure) {
-            Toast.makeText(this, R.string.ssh_demo_bad_forward, Toast.LENGTH_SHORT).show()
-            return false
-        }
         if (jumps.any { !hosts.any { h -> h.name == it && h.id != existing?.id } }) {
             val missing = jumps.first { jump -> hosts.none { it.name == jump && it.id != existing?.id } }
             Toast.makeText(this, getString(R.string.ssh_demo_unknown_jump, missing), Toast.LENGTH_SHORT).show()
@@ -290,7 +281,7 @@ class HostEditActivity : AppCompatActivity() {
                 port = port,
                 user = user,
                 jumps = jumps.joinToString(","),
-                forwards = forwards,
+                forwards = existing?.forwards.orEmpty(),
                 credentialId = selectedCredentialId,
                 snippetIds = SshSnippetStore.selected(this, selectedSnippetIds).map { it.id },
             ),

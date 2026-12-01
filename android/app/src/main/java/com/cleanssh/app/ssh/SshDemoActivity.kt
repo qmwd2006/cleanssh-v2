@@ -22,6 +22,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SwitchCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -247,29 +248,87 @@ class SshDemoActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), 0)
         }
-        page.addView(title(R.string.nav_forwards), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        val scroll = ScrollView(this)
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(
+            title(R.string.nav_forwards),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        header.addView(textButton("+") {
+            startActivity(Intent(this, ForwardEditActivity::class.java))
+        })
+        page.addView(header)
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val all = SshHostStore.load(this)
-        var count = 0
-        all.forEach { host ->
-            val rules = runCatching { host.rules() }.getOrElse { emptyList() }
-            if (rules.isEmpty()) return@forEach
-            list.addView(sectionHeader(host.name) { edit(host) })
-            rules.forEach { rule ->
-                count++
-                list.addView(
-                    row(
-                        title = "${if (rule.local) "L" else "R"}  ${rule.listenPort}  ->  ${rule.host}:${rule.port}",
-                        subtitle = getString(R.string.forward_for, host.name),
-                    ) { edit(host) },
+        val forwards = SshForwardStore.load(this)
+        if (forwards.isEmpty()) {
+            list.addView(emptyText(R.string.empty_forwards))
+        } else {
+            val hosts = SshHostStore.load(this).associateBy { it.id }
+            forwards.forEach { forward ->
+                val hostName = hosts[forward.hostId]?.name ?: getString(R.string.forward_no_hosts)
+                list.addView(forwardRow(forward, hostName))
+            }
+        }
+        val scroll = ScrollView(this).apply { addView(list) }
+        page.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        return page
+    }
+
+    private fun forwardRow(forward: SshForwardProfile, hostName: String): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+            isFocusable = true
+            background = touchFeedback()
+            setPadding(dp(4), dp(10), dp(4), dp(10))
+            setOnClickListener {
+                startActivity(
+                    Intent(this@SshDemoActivity, ForwardEditActivity::class.java)
+                        .putExtra(ForwardEditActivity.EXTRA_FORWARD, forward.id),
                 )
             }
         }
-        if (count == 0) list.addView(emptyText(R.string.empty_forwards))
-        scroll.addView(list)
-        page.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        return page
+        val icon = TextView(this).apply {
+            setText("⇄")
+            gravity = Gravity.CENTER
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20f)
+            setTextColor(terminalControlColor(true))
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) }
+        }
+        val primary = forward.name.ifBlank { forward.summary() }
+        val secondary = if (forward.name.isBlank()) {
+            getString(R.string.forward_via, hostName)
+        } else {
+            getString(R.string.forward_via_summary, forward.summary(), hostName)
+        }
+        val text = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            addView(TextView(this@SshDemoActivity).apply {
+                text = primary
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
+            })
+            addView(TextView(this@SshDemoActivity).apply {
+                text = secondary
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+                setPadding(0, dp(2), 0, 0)
+            })
+        }
+        val toggle = SwitchCompat(this).apply {
+            isChecked = forward.enabled
+            setOnCheckedChangeListener { _, checked ->
+                SshForwardStore.upsert(this@SshDemoActivity, forward.copy(enabled = checked))
+                SshSessionService.active?.hub?.setForwardEnabled(forward.id, checked)
+            }
+        }
+        row.addView(icon)
+        row.addView(text)
+        row.addView(toggle)
+        return row
     }
 
     private fun identitiesPage(): View {

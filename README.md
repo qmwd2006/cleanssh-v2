@@ -21,10 +21,11 @@ no Appine dependency.
   and overflow actions
 - A Termux-style extra keys row (Esc/Tab/Ctrl/Alt/Shift, arrows, Home/End, symbols, function keys)
 - Multi-hop: a host's `Jump hosts` are saved host names, in order; each hop uses its own credentials
-- Port forwards: per host, one rule per line
-  - `L listenPort host port` - Android listens on `127.0.0.1:listenPort`
-  - `R listenPort host port` - the SSH server listens on `127.0.0.1:listenPort` and relays to
-    `host:port` from the phone
+- Port forwards: managed profiles linked to a connection
+  - Local (`L`) or remote (`R`), source port, target host and target port
+  - Per-profile enable switch; enabled profiles start on connect
+  - Optional browser open for local forwards
+  - Legacy per-host `L/R` lines are migrated automatically
 - The terminal follows the system light/dark mode by default; Settings can force dark or light and
   choose a terminal font size from 8 to 24 dp
 

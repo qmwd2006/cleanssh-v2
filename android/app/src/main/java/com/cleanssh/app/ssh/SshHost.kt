@@ -134,6 +134,7 @@ internal object SshHostStore {
         write(context, load(context).filterNot { it.id == host.id })
         SshSecretStore.clear(context, host.id)
         forgetHostKey(context, host.id)
+        SshForwardStore.deleteForHost(context, host.id)
     }
 
     fun find(context: Context, id: String): SshHost? = load(context).firstOrNull { it.id == id }

@@ -31,8 +31,8 @@ import kotlin.concurrent.thread
 internal class SshChain(private val context: Context, private val target: SshHost) : Closeable {
     private val clients = mutableListOf<SSHClient>()
     private val tunnels = mutableListOf<DirectConnection>()
-    private val locals = mutableListOf<Pair<ServerSocket, LocalPortForwarder>>()
-    private val remotes = mutableListOf<RemotePortForwarder.Forward>()
+    private val localForwards = mutableMapOf<String, Pair<ServerSocket, LocalPortForwarder>>()
+    private val remoteForwards = mutableMapOf<String, RemotePortForwarder.Forward>()
     private val sockets = Collections.synchronizedSet(mutableSetOf<Socket>())
     private val verifiers = mutableListOf<TofuVerifier>()
 
@@ -148,36 +148,72 @@ internal class SshChain(private val context: Context, private val target: SshHos
         client.authPassword(user, password)
     }
 
-    /** Starts the target's forwarding rules; a failure aborts the whole set. */
-    fun startForwards() {
-        val client = ssh ?: return
-        for (rule in target.rules()) {
-            if (rule.local) {
-                val server = ServerSocket(rule.listenPort, 50, InetAddress.getByName("127.0.0.1"))
-                val forwarder = client.newLocalPortForwarder(
+    /** Starts the enabled forwarding profiles for this host; returns local URLs to open. */
+    fun startForwards(): List<String> {
+        val urls = mutableListOf<String>()
+        SshForwardStore.forHost(context, target.id)
+            .filter { it.enabled }
+            .forEach { urls += startForward(it) }
+        return urls
+    }
+
+    /** Starts or stops one profile on an already connected chain. */
+    fun setForwardEnabled(profile: SshForwardProfile): List<String> {
+        stopForward(profile.id)
+        if (!profile.enabled) return emptyList()
+        return startForward(profile)
+    }
+
+    private fun startForward(profile: SshForwardProfile): List<String> {
+        val client = ssh ?: return emptyList()
+        val rule = profile.rule()
+        if (rule.local) {
+            if (localForwards.containsKey(profile.id)) return emptyList()
+            val server = ServerSocket(rule.listenPort, 50, InetAddress.getByName("127.0.0.1"))
+            val forwarder = try {
+                client.newLocalPortForwarder(
                     Parameters("127.0.0.1", rule.listenPort, rule.host, rule.port),
                     server,
                 )
-                locals += server to forwarder
-                thread(isDaemon = true, name = "ssh-local-forward") {
-                    runCatching { forwarder.listen() }
-                }
-            } else {
-                val forward = RemotePortForwarder.Forward("127.0.0.1", rule.listenPort)
-                val listener = object : ConnectListener {
-                    override fun gotConnect(chan: Channel.Forwarded) {
-                        try {
-                            chan.confirm()
-                            val socket = Socket(rule.host, rule.port)
-                            sockets += socket
-                            relay(chan, socket)
-                        } catch (_: IOException) {
-                            runCatching { chan.close() }
-                        }
-                    }
-                }
-                remotes += client.remotePortForwarder.bind(forward, listener)
+            } catch (e: Exception) {
+                runCatching { server.close() }
+                throw e
             }
+            localForwards[profile.id] = server to forwarder
+            thread(isDaemon = true, name = "ssh-local-forward") {
+                runCatching { forwarder.listen() }
+            }
+            return if (profile.openInBrowser) {
+                listOf("http://127.0.0.1:${rule.listenPort}")
+            } else {
+                emptyList()
+            }
+        }
+        if (remoteForwards.containsKey(profile.id)) return emptyList()
+        val forward = RemotePortForwarder.Forward("127.0.0.1", rule.listenPort)
+        val listener = object : ConnectListener {
+            override fun gotConnect(chan: Channel.Forwarded) {
+                try {
+                    chan.confirm()
+                    val socket = Socket(rule.host, rule.port)
+                    sockets += socket
+                    relay(chan, socket)
+                } catch (_: IOException) {
+                    runCatching { chan.close() }
+                }
+            }
+        }
+        remoteForwards[profile.id] = client.remotePortForwarder.bind(forward, listener)
+        return emptyList()
+    }
+
+    private fun stopForward(id: String) {
+        localForwards.remove(id)?.let { (server, forwarder) ->
+            runCatching { forwarder.close() }
+            runCatching { server.close() }
+        }
+        remoteForwards.remove(id)?.let { forward ->
+            runCatching { ssh?.remotePortForwarder?.cancel(forward) }
         }
     }
 
@@ -203,13 +239,13 @@ internal class SshChain(private val context: Context, private val target: SshHos
     }
 
     override fun close() {
-        locals.forEach { (server, forwarder) ->
+        localForwards.values.forEach { (server, forwarder) ->
             runCatching { forwarder.close() }
             runCatching { server.close() }
         }
-        locals.clear()
-        remotes.forEach { runCatching { ssh?.remotePortForwarder?.cancel(it) } }
-        remotes.clear()
+        localForwards.clear()
+        remoteForwards.values.forEach { runCatching { ssh?.remotePortForwarder?.cancel(it) } }
+        remoteForwards.clear()
         synchronized(sockets) {
             sockets.forEach { runCatching { it.close() } }
             sockets.clear()

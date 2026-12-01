@@ -1,8 +1,10 @@
 package com.cleanssh.app.ssh
 
 import android.content.Context
+import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.edit
@@ -164,6 +166,38 @@ internal class SshSessionHub(context: Context) {
         tabs.firstOrNull { it.id == id }?.session?.resize(cols, rows, cellWidth, cellHeight)
     }
 
+    /** Persists a forward toggle and starts/stops it on any connected tab for that host. */
+    fun setForwardEnabled(id: String, enabled: Boolean) {
+        val profile = SshForwardStore.load(appContext).firstOrNull { it.id == id } ?: return
+        val updated = profile.copy(enabled = enabled)
+        SshForwardStore.upsert(appContext, updated)
+        val targets = tabs.filter { it.host.id == updated.hostId }
+        thread(isDaemon = true, name = "cleanssh-forward-toggle") {
+            try {
+                val urls = mutableListOf<String>()
+                targets.forEach { tab ->
+                    tab.chain?.setForwardEnabled(updated)?.let(urls::addAll)
+                }
+                if (urls.isNotEmpty()) post { urls.forEach(::openBrowser) }
+            } catch (e: Exception) {
+                post {
+                    listeners.forEach {
+                        it.onNotice(text(R.string.ssh_demo_failed, e.message ?: e.javaClass.simpleName))
+                    }
+                }
+            }
+        }
+    }
+
+    private fun openBrowser(url: String) {
+        runCatching {
+            appContext.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+    }
+
     private fun connect(tab: Tab) {
         if (!tabs.contains(tab) || tab.chain != null) return
         val context = appContext
@@ -233,9 +267,13 @@ internal class SshSessionHub(context: Context) {
         }
         thread(isDaemon = true, name = "cleanssh-forwards") {
             try {
-                opened.startForwards()
-                if (tab.host.rules().isNotEmpty()) {
-                    post { listeners.forEach { it.onNotice(text(R.string.ssh_demo_forwards_started)) } }
+                val forwards = SshForwardStore.forHost(appContext, tab.host.id).filter { it.enabled }
+                val urls = opened.startForwards()
+                post {
+                    if (forwards.isNotEmpty()) {
+                        listeners.forEach { it.onNotice(text(R.string.ssh_demo_forwards_started)) }
+                    }
+                    urls.forEach(::openBrowser)
                 }
             } catch (e: Exception) {
                 post {
