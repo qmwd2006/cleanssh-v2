@@ -45,6 +45,7 @@ class SshTerminalActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var terminal: VtView
     private lateinit var tabBar: SshTabBar
+    private lateinit var switcher: TextView
     private lateinit var extraKeys: ExtraKeysView
 
     private val connection = object : ServiceConnection {
@@ -159,6 +160,19 @@ class SshTerminalActivity : AppCompatActivity() {
             setOnClickListener { reconnectCurrent() }
         }
         extraKeys = ExtraKeysView(this, Keys())
+        tabBar.visibility = View.GONE
+        switcher = TextView(this).apply {
+            text = "⇄"
+            gravity = Gravity.CENTER
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20f)
+            setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
+            background = getDrawable(R.drawable.bg_session_switcher)
+            contentDescription = getString(R.string.ssh_demo_tabs)
+            elevation = dp(2).toFloat()
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { showSwitcher() }
+        }
         terminal = VtView(this, Host()).apply {
             setBackgroundColor(getColor(R.color.terminal_background))
             setFontSize(fontSizePx())
@@ -174,6 +188,12 @@ class SshTerminalActivity : AppCompatActivity() {
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     Gravity.CENTER_HORIZONTAL or Gravity.TOP,
                 ),
+            )
+            addView(
+                switcher,
+                FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP or Gravity.START).apply {
+                    setMargins(dp(8), dp(8), 0, 0)
+                },
             )
         }
         val root = LinearLayout(this).apply {
@@ -286,6 +306,52 @@ class SshTerminalActivity : AppCompatActivity() {
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    private fun showSwitcher() {
+        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.session_switcher, null)
+        dialog.setContentView(view)
+        val list = view.findViewById<LinearLayout>(R.id.sessions)
+        hub?.entries().orEmpty().forEach { entry ->
+            list.addView(TextView(this).apply {
+                text = entry.title
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
+                setTextColor(
+                    themeColor(
+                        if (entry.id == currentId) {
+                            com.google.android.material.R.attr.colorPrimary
+                        } else {
+                            com.google.android.material.R.attr.colorOnSurface
+                        },
+                    ),
+                )
+                setPadding(dp(16), dp(12), dp(16), dp(12))
+                background = touchFeedback()
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    dialog.dismiss()
+                    selectTab(entry.id)
+                }
+            })
+        }
+        view.findViewById<TextView>(R.id.new_tab).setOnClickListener {
+            dialog.dismiss()
+            chooseHost()
+        }
+        view.findViewById<TextView>(R.id.hosts).setOnClickListener {
+            dialog.dismiss()
+            startActivity(
+                Intent(this@SshTerminalActivity, MainActivity::class.java)
+                    .putExtra(MainActivity.EXTRA_KEEP_LIST, true),
+            )
+        }
+        view.findViewById<TextView>(R.id.menu).setOnClickListener {
+            dialog.dismiss()
+            switcher.post { showMenu(switcher) }
+        }
+        dialog.show()
     }
 
     private fun showMenu(anchor: View) {
