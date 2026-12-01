@@ -4,10 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
-import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.edit
+import androidx.core.net.toUri
 import net.schmizz.sshj.connection.channel.direct.Session
 import java.io.InterruptedIOException
 import java.net.SocketException
@@ -192,7 +192,7 @@ internal class SshSessionHub(context: Context) {
     private fun openBrowser(url: String) {
         runCatching {
             appContext.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                Intent(Intent.ACTION_VIEW, url.toUri())
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }
