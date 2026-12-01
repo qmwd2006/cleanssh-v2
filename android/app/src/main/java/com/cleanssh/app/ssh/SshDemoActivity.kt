@@ -547,8 +547,10 @@ class SshDemoActivity : AppCompatActivity() {
                     text = host.name
                     setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
                 })
+                val endpointUser = SshCredentialStore.find(this@SshDemoActivity, host.credentialId)
+                    ?.username?.takeIf { it.isNotBlank() } ?: host.user
                 addView(TextView(this@SshDemoActivity).apply {
-                    setText(getString(R.string.connection_endpoint, host.user, host.host, host.port))
+                    setText(getString(R.string.connection_endpoint, endpointUser, host.host, host.port))
                     setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
                     setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
                 })
