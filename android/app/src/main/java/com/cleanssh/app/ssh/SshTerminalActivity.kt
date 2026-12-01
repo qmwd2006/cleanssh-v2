@@ -327,7 +327,8 @@ class SshTerminalActivity : AppCompatActivity() {
     }
 
     private fun showSnippets(id: Long) {
-        val snippets = SshSnippetStore.load(this)
+        val hostId = hub?.entries()?.firstOrNull { it.id == id }?.host?.id
+        val snippets = SshSnippetStore.forHost(this, hostId)
         if (snippets.isEmpty()) {
             Toast.makeText(this, R.string.snippet_empty, Toast.LENGTH_SHORT).show()
             return

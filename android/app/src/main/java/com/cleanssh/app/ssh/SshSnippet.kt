@@ -11,15 +11,16 @@ internal data class SshSnippet(
     val id: String,
     val name: String,
     val command: String,
+    val hostId: String,
     val autoRun: Boolean,
 ) {
     companion object {
-        fun new(name: String, command: String, autoRun: Boolean) =
-            SshSnippet(UUID.randomUUID().toString(), name, command, autoRun)
+        fun new(name: String, command: String, hostId: String, autoRun: Boolean) =
+            SshSnippet(UUID.randomUUID().toString(), name, command, hostId, autoRun)
     }
 }
 
-/** Global snippets shared by all connections. */
+/** Command snippets scoped to one host. */
 internal object SshSnippetStore {
     private const val PREFS = "cleanssh_v2_snippets"
     private const val KEY = "snippets"
@@ -37,11 +38,17 @@ internal object SshSnippetStore {
                     o.getString("id"),
                     o.getString("name"),
                     o.getString("command"),
+                    o.optString("hostId", ""),
                     o.optBoolean("auto", false),
                 )
             }
         }.getOrDefault(emptyList())
     }
+
+    fun forHost(context: Context, hostId: String?): List<SshSnippet> =
+        hostId?.takeIf { it.isNotBlank() }
+            ?.let { id -> load(context).filter { it.hostId == id } }
+            .orEmpty()
 
     fun upsert(context: Context, snippet: SshSnippet) {
         val list = load(context).toMutableList()
@@ -54,6 +61,11 @@ internal object SshSnippetStore {
         write(context, load(context).filterNot { it.id == id })
     }
 
+    /** Keeps snippets after a host deletion but removes their association. */
+    fun clearHost(context: Context, hostId: String) {
+        write(context, load(context).map { if (it.hostId == hostId) it.copy(hostId = "") else it })
+    }
+
     private fun write(context: Context, snippets: List<SshSnippet>) {
         val array = JSONArray()
         snippets.forEach { snippet ->
@@ -62,6 +74,7 @@ internal object SshSnippetStore {
                     .put("id", snippet.id)
                     .put("name", snippet.name)
                     .put("command", snippet.command)
+                    .put("hostId", snippet.hostId)
                     .put("auto", snippet.autoRun),
             )
         }

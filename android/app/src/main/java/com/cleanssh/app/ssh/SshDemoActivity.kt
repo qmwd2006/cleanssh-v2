@@ -333,10 +333,12 @@ class SshDemoActivity : AppCompatActivity() {
             list.addView(emptyText(R.string.snippet_empty))
         } else {
             snippets.forEach { snippet ->
+                val host = SshHostStore.find(this, snippet.hostId)
+                val hostName = host?.name ?: getString(R.string.snippet_host_unassigned)
                 val summary = if (snippet.autoRun) {
-                    getString(R.string.snippet_auto_summary, snippet.command)
+                    getString(R.string.snippet_auto_host_summary, hostName)
                 } else {
-                    snippet.command
+                    hostName
                 }
                 list.addView(row(snippet.name, summary) {
                     startActivity(

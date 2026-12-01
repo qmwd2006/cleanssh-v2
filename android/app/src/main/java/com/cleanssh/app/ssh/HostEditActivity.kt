@@ -1,5 +1,6 @@
 package com.cleanssh.app.ssh
 
+import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
@@ -25,9 +26,9 @@ class HostEditActivity : AppCompatActivity() {
     private lateinit var nameField: EditText
     private lateinit var hostField: EditText
     private lateinit var portField: EditText
-    private lateinit var userField: EditText
     private lateinit var jumpsField: EditText
     private lateinit var credentialField: TextView
+    private lateinit var snippetsContainer: LinearLayout
     private lateinit var forwardsField: EditText
     private var existing: SshHost? = null
     private var selectedCredentialId = ""
@@ -48,7 +49,6 @@ class HostEditActivity : AppCompatActivity() {
         nameField = field(R.string.ssh_demo_name, existing?.name.orEmpty())
         hostField = field(R.string.ssh_demo_host, existing?.host.orEmpty())
         portField = field(R.string.ssh_demo_port, (existing?.port ?: 22).toString(), InputType.TYPE_CLASS_NUMBER)
-        userField = field(R.string.ssh_demo_user, existing?.user.orEmpty())
         jumpsField = field(R.string.ssh_demo_jumps, existing?.jumps.orEmpty())
         credentialField = TextView(this).apply {
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
@@ -67,16 +67,28 @@ class HostEditActivity : AppCompatActivity() {
             addField(nameField)
             addField(hostField)
             addField(portField)
-            addField(userField)
             section(R.string.section_authentication)
             addView(credentialField, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             section(R.string.section_jump)
             addField(jumpsField)
+            section(R.string.section_snippets)
+            snippetsContainer = LinearLayout(this@HostEditActivity).apply {
+                orientation = LinearLayout.VERTICAL
+            }
+            addView(snippetsContainer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            if (existing != null) {
+                addView(topButton(R.string.snippet_add_for_host) {
+                    startActivity(
+                        Intent(this@HostEditActivity, SnippetEditActivity::class.java)
+                            .putExtra(SnippetEditActivity.EXTRA_HOST, existing?.id.orEmpty()),
+                    )
+                })
+            }
             section(R.string.section_forwards)
             addField(forwardsField)
         }
         updateCredentialUi()
-        SshCredentialStore.find(this, selectedCredentialId)?.let { userField.setText(it.username) }
+        refreshSnippets()
         val scroll = ScrollView(this).apply { addView(column) }
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -144,6 +156,53 @@ class HostEditActivity : AppCompatActivity() {
             }
         }
 
+    override fun onResume() {
+        super.onResume()
+        refreshSnippets()
+    }
+
+    private fun refreshSnippets() {
+        if (!::snippetsContainer.isInitialized) return
+        snippetsContainer.removeAllViews()
+        val hostId = existing?.id
+        if (hostId.isNullOrBlank()) {
+            snippetsContainer.addView(snippetText(getString(R.string.snippet_save_host_first), null))
+            return
+        }
+        val snippets = SshSnippetStore.forHost(this, hostId)
+        if (snippets.isEmpty()) {
+            snippetsContainer.addView(snippetText(getString(R.string.snippet_empty), null))
+            return
+        }
+        snippets.forEach { snippet ->
+            val label = if (snippet.autoRun) {
+                getString(R.string.snippet_host_item_auto, snippet.name)
+            } else {
+                snippet.name
+            }
+            snippetsContainer.addView(
+                snippetText(label) {
+                    startActivity(
+                        Intent(this, SnippetEditActivity::class.java)
+                            .putExtra(SnippetEditActivity.EXTRA_SNIPPET, snippet.id),
+                    )
+                },
+            )
+        }
+    }
+
+    private fun snippetText(label: String, action: (() -> Unit)?): TextView = TextView(this).apply {
+        text = label
+        setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15f)
+        setPadding(0, dp(10), 0, dp(10))
+        if (action != null) {
+            isClickable = true
+            isFocusable = true
+            background = touchFeedback()
+            setOnClickListener { action() }
+        }
+    }
+
     private fun chooseCredential() {
         val credentials = SshCredentialStore.load(this)
         val labels = mutableListOf(getString(R.string.credential_none))
@@ -154,9 +213,7 @@ class HostEditActivity : AppCompatActivity() {
                 if (which == 0) {
                     selectedCredentialId = ""
                 } else {
-                    val credential = credentials[which - 1]
-                    selectedCredentialId = credential.id
-                    userField.setText(credential.username)
+                    selectedCredentialId = credentials[which - 1].id
                 }
                 updateCredentialUi()
             }
@@ -177,7 +234,7 @@ class HostEditActivity : AppCompatActivity() {
         val hosts = SshHostStore.load(this)
         val address = hostField.text.toString().trim()
         val linkedCredential = SshCredentialStore.find(this, selectedCredentialId)
-        val user = userField.text.toString().trim().ifEmpty { linkedCredential?.username.orEmpty() }
+        val user = linkedCredential?.username.orEmpty()
         val port = portField.text.toString().trim().toIntOrNull()
         if (linkedCredential == null) {
             Toast.makeText(this, R.string.credential_required_for_host, Toast.LENGTH_SHORT).show()
