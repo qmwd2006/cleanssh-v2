@@ -17,10 +17,15 @@ internal data class SshForwardProfile(
     val targetPort: Int,
     val openInBrowser: Boolean,
     val enabled: Boolean = true,
+    val socks: Boolean = false,
 ) {
     fun rule(): SshForward = SshForward(local, listenPort, targetHost, targetPort)
 
-    fun summary(): String = "${if (local) "L" else "R"} $listenPort -> $targetHost:$targetPort"
+    fun summary(): String = if (socks) {
+        "SOCKS $listenPort"
+    } else {
+        "${if (local) "L" else "R"} $listenPort -> $targetHost:$targetPort"
+    }
 
     companion object {
         fun new(
@@ -69,6 +74,7 @@ internal object SshForwardStore {
                     o.getInt("targetPort"),
                     o.optBoolean("openInBrowser", false),
                     o.optBoolean("enabled", true),
+                    o.optBoolean("socks", false),
                 )
             }
         }.getOrDefault(emptyList())
@@ -138,7 +144,8 @@ internal object SshForwardStore {
                     .put("targetHost", forward.targetHost)
                     .put("targetPort", forward.targetPort)
                     .put("openInBrowser", forward.openInBrowser)
-                    .put("enabled", forward.enabled),
+                    .put("enabled", forward.enabled)
+                    .put("socks", forward.socks),
             )
         }
         prefs(context).edit { putString(KEY, array.toString()) }

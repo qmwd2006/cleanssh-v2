@@ -90,6 +90,7 @@ internal object BackupManager {
                     o.getInt("targetPort"),
                     o.optBoolean("openInBrowser", false),
                     o.optBoolean("enabled", true),
+                    o.optBoolean("socks", false),
                 )
             }
         }
@@ -176,7 +177,8 @@ internal object BackupManager {
                     .put("targetHost", forward.targetHost)
                     .put("targetPort", forward.targetPort)
                     .put("openInBrowser", forward.openInBrowser)
-                    .put("enabled", forward.enabled),
+                    .put("enabled", forward.enabled)
+                    .put("socks", forward.socks),
             )
         }
         return array

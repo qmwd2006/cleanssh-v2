@@ -63,6 +63,7 @@
     <string name="forward_mode_value">Mode: %1$s</string>
     <string name="forward_local">Local</string>
     <string name="forward_remote">Remote</string>
+    <string name="forward_socks">SOCKS5</string>
     <string name="forward_port_from">Port (from)</string>
     <string name="forward_target">Target (e.g. localhost)</string>
     <string name="forward_port_to">Port (to)</string>

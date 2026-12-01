@@ -33,6 +33,7 @@ internal class SshChain(private val context: Context, private val target: SshHos
     private val tunnels = mutableListOf<DirectConnection>()
     private val localForwards = mutableMapOf<String, Pair<ServerSocket, LocalPortForwarder>>()
     private val remoteForwards = mutableMapOf<String, RemotePortForwarder.Forward>()
+    private val socksForwards = mutableMapOf<String, Socks5Server>()
     private val sockets = Collections.synchronizedSet(mutableSetOf<Socket>())
     private val verifiers = mutableListOf<TofuVerifier>()
 
@@ -173,6 +174,13 @@ internal class SshChain(private val context: Context, private val target: SshHos
 
     private fun startForward(profile: SshForwardProfile): List<String> {
         val client = ssh ?: return emptyList()
+        if (profile.socks) {
+            if (socksForwards.containsKey(profile.id)) return emptyList()
+            val socks = Socks5Server(client, profile.listenPort)
+            socks.start()
+            socksForwards[profile.id] = socks
+            return emptyList()
+        }
         val rule = profile.rule()
         if (rule.local) {
             if (localForwards.containsKey(profile.id)) return emptyList()
@@ -222,6 +230,7 @@ internal class SshChain(private val context: Context, private val target: SshHos
         remoteForwards.remove(id)?.let { forward ->
             runCatching { ssh?.remotePortForwarder?.cancel(forward) }
         }
+        socksForwards.remove(id)?.let { runCatching { it.close() } }
     }
 
     private fun relay(channel: Channel.Forwarded, socket: Socket) {
@@ -253,6 +262,8 @@ internal class SshChain(private val context: Context, private val target: SshHos
         localForwards.clear()
         remoteForwards.values.forEach { runCatching { ssh?.remotePortForwarder?.cancel(it) } }
         remoteForwards.clear()
+        socksForwards.values.forEach { runCatching { it.close() } }
+        socksForwards.clear()
         synchronized(sockets) {
             sockets.forEach { runCatching { it.close() } }
             sockets.clear()

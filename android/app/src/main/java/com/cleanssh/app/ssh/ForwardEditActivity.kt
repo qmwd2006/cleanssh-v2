@@ -22,7 +22,7 @@ class ForwardEditActivity : AppCompatActivity() {
 
     private var existing: SshForwardProfile? = null
     private var selectedHostId = ""
-    private var local = true
+    private var mode = 0
     private lateinit var nameField: TextInputEditText
     private lateinit var connectionValue: TextView
     private lateinit var modeValue: TextView
@@ -43,7 +43,11 @@ class ForwardEditActivity : AppCompatActivity() {
             SshForwardStore.load(this).firstOrNull { it.id == id }
         }
         selectedHostId = existing?.hostId ?: SshHostStore.load(this).firstOrNull()?.id.orEmpty()
-        local = existing?.local ?: true
+        mode = when {
+            existing?.socks == true -> 2
+            existing?.local == false -> 1
+            else -> 0
+        }
         setContentView(R.layout.activity_forward_edit_clone)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.title = getString(if (existing == null) R.string.forward_new else R.string.forward_edit)
@@ -105,11 +109,15 @@ class ForwardEditActivity : AppCompatActivity() {
     }
 
     private fun chooseMode() {
-        val labels = arrayOf(getString(R.string.forward_local), getString(R.string.forward_remote))
+        val labels = arrayOf(
+            getString(R.string.forward_local),
+            getString(R.string.forward_remote),
+            getString(R.string.forward_socks),
+        )
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.forward_mode)
             .setItems(labels) { _, which ->
-                local = which == 0
+                mode = which
                 renderSelectors()
             }
             .setNegativeButton(android.R.string.cancel, null)
@@ -119,7 +127,13 @@ class ForwardEditActivity : AppCompatActivity() {
     private fun renderSelectors() {
         val host = SshHostStore.find(this, selectedHostId)
         connectionValue.text = host?.name ?: getString(R.string.forward_no_hosts)
-        modeValue.text = getString(if (local) R.string.forward_local else R.string.forward_remote)
+        modeValue.text = getString(
+            when (mode) {
+                1 -> R.string.forward_remote
+                2 -> R.string.forward_socks
+                else -> R.string.forward_local
+            },
+        )
     }
 
     private fun save(): Boolean {
@@ -132,7 +146,7 @@ class ForwardEditActivity : AppCompatActivity() {
         val targetPort = toField.text.toString().trim().toIntOrNull()
         val target = targetField.text.toString().trim()
         if (listen == null || listen !in 1..65535 ||
-            targetPort == null || targetPort !in 1..65535 || target.isEmpty()
+            (mode != 2 && (targetPort == null || targetPort !in 1..65535 || target.isEmpty()))
         ) {
             Toast.makeText(this, R.string.forward_required, Toast.LENGTH_SHORT).show()
             return false
@@ -142,12 +156,13 @@ class ForwardEditActivity : AppCompatActivity() {
             id = id,
             name = nameField.text.toString().trim(),
             hostId = host.id,
-            local = local,
+            local = mode == 0,
             listenPort = listen,
-            targetHost = target,
-            targetPort = targetPort,
-            openInBrowser = openBrowser.isChecked,
+            targetHost = target.ifBlank { "127.0.0.1" },
+            targetPort = targetPort ?: 0,
+            openInBrowser = openBrowser.isChecked && mode == 0,
             enabled = enabled.isChecked,
+            socks = mode == 2,
         )
         if (existing != null && existing?.hostId != profile.hostId) {
             SshSessionService.active?.hub?.setForwardEnabled(profile.id, false)
