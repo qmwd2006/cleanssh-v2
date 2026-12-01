@@ -39,6 +39,7 @@ class SshTerminalActivity : AppCompatActivity() {
         const val EXTRA_QUICK_PORT = "quick_port"
         const val EXTRA_QUICK_USER = "quick_user"
         const val EXTRA_QUICK_PASSWORD = "quick_password"
+        const val EXTRA_QUICK_CREDENTIAL = "quick_credential"
     }
 
     private var currentId: Long? = null
@@ -134,9 +135,12 @@ class SshTerminalActivity : AppCompatActivity() {
         val address = intent.getStringExtra(EXTRA_QUICK_HOST) ?: return null
         val user = intent.getStringExtra(EXTRA_QUICK_USER).orEmpty()
         val password = intent.getStringExtra(EXTRA_QUICK_PASSWORD).orEmpty()
+        val credentialId = intent.getStringExtra(EXTRA_QUICK_CREDENTIAL).orEmpty()
         val port = intent.getIntExtra(EXTRA_QUICK_PORT, 22)
         val id = "quick-${java.util.UUID.randomUUID()}"
-        SshSecretStore.put(this, id, "password", password)
+        if (credentialId.isBlank()) {
+            SshSecretStore.put(this, id, "password", password)
+        }
         return SshHost(
             id = id,
             name = address,
@@ -145,7 +149,7 @@ class SshTerminalActivity : AppCompatActivity() {
             user = user,
             jumps = "",
             forwards = "",
-            credentialId = "",
+            credentialId = credentialId,
         )
     }
 
