@@ -120,7 +120,9 @@ class SftpPreviewActivity : AppCompatActivity() {
                 transferId = id
                 SftpTransfer.start(this, id, name, upload = false, total = size)
                 synchronized(client) {
-                    client.get(remote, SftpTransfer.output(this, id, name, FileOutputStream(file), size))
+                    SftpTransfer.output(this, id, name, FileOutputStream(file), size).use { output ->
+                        client.get(remote, output)
+                    }
                 }
                 val wasCancelled = SftpTransfer.isCancelled(id)
                 SftpTransfer.finish(this, id)

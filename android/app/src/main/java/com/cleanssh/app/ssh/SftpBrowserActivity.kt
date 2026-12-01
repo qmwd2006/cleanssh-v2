@@ -181,7 +181,9 @@ class SftpBrowserActivity : AppCompatActivity() {
                 val total = temp.length()
                 SftpTransfer.start(this, id, name, upload = true, total = total)
                 synchronized(client) {
-                    client.put(SftpTransfer.input(this, id, name, temp.inputStream(), total), target)
+                    SftpTransfer.input(this, id, name, temp.inputStream(), total).use { input ->
+                        client.put(input, target)
+                    }
                 }
             }
             val wasCancelled = SftpTransfer.isCancelled(id)
