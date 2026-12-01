@@ -25,6 +25,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.radiobutton.MaterialRadioButton
+import kotlin.concurrent.thread
 
 /** Clone-style terminal and app settings. */
 class SettingsActivity : AppCompatActivity() {
