@@ -11,6 +11,12 @@ no Appine dependency.
 - Native library: `libcleanssh_v2.so`
 - Backend: [sshj](https://github.com/hierynomus/sshj) 0.38.0, password or private-key auth
 - Host profiles, Keystore-encrypted credentials, TOFU host keys
+- Shared credentials: username plus password or private key; RSA-3072 generation, private-key
+  import, private/public key export, and masked secret editors that never render key material
+- Command snippets: a shared library; each host selects snippets that run after connect/reconnect
+  and can run them from the terminal menu
+- Service-owned SSH sessions with foreground notification, keepalive, automatic reconnect and
+  task-removal recovery
 - Multiple SSH tabs in one activity; numbered tab bar with tab list, close, new-tab, host manager
   and overflow actions
 - A Termux-style extra keys row (Esc/Tab/Ctrl/Alt/Shift, arrows, Home/End, symbols, function keys)
@@ -53,8 +59,10 @@ debug key; local builds do the same.
 
 ## Limits
 
-- The connection lives in `SshTerminalActivity`: finishing/destroying it or a process kill closes
-  the shell; backgrounding alone keeps it until the system destroys the activity.
+- Sessions are owned by `SshSessionService`; removing the task keeps them alive while the
+  foreground service runs. Closing all tabs or stopping the service closes the shell.
+- Keyboard resize behavior and its remaining vertical double-resize risk are documented in
+  [`docs/terminal-keyboard-resize.md`](docs/terminal-keyboard-resize.md).
 - Host key trust is TOFU and records the fingerprint without a confirmation UI.
 - Backups are disabled; `res/xml/data_extraction_rules.xml` excludes all data from Android 12+
   cloud backup/device transfer.
