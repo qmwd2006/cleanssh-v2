@@ -126,6 +126,15 @@
     <string name="totp_required">账户和密钥为必填项。</string>
     <string name="totp_invalid_secret">Base32 密钥无效。</string>
     <string name="totp_copied">验证码已复制。</string>
+    <string name="backup_section">备份</string>
+    <string name="backup_create">创建加密备份</string>
+    <string name="backup_restore">恢复备份</string>
+    <string name="backup_password">备份口令</string>
+    <string name="backup_password_short">至少 6 个字符。</string>
+    <string name="backup_saved">备份已保存。</string>
+    <string name="backup_restored">备份已恢复。</string>
+    <string name="backup_failed">备份失败：%1$s</string>
+    <string name="restore_confirm">替换当前所有连接、凭据、片段、端口转发和验证器账户？</string>
     <string name="logs_copy">复制</string>
     <string name="logs_clear">清除</string>
     <string name="logs_copied">日志已复制</string>

@@ -82,6 +82,10 @@ internal object SshForwardStore {
         write(context, forwards)
     }
 
+    fun replaceAll(context: Context, forwards: List<SshForwardProfile>) {
+        write(context, forwards)
+    }
+
     fun delete(context: Context, id: String) {
         write(context, load(context).filterNot { it.id == id })
     }

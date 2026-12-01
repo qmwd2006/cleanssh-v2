@@ -52,6 +52,10 @@ internal object TotpStore {
         write(context, list)
     }
 
+    fun replaceAll(context: Context, accounts: List<TotpAccount>) {
+        write(context, accounts)
+    }
+
     fun delete(context: Context, id: String) {
         write(context, load(context).filterNot { it.id == id })
         SshSecretStore.clear(context, id)

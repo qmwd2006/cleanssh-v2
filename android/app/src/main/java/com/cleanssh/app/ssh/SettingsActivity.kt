@@ -35,6 +35,18 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var pinSwitch: MaterialSwitch
     private lateinit var pinTimeoutValue: TextView
     private lateinit var secureSwitch: MaterialSwitch
+    private var pendingPassword = ""
+    private var pendingRestore: Uri? = null
+
+    private val backupFile = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream"),
+    ) { uri -> uri?.let(::writeBackup) }
+    private val restoreFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            pendingRestore = uri
+            promptBackupPassword(backup = false)
+        }
+    }
 
     private val chooseDownloadDir = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -131,6 +143,13 @@ class SettingsActivity : AppCompatActivity() {
         }
         renderSecurity()
 
+        findViewById<MaterialButton>(R.id.backup).setOnClickListener {
+            promptBackupPassword(backup = true)
+        }
+        findViewById<MaterialButton>(R.id.restore).setOnClickListener {
+            restoreFile.launch(arrayOf("*/*"))
+        }
+
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
@@ -204,6 +223,84 @@ class SettingsActivity : AppCompatActivity() {
         val enabled = PinLockManager.isEnabled(this)
         pinTimeoutValue.alpha = if (enabled) 1f else 0.4f
         pinTimeoutValue.isEnabled = enabled
+    }
+
+    private fun promptBackupPassword(backup: Boolean) {
+        val input = EditText(this).apply {
+            hint = getString(R.string.backup_password)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            transformationMethod = PasswordTransformationMethod.getInstance()
+            importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO
+            setSingleLine()
+        }
+        val column = FrameLayout(this).apply {
+            setPadding(dp(24), dp(8), dp(24), 0)
+            addView(input)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(if (backup) R.string.backup_create else R.string.backup_restore)
+            .setView(column)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val password = input.text.toString()
+                if (password.length < 6) {
+                    Toast.makeText(this, R.string.backup_password_short, Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                pendingPassword = password
+                if (backup) {
+                    backupFile.launch("cleanssh-backup.bak")
+                } else {
+                    MaterialAlertDialogBuilder(this)
+                        .setMessage(R.string.restore_confirm)
+                        .setPositiveButton(android.R.string.ok) { _, _ -> restoreBackup() }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun writeBackup(uri: Uri) {
+        val password = pendingPassword
+        thread(isDaemon = true, name = "cleanssh-backup-write") {
+            val result = runCatching {
+                val text = BackupManager.export(this, password)
+                contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(text) }
+                    ?: error("cannot open destination")
+            }
+            runOnUiThread {
+                pendingPassword = ""
+                val message = if (result.isSuccess) {
+                    getString(R.string.backup_saved)
+                } else {
+                    getString(R.string.backup_failed, result.exceptionOrNull()?.message.orEmpty())
+                }
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun restoreBackup() {
+        val uri = pendingRestore ?: return
+        val password = pendingPassword
+        thread(isDaemon = true, name = "cleanssh-backup-restore") {
+            val result = runCatching {
+                val text = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    ?: error("cannot open backup")
+                BackupManager.restore(this, text, password)
+            }
+            runOnUiThread {
+                pendingPassword = ""
+                pendingRestore = null
+                val message = if (result.isSuccess) {
+                    getString(R.string.backup_restored)
+                } else {
+                    getString(R.string.backup_failed, result.exceptionOrNull()?.message.orEmpty())
+                }
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun renderDownloadDir() {

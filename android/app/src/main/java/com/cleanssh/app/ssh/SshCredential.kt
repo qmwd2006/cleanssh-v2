@@ -55,6 +55,10 @@ internal object SshCredentialStore {
         write(context, credentials)
     }
 
+    fun replaceAll(context: Context, credentials: List<SshCredential>) {
+        write(context, credentials)
+    }
+
     fun delete(context: Context, id: String) {
         write(context, load(context).filterNot { it.id == id })
         SshSecretStore.clear(context, id)

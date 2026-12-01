@@ -54,6 +54,10 @@ internal object SshSnippetStore {
         write(context, list)
     }
 
+    fun replaceAll(context: Context, snippets: List<SshSnippet>) {
+        write(context, snippets)
+    }
+
     fun delete(context: Context, id: String) {
         write(context, load(context).filterNot { it.id == id })
     }

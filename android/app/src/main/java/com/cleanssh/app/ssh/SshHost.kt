@@ -130,6 +130,10 @@ internal object SshHostStore {
         write(context, hosts)
     }
 
+    fun replaceAll(context: Context, hosts: List<SshHost>) {
+        write(context, hosts)
+    }
+
     fun delete(context: Context, host: SshHost) {
         write(context, load(context).filterNot { it.id == host.id })
         SshSecretStore.clear(context, host.id)
