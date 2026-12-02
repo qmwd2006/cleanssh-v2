@@ -95,6 +95,20 @@ class RemoteFilePickerActivity : AppCompatActivity() {
             }
         }
         showHidden.setOnCheckedChangeListener { _, _ -> open(path) }
+        val last = SftpHistoryStore.last(this, hostId)
+        val lastView = findViewById<TextView>(R.id.last_download)
+        if (last != null) {
+            lastView.visibility = android.view.View.VISIBLE
+            lastView.text = getString(R.string.last_download, last.second)
+            lastView.setOnClickListener {
+                startActivity(
+                    Intent(this, RemoteFilePreviewActivity::class.java)
+                        .putExtra(RemoteFilePreviewActivity.EXTRA_HOST, hostId)
+                        .putExtra(RemoteFilePreviewActivity.EXTRA_PATH, last.first)
+                        .putExtra(RemoteFilePreviewActivity.EXTRA_NAME, last.second),
+                )
+            }
+        }
         list = findViewById(R.id.list)
         progress = findViewById(R.id.progress)
         empty = findViewById(R.id.empty)

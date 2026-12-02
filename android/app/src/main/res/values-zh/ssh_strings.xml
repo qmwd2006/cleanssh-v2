@@ -249,6 +249,7 @@
     <string name="no_port_forwards">无端口转发</string>
     <string name="you_do_not_have_any_port_forwards">目前没有任何端口转发</string>
     <string name="new_port_forward">新建端口转发</string>
+    <string name="last_download">上次下载：%1$s</string>
     <string name="current_path">当前路径</string>
     <string name="file_list">文件</string>
     <string name="show_hidden_files">显示隐藏文件</string>

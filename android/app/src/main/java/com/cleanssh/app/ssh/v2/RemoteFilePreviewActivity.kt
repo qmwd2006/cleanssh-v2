@@ -47,6 +47,7 @@ class RemoteFilePreviewActivity : AppCompatActivity() {
     private var sftp: SFTPClient? = null
     private var cacheFile: File? = null
     private var remoteName = ""
+    private var hostId = ""
     private var remotePath = ""
     private var wrap = true
     private var transferId = ""
@@ -81,6 +82,7 @@ class RemoteFilePreviewActivity : AppCompatActivity() {
             return
         }
         remoteName = name
+        hostId = host.id
         remotePath = remote
         setContentView(R.layout.activity_remote_file_preview)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
@@ -203,7 +205,10 @@ class RemoteFilePreviewActivity : AppCompatActivity() {
                 }
                 cacheFile = file
                 runOnUiThread {
-                    if (!destroyed) show(file, name)
+                    if (!destroyed) {
+                        SftpHistoryStore.record(this, hostId, remote, name)
+                        show(file, name)
+                    }
                 }
             } catch (e: Exception) {
                 val wasCancelled = transferId.isNotEmpty() && SftpTransfer.isCancelled(transferId)

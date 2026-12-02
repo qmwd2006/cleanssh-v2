@@ -254,6 +254,7 @@
     <string name="no_port_forwards">No Port Forwards</string>
     <string name="you_do_not_have_any_port_forwards">You have not configured any port forwards yet</string>
     <string name="new_port_forward">New Port Forward</string>
+    <string name="last_download">Last download: %1$s</string>
     <string name="current_path">Current path</string>
     <string name="file_list">Files</string>
     <string name="show_hidden_files">Show hidden files</string>
