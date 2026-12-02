@@ -64,13 +64,13 @@ class MainActivity : AppCompatActivity() {
                 false
             }
         }
+        bottomNav.selectedItemId = page.tabId
         bottomNav.setOnItemSelectedListener { item ->
             val next = Page.entries.firstOrNull { it.tabId == item.itemId } ?: return@setOnItemSelectedListener false
             page = next
             renderPage()
             true
         }
-        bottomNav.selectedItemId = page.tabId
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
