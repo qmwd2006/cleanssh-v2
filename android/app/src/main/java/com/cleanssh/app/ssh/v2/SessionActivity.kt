@@ -188,12 +188,14 @@ class SessionActivity : AppCompatActivity() {
     )
 
     private fun buildUi() {
+        setContentView(R.layout.activity_session)
+        val tabHost = findViewById<FrameLayout>(R.id.tab_bar_host)
+        val terminalInner = findViewById<FrameLayout>(R.id.terminal_inner)
+        val keysHost = findViewById<FrameLayout>(R.id.extra_keys_host)
         tabBar = SshTabBar(this, Tabs())
-        status = TextView(this).apply {
+        status = findViewById<TextView>(R.id.status).apply {
             setText(R.string.ssh_connecting)
             setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
-            gravity = Gravity.CENTER
-            setPadding(dp(8), dp(4), dp(8), dp(4))
             isClickable = true
             isFocusable = true
             background = touchFeedback()
@@ -220,7 +222,25 @@ class SessionActivity : AppCompatActivity() {
             isFocusable = true
             isFocusableInTouchMode = true
         }
-        val overlayView = layoutInflater.inflate(R.layout.view_terminal_connecting, FrameLayout(this), false)
+        tabHost.addView(tabBar)
+        keysHost.addView(extraKeys)
+        val margin = dp(SshSettings.terminalMarginDp(this@SessionActivity))
+        terminalInner.setPadding(margin, margin, margin, margin)
+        terminalInner.addView(
+            terminal,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                Gravity.CENTER_HORIZONTAL or Gravity.TOP,
+            ),
+        )
+        terminalInner.addView(
+            switcher,
+            FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP or Gravity.START).apply {
+                setMargins(dp(8), dp(8), 0, 0)
+            },
+        )
+        val overlayView = findViewById<View>(R.id.overlay)
         overlay = overlayView
         overlayMessage = overlayView.findViewById(R.id.overlay_message)
         overlayView.findViewById<com.google.android.material.button.MaterialButton>(R.id.overlay_retry)
@@ -229,41 +249,7 @@ class SessionActivity : AppCompatActivity() {
             .setOnClickListener {
                 currentId?.let(::closeTab)
             }
-        val terminalBody = FrameLayout(this).apply {
-            setBackgroundColor(getColor(R.color.terminal_background))
-            val margin = dp(SshSettings.terminalMarginDp(this@SessionActivity))
-            setPadding(margin, margin, margin, margin)
-            addView(
-                terminal,
-                FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    Gravity.CENTER_HORIZONTAL or Gravity.TOP,
-                ),
-            )
-            addView(
-                switcher,
-                FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP or Gravity.START).apply {
-                    setMargins(dp(8), dp(8), 0, 0)
-                },
-            )
-            addView(
-                overlayView,
-                FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                ),
-            )
-        }
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(getColor(R.color.terminal_background))
-            addView(tabBar, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(status, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(terminalBody, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-            addView(extraKeys, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        }
-        setContentView(root)
+        val root = findViewById<View>(R.id.root)
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
