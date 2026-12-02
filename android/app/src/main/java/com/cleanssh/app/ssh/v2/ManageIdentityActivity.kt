@@ -356,7 +356,11 @@ class ManageIdentityActivity : AppCompatActivity() {
             .setTitle(R.string.credential_delete)
             .setMessage(
                 if (linked > 0) {
-                    getString(R.string.credential_delete_confirm_linked, linked)
+                    resources.getQuantityString(
+                        R.plurals.credential_delete_confirm_linked,
+                        linked,
+                        linked,
+                    )
                 } else {
                     getString(R.string.credential_delete_confirm)
                 },
