@@ -393,4 +393,10 @@
     <string name="preview_remote_file">预览远端文件</string>
     <string name="remote_files_unavailable">请先保存此连接，然后再浏览它的文件。</string>
     <string name="settings_terminal_theme">终端主题</string>
+    <string name="general">通用</string>
+    <string name="app_security">应用安全</string>
+    <string name="file_transfer">文件传输</string>
+    <string name="download_directory">下载目录</string>
+    <string name="about_us">关于我们</string>
+    <string name="settings_ui_theme">界面主题</string>
 </resources>

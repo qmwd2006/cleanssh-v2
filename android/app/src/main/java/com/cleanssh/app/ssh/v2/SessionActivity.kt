@@ -118,6 +118,9 @@ class SessionActivity : AppCompatActivity() {
             isAppearanceLightNavigationBars = isLightTheme()
         }
         val launchIntent = intent ?: Intent()
+        if (intent == null) {
+            AppLog.w("session", "null launch intent; savedState=${savedInstanceState != null}")
+        }
         val requestedId = launchIntent.getStringExtra(EXTRA_HOST)
         requestedHost = quickHost(launchIntent) ?: requestedId?.let { SshHostStore.find(this, it) }
         buildUi()

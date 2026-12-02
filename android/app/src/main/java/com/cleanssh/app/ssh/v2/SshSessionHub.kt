@@ -166,6 +166,10 @@ internal class SshSessionHub(context: Context) {
         sessionsChanged()
     }
 
+    fun closeHost(hostId: String) {
+        tabs.toList().filter { it.host.id == hostId }.forEach { close(it.id) }
+    }
+
     fun closeAll() {
         tabs.toList().forEach {
             cancelRetry(it)

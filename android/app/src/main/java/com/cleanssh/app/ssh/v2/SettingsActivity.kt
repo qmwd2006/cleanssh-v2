@@ -91,9 +91,9 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun rebuild() {
         val items = mutableListOf<Entry>()
-        items += Entry.Header(getString(R.string.settings_theme))
+        items += Entry.Header(getString(R.string.general))
         items += Entry.Row(
-            getString(R.string.settings_theme),
+            getString(R.string.settings_ui_theme),
             themeLabel(SshSettings.themeMode(this)),
             onClick = ::chooseTheme,
         )
@@ -107,7 +107,7 @@ class SettingsActivity : AppCompatActivity() {
         items += Entry.Row(getString(R.string.backup_create), onClick = { promptBackupPassword(backup = true) })
         items += Entry.Row(getString(R.string.backup_restore), onClick = { restoreFile.launch(arrayOf("*/*")) })
 
-        items += Entry.Header(getString(R.string.security_section))
+        items += Entry.Header(getString(R.string.app_security))
         items += Entry.Row(
             getString(R.string.clear_known_hosts),
             onClick = ::confirmClearKnownHosts,
@@ -156,14 +156,14 @@ class SettingsActivity : AppCompatActivity() {
             onClick = ::showBackgroundKeep,
         )
 
-        items += Entry.Header(getString(R.string.download_folder))
+        items += Entry.Header(getString(R.string.file_transfer))
         items += Entry.Row(
-            getString(R.string.download_folder),
+            getString(R.string.download_directory),
             SshSettings.downloadTreeName(this).ifBlank { getString(R.string.download_folder_default) },
             onClick = ::showDownloadDirSettings,
         )
 
-        items += Entry.Header(getString(R.string.terminal_options))
+        items += Entry.Header(getString(R.string.terminal))
         items += Entry.Row(
             getString(R.string.settings_terminal_theme),
             terminalThemeLabel(),
@@ -215,7 +215,7 @@ class SettingsActivity : AppCompatActivity() {
             onToggle = { SshSettings.setKeepScreenOn(this, it) },
         )
 
-        items += Entry.Header(getString(R.string.about_title))
+        items += Entry.Header(getString(R.string.about_us))
         items += Entry.Row(
             getString(R.string.components_and_licenses),
             getString(R.string.licenses_summary),

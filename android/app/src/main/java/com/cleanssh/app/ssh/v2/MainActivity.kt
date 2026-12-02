@@ -55,6 +55,9 @@ class MainActivity : AppCompatActivity() {
             ?: Page.CONNECTIONS
         identityTab = savedInstanceState?.getInt(STATE_IDENTITY_TAB, 0) ?: 0
         val launchIntent = intent ?: Intent()
+        if (intent == null) {
+            AppLog.w("main", "null launch intent; savedState=${savedInstanceState != null}")
+        }
         if (handleShortcut(launchIntent)) return
         if (handleDeepLink(launchIntent)) return
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -521,7 +524,7 @@ class MainActivity : AppCompatActivity() {
         column.addView(
             meRow(
                 R.drawable.ic_terminal,
-                getString(R.string.download_folder),
+                getString(R.string.download_directory),
                 downloadLabel,
                 onLongClick = { openDownloadDir() },
             ) { showDownloadDir() },
@@ -697,6 +700,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle(host.name)
             .setMessage(R.string.ssh_delete)
             .setPositiveButton(R.string.ssh_delete) { _, _ ->
+                SshSessionService.active?.hub?.closeHost(host.id)
                 SshHostStore.delete(this, host)
                 SshUsageStore.clear(this, host.id)
                 renderPage()

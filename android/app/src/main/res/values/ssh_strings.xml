@@ -400,4 +400,10 @@
     <string name="preview_remote_file">Preview remote file</string>
     <string name="remote_files_unavailable">Save this connection first to browse its files.</string>
     <string name="settings_terminal_theme">Terminal theme</string>
+    <string name="general">General</string>
+    <string name="app_security">App security</string>
+    <string name="file_transfer">File transfer</string>
+    <string name="download_directory">Download directory</string>
+    <string name="about_us">About us</string>
+    <string name="settings_ui_theme">UI theme</string>
 </resources>

@@ -62,12 +62,13 @@ internal object SshUsageStore {
     }
 
     fun restore(context: Context, json: org.json.JSONObject) {
-        val edit = prefs(context).edit().clear()
-        json.keys().forEach { id ->
-            val entry = json.optJSONObject(id) ?: return@forEach
-            edit.putInt(COUNT_PREFIX + id, entry.optInt("count", 0))
-            edit.putLong(LAST_PREFIX + id, entry.optLong("last", 0L))
+        prefs(context).edit {
+            clear()
+            json.keys().forEach { id ->
+                val entry = json.optJSONObject(id) ?: return@forEach
+                putInt(COUNT_PREFIX + id, entry.optInt("count", 0))
+                putLong(LAST_PREFIX + id, entry.optLong("last", 0L))
+            }
         }
-        edit.apply()
     }
 }
