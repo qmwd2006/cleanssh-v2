@@ -253,6 +253,9 @@
     <string name="file_list">文件</string>
     <string name="show_hidden_files">显示隐藏文件</string>
     <string name="remote_path_hint">远程路径</string>
+    <string name="preview_next_page">下一页</string>
+    <string name="preview_prev_page">上一页</string>
+    <string name="preview_page_format">%1$d / %2$d</string>
     <string name="preview_copy_path">复制路径</string>
     <string name="preview_copied">已复制</string>
     <string name="preview_copy_all">复制全部</string>

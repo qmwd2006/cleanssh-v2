@@ -33,4 +33,12 @@
         android:id="@+id/action_original"
         android:title="@string/preview_original_size"
         app:showAsAction="never" />
+    <item
+        android:id="@+id/action_prev_page"
+        android:title="@string/preview_prev_page"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_next_page"
+        android:title="@string/preview_next_page"
+        app:showAsAction="never" />
 </menu>

@@ -50,6 +50,9 @@ class RemoteFilePreviewActivity : AppCompatActivity() {
     private var remotePath = ""
     private var wrap = true
     private var transferId = ""
+    private var pdfFile: File? = null
+    private var pdfPage = 0
+    private var pdfPages = 0
     private var destroyed = false
     private lateinit var textScroll: ScrollView
     private lateinit var text: TextView
@@ -121,6 +124,20 @@ class RemoteFilePreviewActivity : AppCompatActivity() {
                 }
                 R.id.action_original -> {
                     if (::image.isInitialized) image.scaleType = ImageView.ScaleType.CENTER
+                    true
+                }
+                R.id.action_prev_page -> {
+                    if (pdfPage > 0) {
+                        pdfPage--
+                        renderPdfPage()
+                    }
+                    true
+                }
+                R.id.action_next_page -> {
+                    if (pdfPage + 1 < pdfPages) {
+                        pdfPage++
+                        renderPdfPage()
+                    }
                     true
                 }
                 else -> false
@@ -219,12 +236,10 @@ class RemoteFilePreviewActivity : AppCompatActivity() {
                 }
             }
             ext == "pdf" -> {
-                val bitmap = renderPdf(file)
-                if (bitmap == null) showMessage(getString(R.string.sftp_preview_failed, name))
-                else {
-                    image.setImageBitmap(bitmap)
-                    image.isVisible = true
-                }
+                pdfFile = file
+                pdfPages = pdfPageCount(file)
+                pdfPage = 0
+                renderPdfPage()
             }
             ext in TEXT -> {
                 text.text = file.readText()
@@ -234,12 +249,37 @@ class RemoteFilePreviewActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderPdf(file: File): Bitmap? = runCatching {
+    private fun pdfPageCount(file: File): Int = runCatching {
+        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+            val renderer = PdfRenderer(descriptor)
+            try {
+                renderer.pageCount
+            } finally {
+                renderer.close()
+            }
+        }
+    }.getOrDefault(0)
+
+    private fun renderPdfPage() {
+        val file = pdfFile ?: return
+        val bitmap = renderPdf(file, pdfPage)
+        if (bitmap == null) {
+            showMessage(getString(R.string.sftp_preview_failed, remoteName))
+            return
+        }
+        image.setImageBitmap(bitmap)
+        image.isVisible = true
+        val page = findViewById<TextView>(R.id.preview_page)
+        page.visibility = android.view.View.VISIBLE
+        page.text = getString(R.string.preview_page_format, pdfPage + 1, pdfPages)
+    }
+
+    private fun renderPdf(file: File, index: Int): Bitmap? = runCatching {
         ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
             val renderer = PdfRenderer(descriptor)
             try {
                 if (renderer.pageCount == 0) return@runCatching null
-                val page = renderer.openPage(0)
+                val page = renderer.openPage(index.coerceIn(0, renderer.pageCount - 1))
                 try {
                     val width = minOf(page.width, 1600)
                     val height = (width * page.height.toFloat() / page.width).toInt().coerceAtLeast(1)
