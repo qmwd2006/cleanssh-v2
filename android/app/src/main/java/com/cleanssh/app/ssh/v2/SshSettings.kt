@@ -30,6 +30,7 @@ internal object SshSettings {
     private const val KEYBOARD = "keyboard_layout"
     private const val TERMINAL_TYPE = "terminal_type"
     private const val HORIZONTAL_SWIPE = "horizontal_swipe"
+    private const val TERMINAL_THEME = "terminal_theme"
 
     const val FONT_SIZE_MIN_DP = 8
     const val FONT_SIZE_MAX_DP = 24
@@ -114,6 +115,14 @@ internal object SshSettings {
 
     fun setHorizontalSwipe(context: Context, on: Boolean) {
         prefs(context).edit { putBoolean(HORIZONTAL_SWIPE, on) }
+    }
+
+    /** -1 follows the app theme, 0 forces light, 1 forces dark. */
+    fun terminalThemeIndex(context: Context): Int =
+        prefs(context).getInt(TERMINAL_THEME, -1).coerceIn(-1, 1)
+
+    fun setTerminalThemeIndex(context: Context, index: Int) {
+        prefs(context).edit { putInt(TERMINAL_THEME, index.coerceIn(-1, 1)) }
     }
 
     /** Applies the persisted mode process-wide; call before activities are created. */

@@ -127,7 +127,11 @@ internal class SshSessionHub(context: Context) {
     private fun themeFor(host: SshHost, appLight: Boolean): Boolean = when (host.themeIndex) {
         0 -> true
         1 -> false
-        else -> appLight
+        else -> when (SshSettings.terminalThemeIndex(appContext)) {
+            0 -> true
+            1 -> false
+            else -> appLight
+        }
     }
 
     fun open(host: SshHost): Long {

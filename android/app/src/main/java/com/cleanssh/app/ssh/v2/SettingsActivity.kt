@@ -165,6 +165,11 @@ class SettingsActivity : AppCompatActivity() {
 
         items += Entry.Header(getString(R.string.terminal_options))
         items += Entry.Row(
+            getString(R.string.settings_terminal_theme),
+            terminalThemeLabel(),
+            onClick = ::chooseTerminalTheme,
+        )
+        items += Entry.Row(
             getString(R.string.settings_font_size),
             getString(R.string.settings_font_size_value, SshSettings.fontSizeDp(this)),
             onClick = ::chooseFont,
@@ -433,6 +438,28 @@ class SettingsActivity : AppCompatActivity() {
         SshSettings.ThemeMode.SYSTEM -> getString(R.string.settings_theme_system)
         SshSettings.ThemeMode.DARK -> getString(R.string.settings_theme_dark)
         SshSettings.ThemeMode.LIGHT -> getString(R.string.settings_theme_light)
+    }
+
+    private fun terminalThemeLabel(): String = when (SshSettings.terminalThemeIndex(this)) {
+        0 -> getString(R.string.settings_theme_light)
+        1 -> getString(R.string.settings_theme_dark)
+        else -> getString(R.string.settings_theme_system)
+    }
+
+    private fun chooseTerminalTheme() {
+        val labels = arrayOf(
+            getString(R.string.settings_theme_system),
+            getString(R.string.settings_theme_light),
+            getString(R.string.settings_theme_dark),
+        )
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.settings_terminal_theme)
+            .setItems(labels) { _, which ->
+                SshSettings.setTerminalThemeIndex(this, which - 1)
+                rebuild()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun keyboardLabel(layout: SshSettings.KeyboardLayout): String = when (layout) {
