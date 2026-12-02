@@ -12,6 +12,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
+import java.util.Locale
 import java.util.UUID
 
 /** Clone-style managed port-forward editor. */
@@ -71,9 +72,9 @@ class ForwardEditActivity : AppCompatActivity() {
         openBrowser = findViewById(R.id.open_browser)
         enabled = findViewById(R.id.enabled)
         nameField.setText(existing?.name.orEmpty())
-        fromField.setText(existing?.listenPort?.toString().orEmpty())
+        fromField.setText(existing?.listenPort?.let { String.format(Locale.ROOT, "%d", it) }.orEmpty())
         targetField.setText(existing?.targetHost.orEmpty())
-        toField.setText(existing?.targetPort?.toString().orEmpty())
+        toField.setText(existing?.targetPort?.let { String.format(Locale.ROOT, "%d", it) }.orEmpty())
         openBrowser.isChecked = existing?.openInBrowser == true
         enabled.isChecked = existing?.enabled ?: true
         findViewById<MaterialButton>(R.id.choose_connection).setOnClickListener { chooseHost() }

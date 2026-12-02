@@ -23,6 +23,7 @@
             android:icon="@mipmap/ic_launcher"
             android:label="@string/ssh_demo_app"
             android:localeConfig="@xml/locales_config"
+            android:supportsRtl="true"
             android:theme="@style/Theme.Cleanssh"
             tools:ignore="MissingApplicationIcon,GoogleAppIndexingWarning,UnusedAttribute">
 

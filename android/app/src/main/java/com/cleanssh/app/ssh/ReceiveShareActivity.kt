@@ -3,7 +3,6 @@ package com.cleanssh.app.ssh
 import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
@@ -13,7 +12,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
-import java.io.File
 import kotlin.concurrent.thread
 
 /** Receives ACTION_SEND/SEND_MULTIPLE/VIEW content and saves it to the configured download folder. */
@@ -71,33 +69,25 @@ class ReceiveShareActivity : AppCompatActivity() {
             } ?: error("cannot open destination")
             return
         }
-        if (Build.VERSION.SDK_INT >= 29) {
-            val values = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, name)
-                put(MediaStore.Downloads.MIME_TYPE, mime)
-                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-                put(MediaStore.Downloads.IS_PENDING, 1)
-            }
-            val target = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: error("cannot create download")
-            try {
-                contentResolver.openOutputStream(target)?.use { output ->
-                    contentResolver.openInputStream(uri)?.use { input -> input.copyTo(output) }
-                        ?: error("cannot read shared file")
-                } ?: error("cannot open destination")
-                values.clear()
-                values.put(MediaStore.Downloads.IS_PENDING, 0)
-                contentResolver.update(target, values, null, null)
-            } catch (e: Exception) {
-                contentResolver.delete(target, null, null)
-                throw e
-            }
-            return
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, name)
+            put(MediaStore.Downloads.MIME_TYPE, mime)
+            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            put(MediaStore.Downloads.IS_PENDING, 1)
         }
-        val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: error("no download folder")
-        File(dir, name).outputStream().use { output ->
-            contentResolver.openInputStream(uri)?.use { input -> input.copyTo(output) }
-                ?: error("cannot read shared file")
+        val target = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: error("cannot create download")
+        try {
+            contentResolver.openOutputStream(target)?.use { output ->
+                contentResolver.openInputStream(uri)?.use { input -> input.copyTo(output) }
+                    ?: error("cannot read shared file")
+            } ?: error("cannot open destination")
+            values.clear()
+            values.put(MediaStore.Downloads.IS_PENDING, 0)
+            contentResolver.update(target, values, null, null)
+        } catch (e: Exception) {
+            contentResolver.delete(target, null, null)
+            throw e
         }
     }
 

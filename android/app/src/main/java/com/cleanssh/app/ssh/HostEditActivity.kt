@@ -11,6 +11,7 @@ import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
+import java.util.Locale
 import android.widget.TextView
 
 /** Clone-style connection editor backed by the current host store. */
@@ -63,7 +64,7 @@ class HostEditActivity : AppCompatActivity() {
         snippetsValue = findViewById(R.id.snippets)
         nameField.setText(existing?.name.orEmpty())
         addressField.setText(existing?.host.orEmpty())
-        portField.setText((existing?.port ?: 22).toString())
+        portField.setText(String.format(Locale.ROOT, "%d", existing?.port ?: 22))
         jumpsField.setText(existing?.jumps.orEmpty())
         findViewById<MaterialButton>(R.id.choose_credential).setOnClickListener { chooseCredential() }
         findViewById<MaterialButton>(R.id.choose_snippets).setOnClickListener { chooseSnippets() }

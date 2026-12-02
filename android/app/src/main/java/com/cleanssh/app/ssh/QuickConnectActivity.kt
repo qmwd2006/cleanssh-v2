@@ -12,6 +12,7 @@ import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
+import java.util.Locale
 
 /** Clone-style temporary SSH connection; credentials are not added to the address book. */
 class QuickConnectActivity : AppCompatActivity() {
@@ -40,7 +41,7 @@ class QuickConnectActivity : AppCompatActivity() {
         val passwordField = findViewById<TextInputEditText>(R.id.password)
         val credentialValue = findViewById<TextView>(R.id.credential)
         hostField.setText(intent.getStringExtra(EXTRA_HOST).orEmpty())
-        portField.setText((intent.getIntExtra(EXTRA_PORT, 22)).toString())
+        portField.setText(String.format(Locale.ROOT, "%d", intent.getIntExtra(EXTRA_PORT, 22)))
         userField.setText(intent.getStringExtra(EXTRA_USER).orEmpty())
         passwordField.setText(intent.getStringExtra(EXTRA_PASSWORD).orEmpty())
         findViewById<MaterialButton>(R.id.choose_credential).setOnClickListener {
