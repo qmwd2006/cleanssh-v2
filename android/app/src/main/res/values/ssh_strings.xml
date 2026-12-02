@@ -237,6 +237,14 @@
     <string name="port_forward">Port Forward</string>
     <string name="socks_description">SOCKS5 proxy on the local port. Point apps at it to route traffic through the SSH connection.</string>
     <string name="set_as_browser_proxy">Set as browser proxy</string>
+    <string name="lock_title">Enter password</string>
+    <string name="lock_title_icon">🔒</string>
+    <string name="lock_message">Enter your password to unlock</string>
+    <string name="lock_confirm">OK</string>
+    <string name="lock_backspace">Delete</string>
+    <string name="lock_error_incorrect">Incorrect password</string>
+    <string name="lock_error_short">Password must be at least 4 digits</string>
+    <string name="lock_error_locked">Too many attempts. Try again in %1$d s</string>
     <string name="section_forwards">Port forwards</string>
     <string name="section_snippets">Snippets</string>
     <string name="snippets_title">Snippets</string>

@@ -292,6 +292,7 @@ class SettingsActivity : AppCompatActivity() {
         inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
         transformationMethod = PasswordTransformationMethod.getInstance()
         importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+        filters = arrayOf(android.text.InputFilter.LengthFilter(6))
         setSingleLine()
     }
 
