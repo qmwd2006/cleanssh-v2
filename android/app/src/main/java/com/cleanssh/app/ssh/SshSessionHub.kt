@@ -87,12 +87,19 @@ internal class SshSessionHub(context: Context) {
     }
 
     fun shutdown() {
+        val empty = tabs.isEmpty()
         tabs.toList().forEach {
             cancelRetry(it)
             disconnect(it)
         }
         tabs.clear()
         currentId = null
+        if (empty) {
+            prefs.edit(commit = true) {
+                remove(SAVED_TABS)
+                remove(SAVED_CURRENT)
+            }
+        }
         runCatching {
             appContext.getSystemService(ConnectivityManager::class.java)
                 ?.unregisterNetworkCallback(networkCallback)
@@ -134,7 +141,14 @@ internal class SshSessionHub(context: Context) {
         disconnect(tab)
         tabs.remove(tab)
         if (currentId == id) currentId = null
-        save()
+        if (tabs.isEmpty()) {
+            prefs.edit(commit = true) {
+                remove(SAVED_TABS)
+                remove(SAVED_CURRENT)
+            }
+        } else {
+            save()
+        }
         sessionsChanged()
     }
 
@@ -145,7 +159,7 @@ internal class SshSessionHub(context: Context) {
         }
         tabs.clear()
         currentId = null
-        prefs.edit {
+        prefs.edit(commit = true) {
             remove(SAVED_TABS)
             remove(SAVED_CURRENT)
         }
