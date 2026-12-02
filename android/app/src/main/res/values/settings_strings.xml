@@ -22,6 +22,7 @@
     <string name="bell_vibrate">Vibrate</string>
     <string name="bell_notification">Notification</string>
     <string name="terminal_bell_channel">Terminal bell</string>
+    <string name="terminal_bell">Terminal bell</string>
     <string name="terminal_bell_received">Terminal bell received</string>
     <string name="swipe_irssi">irssi: Ctrl+N / Ctrl+P</string>
     <string name="swipe_weechat">weechat: Alt+Right / Alt+Left</string>
