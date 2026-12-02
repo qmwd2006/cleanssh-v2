@@ -245,6 +245,9 @@
     <string name="lock_error_incorrect">Incorrect password</string>
     <string name="lock_error_short">Password must be at least 4 digits</string>
     <string name="lock_error_locked">Too many attempts. Try again in %1$d s</string>
+    <string name="clear_known_hosts">Clear known hosts</string>
+    <string name="clear_known_hosts_confirm">Forget all trusted host keys?</string>
+    <string name="known_hosts_cleared">Known hosts cleared.</string>
     <string name="tab_me">Me</string>
     <string name="connections_capital_c">Connections</string>
     <string name="identities">Identities</string>

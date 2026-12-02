@@ -170,6 +170,10 @@ internal object SshHostStore {
     fun forgetHostKey(context: Context, id: String) {
         prefs(context).edit { remove(KEY_PREFIX + id) }
     }
+
+    fun clearHostKeys(context: Context) {
+        load(context).forEach { forgetHostKey(context, it.id) }
+    }
 }
 
 /** Encrypts credentials with an Android Keystore AES/GCM key; values never reach disk in clear. */

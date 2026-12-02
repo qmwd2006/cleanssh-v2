@@ -172,10 +172,27 @@ class SettingsActivity : AppCompatActivity() {
             },
         )
 
+        items += Entry.Row(
+            getString(R.string.clear_known_hosts),
+            onClick = ::confirmClearKnownHosts,
+        )
+
         items += Entry.Header(getString(R.string.backup_section))
         items += Entry.Row(getString(R.string.backup_create), onClick = { promptBackupPassword(backup = true) })
         items += Entry.Row(getString(R.string.backup_restore), onClick = { restoreFile.launch(arrayOf("*/*")) })
         adapter.submit(items)
+    }
+
+    private fun confirmClearKnownHosts() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.clear_known_hosts)
+            .setMessage(R.string.clear_known_hosts_confirm)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                SshHostStore.clearHostKeys(this)
+                Toast.makeText(this, R.string.known_hosts_cleared, Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun chooseTheme() {
