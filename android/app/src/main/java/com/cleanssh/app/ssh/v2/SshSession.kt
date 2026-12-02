@@ -16,6 +16,7 @@ internal class SshSession(
     override val tab: Long,
     private val shell: Session.Shell,
     private val chain: SshChain,
+    override val backspaceMode: Int = 0,
 ) : TerminalSession {
     override var view: VtView? = null
 

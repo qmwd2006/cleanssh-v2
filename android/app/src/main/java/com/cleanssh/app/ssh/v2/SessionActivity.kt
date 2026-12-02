@@ -181,9 +181,9 @@ class SessionActivity : AppCompatActivity() {
         }
     }
 
-    private fun fontSizePx(): Float = TypedValue.applyDimension(
+    private fun fontSizePx(host: SshHost? = null): Float = TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_DIP,
-        SshSettings.fontSizeDp(this).toFloat(),
+        (host?.fontSizeDp?.takeIf { it > 0 } ?: SshSettings.fontSizeDp(this)).toFloat(),
         resources.displayMetrics,
     )
 
@@ -310,6 +310,7 @@ class SessionActivity : AppCompatActivity() {
         h.setCurrent(entry.id)
         tabBar.render(entries.map { SshTabBar.Entry(it.id, it.title) }, currentId)
         terminal.attach(h.session(entry.id))
+        terminal.setFontSize(fontSizePx(entry.host))
         status.visibility = View.GONE
         val connected = entry.state == getString(R.string.ssh_connected)
         overlay.visibility = if (connected) View.GONE else View.VISIBLE

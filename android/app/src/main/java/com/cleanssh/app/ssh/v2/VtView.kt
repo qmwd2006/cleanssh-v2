@@ -1002,6 +1002,10 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
     /** Encodes a key press for the program; false for keys it does not take (Back, volume). */
     private fun key(event: KeyEvent): Boolean {
         if (tab == 0L || systemKey(event)) return false
+        if (event.keyCode == KeyEvent.KEYCODE_DEL && session?.backspaceMode == 1) {
+            input(byteArrayOf(0x08))
+            return true
+        }
         val key = VtKeys.of(event.keyCode)
         val action = if (event.repeatCount > 0) VtKeys.ACTION_REPEAT else VtKeys.ACTION_PRESS
         if (VtKeys.isModifier(event.keyCode)) {

@@ -36,6 +36,7 @@ internal class SshSessionHub(context: Context) {
         var state: String = ""
         var retryAttempt = 0
         var retryRunnable: Runnable? = null
+        var connectedOnce = false
     }
 
     private val tabs = mutableListOf<Tab>()
@@ -120,7 +121,13 @@ internal class SshSessionHub(context: Context) {
 
     fun setLightTheme(light: Boolean) {
         lightTheme = light
-        tabs.forEach { it.session?.setTheme(light) }
+        tabs.forEach { it.session?.setTheme(themeFor(it.host, light)) }
+    }
+
+    private fun themeFor(host: SshHost, appLight: Boolean): Boolean = when (host.themeIndex) {
+        0 -> true
+        1 -> false
+        else -> appLight
     }
 
     fun open(host: SshHost): Long {
@@ -243,9 +250,11 @@ internal class SshSessionHub(context: Context) {
             onFailed(tab, opened, IllegalStateException(text(R.string.ssh_terminal_failed)))
             return
         }
-        VtNative.setTheme(handle, lightTheme)
-        val next = SshSession(handle, shell, opened)
+        VtNative.setTheme(handle, themeFor(tab.host, lightTheme))
+        val next = SshSession(handle, shell, opened, tab.host.backspaceMode)
         AppLog.i("ssh-hub", "connected ${tab.host.name} tab=$handle")
+        val runSnippets = !tab.connectedOnce || tab.host.snippetOnReconnect
+        tab.connectedOnce = true
         tab.session = next
         tab.retryAttempt = 0
         cancelRetry(tab)
@@ -274,8 +283,12 @@ internal class SshSessionHub(context: Context) {
             },
         )
         opened.newHostKeys.forEach { listeners.forEach { l -> l.onNotice(text(R.string.ssh_host_key_first, it)) } }
-        val autoSnippets = SshSnippetStore.selected(appContext, tab.host.snippetIds)
-            .filter { it.command.isNotBlank() }
+        val autoSnippets = if (runSnippets) {
+            SshSnippetStore.selected(appContext, tab.host.snippetIds)
+                .filter { it.command.isNotBlank() }
+        } else {
+            emptyList()
+        }
         if (autoSnippets.isNotEmpty()) {
             autoSnippets.forEach { snippet ->
                 next.write((snippet.command.trimEnd() + "\r").toByteArray())

@@ -1,35 +1,43 @@
 package com.cleanssh.app.ssh.v2
 
 import android.os.Bundle
-import android.view.ViewGroup
+import android.widget.ArrayAdapter
+import android.widget.Spinner
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputEditText
 import java.util.Locale
-import android.widget.TextView
 
 /** Clone-style connection editor backed by the current host store. */
 class ManageConnectionActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_HOST = "host_id"
+        private val FONT_SIZES = listOf(-1, 8, 10, 12, 14, 16, 18, 20, 24)
     }
 
     private var existing: SshHost? = null
     private var selectedCredentialId = ""
-    private val selectedSnippetIds = mutableSetOf<String>()
+    private var selectedSnippetId = ""
 
     private lateinit var nameField: TextInputEditText
     private lateinit var addressField: TextInputEditText
     private lateinit var portField: TextInputEditText
-    private lateinit var jumpsField: TextInputEditText
-    private lateinit var credentialValue: TextView
-    private lateinit var snippetsValue: TextView
+    private lateinit var identitySpinner: Spinner
+    private lateinit var viaSpinner: Spinner
+    private lateinit var snippetSpinner: Spinner
+    private lateinit var backspaceSpinner: Spinner
+    private lateinit var themeSpinner: Spinner
+    private lateinit var fontSpinner: Spinner
+    private lateinit var snippetReconnect: MaterialSwitch
+
+    private var credentials: List<SshCredential> = emptyList()
+    private var viaHosts: List<SshHost> = emptyList()
+    private var snippets: List<SshSnippet> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,8 +48,8 @@ class ManageConnectionActivity : AppCompatActivity() {
         }
         existing = intent.getStringExtra(EXTRA_HOST)?.let { SshHostStore.find(this, it) }
         selectedCredentialId = existing?.credentialId.orEmpty()
-        selectedSnippetIds += existing?.snippetIds.orEmpty()
-        setContentView(R.layout.activity_host_edit_clone)
+        selectedSnippetId = existing?.snippetIds?.firstOrNull().orEmpty()
+        setContentView(R.layout.activity_manage_connection)
 
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.title = getString(if (existing == null) R.string.ssh_add else R.string.ssh_edit)
@@ -59,15 +67,23 @@ class ManageConnectionActivity : AppCompatActivity() {
         nameField = findViewById(R.id.name)
         addressField = findViewById(R.id.address)
         portField = findViewById(R.id.port)
-        jumpsField = findViewById(R.id.jumps)
-        credentialValue = findViewById(R.id.credential)
-        snippetsValue = findViewById(R.id.snippets)
+        identitySpinner = findViewById(R.id.identity_spinner)
+        viaSpinner = findViewById(R.id.via_spinner)
+        snippetSpinner = findViewById(R.id.snippet_spinner)
+        backspaceSpinner = findViewById(R.id.backspace_spinner)
+        themeSpinner = findViewById(R.id.theme_spinner)
+        fontSpinner = findViewById(R.id.font_spinner)
+        snippetReconnect = findViewById(R.id.snippet_reconnect)
+
         nameField.setText(existing?.name.orEmpty())
         addressField.setText(existing?.host.orEmpty())
         portField.setText(String.format(Locale.ROOT, "%d", existing?.port ?: 22))
-        jumpsField.setText(existing?.jumps.orEmpty())
-        findViewById<MaterialButton>(R.id.choose_credential).setOnClickListener { chooseCredential() }
-        findViewById<MaterialButton>(R.id.choose_snippets).setOnClickListener { chooseSnippets() }
+        snippetReconnect.isChecked = existing?.snippetOnReconnect == true
+
+        bindStaticSpinners()
+        bindIdentitySpinner()
+        bindViaSpinner()
+        bindSnippetSpinner()
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(
@@ -76,74 +92,83 @@ class ManageConnectionActivity : AppCompatActivity() {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsetsCompat.CONSUMED
         }
-        renderCredential()
-        renderSnippets()
     }
 
-    override fun onResume() {
-        super.onResume()
-        if (::snippetsValue.isInitialized) renderSnippets()
+    private fun bindStaticSpinners() {
+        findViewById<Spinner>(R.id.type_spinner).adapter = simpleAdapter(listOf(getString(R.string.type_ssh)))
+
+        backspaceSpinner.adapter = simpleAdapter(
+            listOf(getString(R.string.backspace_default), getString(R.string.backspace_legacy)),
+        )
+        backspaceSpinner.setSelection((existing?.backspaceMode ?: 0).coerceIn(0, 1))
+
+        themeSpinner.adapter = simpleAdapter(
+            listOf(
+                getString(R.string.theme_follow),
+                getString(R.string.theme_light),
+                getString(R.string.theme_dark),
+            ),
+        )
+        themeSpinner.setSelection((existing?.themeIndex ?: -1).coerceIn(-1, 1) + 1)
+
+        fontSpinner.adapter = simpleAdapter(
+            FONT_SIZES.map { if (it < 0) getString(R.string.font_follow) else "$it dp" },
+        )
+        fontSpinner.setSelection(FONT_SIZES.indexOf(existing?.fontSizeDp ?: -1).coerceAtLeast(0))
     }
 
-    private fun renderCredential() {
-        val credential = SshCredentialStore.find(this, selectedCredentialId)
-        credentialValue.text = when {
-            selectedCredentialId.isBlank() -> getString(R.string.credential_none)
-            credential != null -> getString(R.string.credential_option, credential.name, credential.username)
-            else -> getString(R.string.credential_missing)
-        }
-    }
-
-    private fun renderSnippets() {
-        val selected = SshSnippetStore.selected(this, selectedSnippetIds)
-        snippetsValue.text = if (selected.isEmpty()) {
-            getString(R.string.snippet_selected_empty)
-        } else {
-            selected.joinToString("\n") { it.name }
-        }
-    }
-
-    private fun chooseCredential() {
-        val credentials = SshCredentialStore.load(this)
-        val labels = mutableListOf(getString(R.string.credential_none))
+    private fun bindIdentitySpinner() {
+        credentials = SshCredentialStore.load(this)
+        val labels = mutableListOf(getString(R.string.form_none))
         labels += credentials.map { getString(R.string.credential_option, it.name, it.username) }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.credential_select)
-            .setItems(labels.toTypedArray()) { _, which ->
-                selectedCredentialId = if (which == 0) "" else credentials[which - 1].id
-                renderCredential()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        identitySpinner.adapter = simpleAdapter(labels)
+        val index = credentials.indexOfFirst { it.id == selectedCredentialId }
+        identitySpinner.setSelection(if (index >= 0) index + 1 else 0)
     }
 
-    private fun chooseSnippets() {
-        val snippets = SshSnippetStore.load(this)
-        if (snippets.isEmpty()) {
-            Toast.makeText(this, R.string.snippet_empty, Toast.LENGTH_SHORT).show()
-            return
+    private fun bindViaSpinner() {
+        viaHosts = SshHostStore.load(this).filter { it.id != existing?.id }
+        val labels = mutableListOf(getString(R.string.form_none))
+        labels += viaHosts.map { it.name }
+        viaSpinner.adapter = simpleAdapter(labels)
+        val via = existing?.jumpNames()?.firstOrNull()
+        val index = viaHosts.indexOfFirst { it.name == via }
+        viaSpinner.setSelection(if (index >= 0) index + 1 else 0)
+    }
+
+    private fun bindSnippetSpinner() {
+        snippets = SshSnippetStore.load(this)
+        val labels = mutableListOf(getString(R.string.form_none))
+        labels += snippets.map { it.name }
+        snippetSpinner.adapter = simpleAdapter(labels)
+        val index = snippets.indexOfFirst { it.id == selectedSnippetId }
+        snippetSpinner.setSelection(if (index >= 0) index + 1 else 0)
+    }
+
+    private fun simpleAdapter(values: List<String>): ArrayAdapter<String> =
+        ArrayAdapter(this, android.R.layout.simple_spinner_item, values).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
-        val checked = snippets.map { it.id in selectedSnippetIds }.toBooleanArray()
-        val draft = selectedSnippetIds.toMutableSet()
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.snippet_select)
-            .setMultiChoiceItems(snippets.map { it.name }.toTypedArray(), checked) { _, which, isChecked ->
-                val id = snippets[which].id
-                if (isChecked) draft += id else draft -= id
-            }
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                selectedSnippetIds.clear()
-                selectedSnippetIds += draft
-                renderSnippets()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+
+    private fun selectedCredential(): SshCredential? {
+        val index = identitySpinner.selectedItemPosition
+        return if (index <= 0) null else credentials.getOrNull(index - 1)
+    }
+
+    private fun selectedVia(): SshHost? {
+        val index = viaSpinner.selectedItemPosition
+        return if (index <= 0) null else viaHosts.getOrNull(index - 1)
+    }
+
+    private fun selectedSnippet(): SshSnippet? {
+        val index = snippetSpinner.selectedItemPosition
+        return if (index <= 0) null else snippets.getOrNull(index - 1)
     }
 
     private fun save(): Boolean {
         val hosts = SshHostStore.load(this)
         val address = addressField.text.toString().trim()
-        val linkedCredential = SshCredentialStore.find(this, selectedCredentialId)
+        val linkedCredential = selectedCredential()
         val user = linkedCredential?.username.orEmpty()
         val port = portField.text.toString().trim().toIntOrNull()
         if (linkedCredential == null) {
@@ -159,7 +184,8 @@ class ManageConnectionActivity : AppCompatActivity() {
             return false
         }
         val name = nameField.text.toString().trim().ifEmpty { address }
-        val jumps = jumpsField.text.toString().split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        val via = selectedVia()
+        val jumps = via?.let { listOf(it.name) }.orEmpty()
         if (jumps.any { !hosts.any { h -> h.name == it && h.id != existing?.id } }) {
             val missing = jumps.first { jump -> hosts.none { it.name == jump && it.id != existing?.id } }
             Toast.makeText(this, getString(R.string.ssh_unknown_jump, missing), Toast.LENGTH_SHORT).show()
@@ -177,6 +203,9 @@ class ManageConnectionActivity : AppCompatActivity() {
             return false
         }
         val id = existing?.id ?: java.util.UUID.randomUUID().toString()
+        val snippet = selectedSnippet()
+        val theme = themeSpinner.selectedItemPosition - 1
+        val font = FONT_SIZES[fontSpinner.selectedItemPosition.coerceAtLeast(0)]
         SshHostStore.upsert(
             this,
             SshHost(
@@ -187,8 +216,12 @@ class ManageConnectionActivity : AppCompatActivity() {
                 user = user,
                 jumps = jumps.joinToString(","),
                 forwards = existing?.forwards.orEmpty(),
-                credentialId = selectedCredentialId,
-                snippetIds = SshSnippetStore.selected(this, selectedSnippetIds).map { it.id },
+                credentialId = linkedCredential.id,
+                snippetIds = listOfNotNull(snippet?.id),
+                themeIndex = theme,
+                fontSizeDp = font,
+                backspaceMode = backspaceSpinner.selectedItemPosition.coerceIn(0, 1),
+                snippetOnReconnect = snippetReconnect.isChecked,
             ),
         )
         return true

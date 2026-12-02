@@ -14,6 +14,9 @@ internal interface TerminalSession {
     /** Whether the session still runs (the shell or the host connection is up). */
     val isRunning: Boolean
 
+    /** 0 sends DEL, 1 sends ^H for the terminal backspace key. */
+    val backspaceMode: Int get() = 0
+
     /** The grid changed: reflow the terminal and tell the far end (SIGWINCH or window-change). */
     fun resize(cols: Int, rows: Int, cellWidth: Int, cellHeight: Int)
 

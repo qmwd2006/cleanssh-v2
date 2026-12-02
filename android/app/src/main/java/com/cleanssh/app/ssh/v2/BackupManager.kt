@@ -59,6 +59,10 @@ internal object BackupManager {
                     o.optJSONArray("snippetIds")?.let { ids ->
                         (0 until ids.length()).map { ids.getString(it) }
                     }.orEmpty(),
+                    o.optInt("themeIndex", -1),
+                    o.optInt("fontSizeDp", -1),
+                    o.optInt("backspaceMode", 0),
+                    o.optBoolean("snippetOnReconnect", false),
                 )
             }
         }
@@ -152,7 +156,11 @@ internal object BackupManager {
                     .put("jumps", host.jumps)
                     .put("forwards", host.forwards)
                     .put("credentialId", host.credentialId)
-                    .put("snippetIds", snippets),
+                    .put("snippetIds", snippets)
+                    .put("themeIndex", host.themeIndex)
+                    .put("fontSizeDp", host.fontSizeDp)
+                    .put("backspaceMode", host.backspaceMode)
+                    .put("snippetOnReconnect", host.snippetOnReconnect),
             )
         }
         return array

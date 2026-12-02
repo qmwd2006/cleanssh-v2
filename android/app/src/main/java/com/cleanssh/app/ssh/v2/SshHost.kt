@@ -62,6 +62,14 @@ internal data class SshHost(
     val credentialId: String = "",
     /** Snippets executed after connecting to this host. */
     val snippetIds: List<String> = emptyList(),
+    /** Per-connection terminal theme: -1 follows the app, 0 light, 1 dark. */
+    val themeIndex: Int = -1,
+    /** Per-connection font size in dp; -1 follows the app. */
+    val fontSizeDp: Int = -1,
+    /** 0 sends DEL, 1 sends ^H for the terminal backspace key. */
+    val backspaceMode: Int = 0,
+    /** Whether the selected snippet also runs after an automatic reconnect. */
+    val snippetOnReconnect: Boolean = false,
 ) {
     fun jumpNames(): List<String> = jumps.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
@@ -99,6 +107,10 @@ internal object SshHostStore {
                     o.optJSONArray("snippetIds")?.let { ids ->
                         (0 until ids.length()).map { ids.getString(it) }
                     }.orEmpty(),
+                    o.optInt("themeIndex", -1),
+                    o.optInt("fontSizeDp", -1),
+                    o.optInt("backspaceMode", 0),
+                    o.optBoolean("snippetOnReconnect", false),
                 )
             }
         }.getOrDefault(emptyList())
@@ -119,7 +131,11 @@ internal object SshHostStore {
                     .put("jumps", host.jumps)
                     .put("forwards", host.forwards)
                     .put("credentialId", host.credentialId)
-                    .put("snippetIds", snippets),
+                    .put("snippetIds", snippets)
+                    .put("themeIndex", host.themeIndex)
+                    .put("fontSizeDp", host.fontSizeDp)
+                    .put("backspaceMode", host.backspaceMode)
+                    .put("snippetOnReconnect", host.snippetOnReconnect),
             )
         }
         prefs(context).edit { putString(HOSTS, array.toString()) }
