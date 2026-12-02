@@ -265,7 +265,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun forwardsPage(): FrameLayout {
         val forwards = SshForwardStore.load(this)
-        val adapter = ForwardCardAdapter(
+        val adapter = ForwardRowAdapter(
             this,
             onOpen = { forward ->
                 startActivity(
@@ -279,39 +279,131 @@ class MainActivity : AppCompatActivity() {
             },
         )
         adapter.submit(forwards)
-        return listFrame(adapter, getString(R.string.empty_forwards), forwards.isEmpty())
-    }
-
-    private fun identitiesPage(): FrameLayout {
-        val credentials = SshCredentialStore.load(this)
-        val adapter = CredentialCardAdapter(this) { credential ->
-            startActivity(
-                Intent(this, ManageIdentityActivity::class.java)
-                    .putExtra(ManageIdentityActivity.EXTRA_CREDENTIAL, credential.id),
-            )
-        }
-        adapter.submit(credentials)
-        return listFrame(adapter, getString(R.string.empty_identities), credentials.isEmpty())
-    }
-
-    private fun listFrame(adapter: RecyclerView.Adapter<*>, emptyText: String, empty: Boolean): FrameLayout {
         val list = RecyclerView(this).apply {
             layoutManager = LinearLayoutManager(this@MainActivity)
             this.adapter = adapter
             clipToPadding = false
-            setPadding(0, dp(8), 0, dp(16))
+            setPadding(0, dp(8), 0, dp(88))
         }
-        val message = TextView(this).apply {
-            text = emptyText
-            gravity = Gravity.CENTER
-            setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
-            visibility = if (empty) android.view.View.VISIBLE else android.view.View.GONE
+        val empty = emptyState(
+            getString(R.string.no_port_forwards),
+            getString(R.string.you_do_not_have_any_port_forwards),
+            forwards.isEmpty(),
+        )
+        val fab = fab(R.string.new_port_forward) {
+            startActivity(Intent(this, ManagePortForwardActivity::class.java))
         }
         return FrameLayout(this).apply {
             addView(list, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            addView(message, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+            addView(empty)
+            addView(fab)
         }
     }
+
+    private fun identitiesPage(): FrameLayout {
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val tabs = com.google.android.material.tabs.TabLayout(this).apply {
+            addTab(newTab().setText(R.string.connections_capital_c))
+            addTab(newTab().setText(R.string.identities))
+        }
+        val body = FrameLayout(this)
+        val fab = fab(R.string.new_identity) {
+            startActivity(Intent(this, ManageConnectionActivity::class.java))
+        }
+        fun render(index: Int) {
+            body.removeAllViews()
+            if (index == 0) {
+                val hosts = SshHostStore.load(this)
+                val adapter = HostRowAdapter(this) { host ->
+                    startActivity(
+                        Intent(this, ManageConnectionActivity::class.java)
+                            .putExtra(ManageConnectionActivity.EXTRA_HOST, host.id),
+                    )
+                }
+                adapter.submit(hosts)
+                val list = RecyclerView(this).apply {
+                    layoutManager = LinearLayoutManager(this@MainActivity)
+                    this.adapter = adapter
+                    clipToPadding = false
+                    setPadding(0, dp(8), 0, dp(88))
+                }
+                body.addView(list, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                body.addView(emptyState(getString(R.string.ssh_empty), "", hosts.isEmpty()))
+                fab.setOnClickListener { startActivity(Intent(this, ManageConnectionActivity::class.java)) }
+            } else {
+                val credentials = SshCredentialStore.load(this)
+                val adapter = IdentityRowAdapter(this) { credential ->
+                    startActivity(
+                        Intent(this, ManageIdentityActivity::class.java)
+                            .putExtra(ManageIdentityActivity.EXTRA_CREDENTIAL, credential.id),
+                    )
+                }
+                adapter.submit(credentials)
+                val list = RecyclerView(this).apply {
+                    layoutManager = LinearLayoutManager(this@MainActivity)
+                    this.adapter = adapter
+                    clipToPadding = false
+                    setPadding(0, dp(8), 0, dp(88))
+                }
+                body.addView(list, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                body.addView(emptyState(getString(R.string.empty_identities), "", credentials.isEmpty()))
+                fab.setOnClickListener { startActivity(Intent(this, ManageIdentityActivity::class.java)) }
+            }
+            body.addView(fab)
+        }
+        tabs.addOnTabSelectedListener(object : com.google.android.material.tabs.TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: com.google.android.material.tabs.TabLayout.Tab) = render(tab.position)
+            override fun onTabUnselected(tab: com.google.android.material.tabs.TabLayout.Tab) = Unit
+            override fun onTabReselected(tab: com.google.android.material.tabs.TabLayout.Tab) = Unit
+        })
+        root.addView(tabs)
+        root.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        render(0)
+        return FrameLayout(this).apply { addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)) }
+    }
+
+    private fun emptyState(title: String, subtitle: String, visible: Boolean): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+            addView(TextView(this@MainActivity).apply {
+                text = title
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 24f)
+                setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
+                gravity = Gravity.CENTER
+            })
+            if (subtitle.isNotBlank()) {
+                addView(TextView(this@MainActivity).apply {
+                    text = subtitle
+                    setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(8), 0, 0)
+                })
+            }
+            visibility = if (visible) android.view.View.VISIBLE else android.view.View.GONE
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER,
+            )
+        }
+
+    private fun fab(label: Int, action: () -> Unit): FloatingActionButton =
+        FloatingActionButton(this).apply {
+            setImageResource(R.drawable.ic_add)
+            contentDescription = getString(label)
+            backgroundTintList = ColorStateList.valueOf(
+                themeColor(com.google.android.material.R.attr.colorSurfaceContainerHighest),
+            )
+            imageTintList = ColorStateList.valueOf(
+                themeColor(com.google.android.material.R.attr.colorOnSurface),
+            )
+            layoutParams = FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM or Gravity.END).apply {
+                setMargins(dp(16), dp(16), dp(16), dp(16))
+            }
+            setOnClickListener { action() }
+        }
 
     private fun mePage(): ScrollView {
         val column = LinearLayout(this).apply {
