@@ -1,5 +1,7 @@
 package com.cleanssh.app.ssh.v2
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -45,6 +47,8 @@ class RemoteFilePreviewActivity : AppCompatActivity() {
     private var sftp: SFTPClient? = null
     private var cacheFile: File? = null
     private var remoteName = ""
+    private var remotePath = ""
+    private var wrap = true
     private var transferId = ""
     private var destroyed = false
     private lateinit var textScroll: ScrollView
@@ -74,6 +78,7 @@ class RemoteFilePreviewActivity : AppCompatActivity() {
             return
         }
         remoteName = name
+        remotePath = remote
         setContentView(R.layout.activity_remote_file_preview)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.title = name
@@ -89,6 +94,33 @@ class RemoteFilePreviewActivity : AppCompatActivity() {
                 }
                 R.id.action_http_share -> {
                     startHttpShare()
+                    true
+                }
+                R.id.action_copy_path -> {
+                    copyToClipboard(remotePath)
+                    true
+                }
+                R.id.action_copy_all -> {
+                    if (::text.isInitialized) copyToClipboard(text.text.toString())
+                    true
+                }
+                R.id.action_reload -> {
+                    recreate()
+                    true
+                }
+                R.id.action_wrap -> {
+                    if (::text.isInitialized) {
+                        wrap = !wrap
+                        text.setHorizontallyScrolling(!wrap)
+                    }
+                    true
+                }
+                R.id.action_fit -> {
+                    if (::image.isInitialized) image.scaleType = ImageView.ScaleType.FIT_CENTER
+                    true
+                }
+                R.id.action_original -> {
+                    if (::image.isInitialized) image.scaleType = ImageView.ScaleType.CENTER
                     true
                 }
                 else -> false
@@ -229,6 +261,13 @@ class RemoteFilePreviewActivity : AppCompatActivity() {
         image.isVisible = false
         message.text = value
         message.isVisible = true
+    }
+
+    private fun copyToClipboard(value: String) {
+        if (value.isEmpty()) return
+        val manager = getSystemService(ClipboardManager::class.java)
+        manager.setPrimaryClip(ClipData.newPlainText(remoteName, value))
+        Toast.makeText(this, R.string.totp_copied, Toast.LENGTH_SHORT).show()
     }
 
     private fun startHttpShare() {

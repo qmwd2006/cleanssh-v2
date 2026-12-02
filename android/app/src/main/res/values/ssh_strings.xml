@@ -254,6 +254,12 @@
     <string name="file_list">Files</string>
     <string name="show_hidden_files">Show hidden files</string>
     <string name="remote_path_hint">Remote path</string>
+    <string name="preview_copy_path">Copy path</string>
+    <string name="preview_copy_all">Copy all</string>
+    <string name="preview_reload">Reload</string>
+    <string name="preview_toggle_wrap">Toggle wrapping</string>
+    <string name="preview_fit_screen">Fit screen</string>
+    <string name="preview_original_size">Original size</string>
     <string name="section_forwards">Port forwards</string>
     <string name="section_snippets">Snippets</string>
     <string name="snippets_title">Snippets</string>

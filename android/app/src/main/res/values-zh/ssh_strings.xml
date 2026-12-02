@@ -249,6 +249,12 @@
     <string name="file_list">文件</string>
     <string name="show_hidden_files">显示隐藏文件</string>
     <string name="remote_path_hint">远程路径</string>
+    <string name="preview_copy_path">复制路径</string>
+    <string name="preview_copy_all">复制全部</string>
+    <string name="preview_reload">重新加载</string>
+    <string name="preview_toggle_wrap">切换自动换行</string>
+    <string name="preview_fit_screen">适应屏幕</string>
+    <string name="preview_original_size">原始大小</string>
     <string name="section_forwards">端口转发</string>
     <string name="section_snippets">命令片段</string>
     <string name="snippets_title">命令片段</string>

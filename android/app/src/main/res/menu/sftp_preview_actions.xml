@@ -9,4 +9,28 @@
         android:id="@+id/action_http_share"
         android:title="@string/http_share"
         app:showAsAction="never" />
+    <item
+        android:id="@+id/action_copy_path"
+        android:title="@string/preview_copy_path"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_copy_all"
+        android:title="@string/preview_copy_all"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_reload"
+        android:title="@string/preview_reload"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_wrap"
+        android:title="@string/preview_toggle_wrap"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_fit"
+        android:title="@string/preview_fit_screen"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_original"
+        android:title="@string/preview_original_size"
+        app:showAsAction="never" />
 </menu>
