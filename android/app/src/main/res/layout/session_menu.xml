@@ -22,12 +22,12 @@
     <TextView
         android:id="@+id/menu_reconnect"
         style="@style/Widget.Cleanssh.SheetRow"
-        android:text="@string/ssh_demo_reconnect" />
+        android:text="@string/ssh_reconnect" />
 
     <TextView
         android:id="@+id/menu_hosts"
         style="@style/Widget.Cleanssh.SheetRow"
-        android:text="@string/ssh_demo_hosts" />
+        android:text="@string/ssh_hosts" />
 
     <TextView
         android:id="@+id/menu_snippets"
@@ -63,7 +63,7 @@
     <TextView
         android:id="@+id/menu_close"
         style="@style/Widget.Cleanssh.SheetRow"
-        android:text="@string/ssh_demo_close_tab"
+        android:text="@string/ssh_close_tab"
         android:textColor="?attr/colorError" />
 
 </LinearLayout>

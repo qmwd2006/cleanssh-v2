@@ -3,6 +3,6 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
         android:id="@+id/action_save"
-        android:title="@string/ssh_demo_save"
+        android:title="@string/ssh_save"
         app:showAsAction="always" />
 </menu>

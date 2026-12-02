@@ -190,14 +190,14 @@ class SessionActivity : AppCompatActivity() {
     private fun buildUi() {
         tabBar = SshTabBar(this, Tabs())
         status = TextView(this).apply {
-            setText(R.string.ssh_demo_connecting)
+            setText(R.string.ssh_connecting)
             setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(4), dp(8), dp(4))
             isClickable = true
             isFocusable = true
             background = touchFeedback()
-            contentDescription = getString(R.string.ssh_demo_reconnect)
+            contentDescription = getString(R.string.ssh_reconnect)
             setOnClickListener { reconnectCurrent() }
         }
         extraKeys = ExtraKeysView(this, Keys(), SshSettings.keyboardLayout(this))
@@ -208,7 +208,7 @@ class SessionActivity : AppCompatActivity() {
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20f)
             setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
             background = AppCompatResources.getDrawable(this@SessionActivity, R.drawable.bg_session_switcher)
-            contentDescription = getString(R.string.ssh_demo_tabs)
+            contentDescription = getString(R.string.ssh_tabs)
             elevation = dp(2).toFloat()
             isClickable = true
             isFocusable = true
@@ -311,7 +311,7 @@ class SessionActivity : AppCompatActivity() {
         tabBar.render(entries.map { SshTabBar.Entry(it.id, it.title) }, currentId)
         terminal.attach(h.session(entry.id))
         status.visibility = View.GONE
-        val connected = entry.state == getString(R.string.ssh_demo_connected)
+        val connected = entry.state == getString(R.string.ssh_connected)
         overlay.visibility = if (connected) View.GONE else View.VISIBLE
         overlayMessage.text = entry.state
     }
@@ -356,11 +356,11 @@ class SessionActivity : AppCompatActivity() {
     private fun chooseHost() {
         val hosts = SshHostStore.load(this)
         if (hosts.isEmpty()) {
-            Toast.makeText(this, R.string.ssh_demo_empty, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.ssh_empty, Toast.LENGTH_SHORT).show()
             return
         }
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.ssh_demo_hosts)
+            .setTitle(R.string.ssh_hosts)
             .setItems(hosts.map { "${it.name}  ${it.user}@${it.host}:${it.port}" }.toTypedArray()) { _, which ->
                 openTab(hosts[which])
             }
@@ -372,7 +372,7 @@ class SessionActivity : AppCompatActivity() {
         val entries = hub?.entries() ?: return
         if (entries.isEmpty()) return
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.ssh_demo_tabs)
+            .setTitle(R.string.ssh_tabs)
             .setItems(entries.map { it.title }.toTypedArray()) { _, which ->
                 selectTab(entries[which].id)
             }

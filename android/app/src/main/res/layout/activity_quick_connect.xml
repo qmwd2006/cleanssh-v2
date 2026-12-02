@@ -34,7 +34,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:hint="@string/ssh_demo_host">
+                android:hint="@string/ssh_host">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/host"
@@ -48,7 +48,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="@string/ssh_demo_port">
+                android:hint="@string/ssh_port">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/port"

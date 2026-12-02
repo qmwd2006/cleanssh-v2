@@ -73,7 +73,7 @@ internal data class SshHost(
     }
 }
 
-/** Host profiles, per-host host keys and (encrypted) credentials. Demo-only persistence. */
+/** Host profiles, per-host host keys and (encrypted) credentials. */
 internal object SshHostStore {
     private const val PREFS = "cleanssh_v2_hosts"
     private const val HOSTS = "hosts"
@@ -218,8 +218,8 @@ internal fun fingerprint(key: PublicKey): String =
     ).trimEnd('=')
 
 /**
- * Trust on first use per saved host: the first key is recorded, later keys must match. A product
- * should show the fingerprint and let the user confirm it; the demo records and reports it.
+ * Trust on first use per saved host: the first key is recorded, later keys must match. The app
+ * records and reports the fingerprint.
  */
 internal class TofuVerifier(private val context: Context, private val hostId: String) : HostKeyVerifier {
     @Volatile

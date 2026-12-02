@@ -66,7 +66,7 @@ internal class SshChain(private val context: Context, private val target: SshHos
         val jumpNames = target.jumpNames()
         val jumps = jumpNames.map { name ->
             SshHostStore.findByName(context, name)
-                ?: throw IOException(context.getString(R.string.ssh_demo_unknown_jump, name))
+                ?: throw IOException(context.getString(R.string.ssh_unknown_jump, name))
         }
         val hops = jumps + target
         var via: DirectConnection? = null
@@ -90,7 +90,7 @@ internal class SshChain(private val context: Context, private val target: SshHos
             } catch (e: IOException) {
                 if (verifier.expected != null && verifier.expected != verifier.actual) {
                     keyError = context.getString(
-                        R.string.ssh_demo_host_key_mismatch,
+                        R.string.ssh_host_key_mismatch,
                         verifier.expected,
                         verifier.actual,
                     )

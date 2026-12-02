@@ -94,12 +94,12 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
         gravity = Gravity.CENTER_VERTICAL
         setBackgroundColor(context.getColor(R.color.terminal_background))
         minimumHeight = dp(BAR_DP)
-        addView(button("⧉", R.string.ssh_demo_tabs) { target.listTabs() })
+        addView(button("⧉", R.string.ssh_tabs) { target.listTabs() })
         addView(scroll, LinearLayout.LayoutParams(0, dp(BAR_DP), 1f))
-        addView(button("×", R.string.ssh_demo_close_tab) { target.closeCurrent() })
-        addView(button("+", R.string.ssh_demo_new_tab) { target.newTab() })
-        addView(button("@", R.string.ssh_demo_hosts) { target.hosts() })
-        addView(button("⋮", R.string.ssh_demo_more) { target.menu(it) })
+        addView(button("×", R.string.ssh_close_tab) { target.closeCurrent() })
+        addView(button("+", R.string.ssh_new_tab) { target.newTab() })
+        addView(button("@", R.string.ssh_hosts) { target.hosts() })
+        addView(button("⋮", R.string.ssh_more) { target.menu(it) })
     }
 
     /** Shows [entries] in order; [current] is the selected id, or null. */
@@ -196,7 +196,7 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
     }
 
     private fun tab(id: Long, index: Int, title: String, selected: Boolean) = TabNumber(context).apply {
-        text = context.getString(R.string.ssh_demo_tab_number, index + 1)
+        text = context.getString(R.string.ssh_tab_number, index + 1)
         setTextSize(TypedValue.COMPLEX_UNIT_DIP, TAB_NUMBER_DP)
         gravity = Gravity.CENTER
         foreground = touchFeedback()
@@ -216,7 +216,7 @@ internal class SshTabBar(context: Context, private val target: Target) : LinearL
     private fun update(view: TabNumber, index: Int, title: String, selected: Boolean) {
         view.contentDescription = title
         view.setTextColor(terminalControlColor(selected))
-        val number = context.getString(R.string.ssh_demo_tab_number, index + 1)
+        val number = context.getString(R.string.ssh_tab_number, index + 1)
         if (view.text.toString() != number && !view.rolling) {
             view.roll(number) {}
         }

@@ -25,7 +25,7 @@ internal class SshSession(
 
     private val input = shell.inputStream
     private val output = shell.outputStream
-    private val writer = Executors.newSingleThreadExecutor { Thread(it, "ssh-demo-writer") }
+    private val writer = Executors.newSingleThreadExecutor { Thread(it, "ssh-writer") }
     private val ended = AtomicBoolean()
     private val closed = AtomicBoolean()
     private var lastTitle: String? = null
@@ -70,7 +70,7 @@ internal class SshSession(
     /** Reads the channel from now on; [onTitle], [onEnd] and [onOutput] run on this thread. */
     fun startPump(onTitle: (String) -> Unit, onEnd: () -> Unit, onOutput: () -> Unit = {}) {
         AppLog.i("ssh-session", "pump start tab=$tab")
-        thread(isDaemon = true, name = "ssh-demo-pump") {
+        thread(isDaemon = true, name = "ssh-pump") {
             try {
                 val buffer = ByteArray(64 * 1024)
                 while (running) {

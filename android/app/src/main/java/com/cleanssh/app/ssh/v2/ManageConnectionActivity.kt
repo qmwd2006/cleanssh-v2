@@ -44,7 +44,7 @@ class ManageConnectionActivity : AppCompatActivity() {
         setContentView(R.layout.activity_host_edit_clone)
 
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
-        toolbar.title = getString(if (existing == null) R.string.ssh_demo_add else R.string.ssh_demo_edit)
+        toolbar.title = getString(if (existing == null) R.string.ssh_add else R.string.ssh_edit)
         toolbar.setNavigationOnClickListener { finish() }
         toolbar.inflateMenu(R.menu.host_edit)
         toolbar.setOnMenuItemClickListener { item ->
@@ -151,29 +151,29 @@ class ManageConnectionActivity : AppCompatActivity() {
             return false
         }
         if (address.isEmpty() || user.isEmpty()) {
-            Toast.makeText(this, R.string.ssh_demo_required, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.ssh_required, Toast.LENGTH_SHORT).show()
             return false
         }
         if (port == null || port !in 1..65535) {
-            Toast.makeText(this, R.string.ssh_demo_bad_port, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.ssh_bad_port, Toast.LENGTH_SHORT).show()
             return false
         }
         val name = nameField.text.toString().trim().ifEmpty { address }
         val jumps = jumpsField.text.toString().split(',').map { it.trim() }.filter { it.isNotEmpty() }
         if (jumps.any { !hosts.any { h -> h.name == it && h.id != existing?.id } }) {
             val missing = jumps.first { jump -> hosts.none { it.name == jump && it.id != existing?.id } }
-            Toast.makeText(this, getString(R.string.ssh_demo_unknown_jump, missing), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.ssh_unknown_jump, missing), Toast.LENGTH_SHORT).show()
             return false
         }
         if (hosts.any { it.id != existing?.id && it.name == name }) {
-            Toast.makeText(this, R.string.ssh_demo_duplicate, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.ssh_duplicate, Toast.LENGTH_SHORT).show()
             return false
         }
         val others = hosts.filter { it.id != existing?.id }
         val map = others.associate { it.name to it.jumpNames() }.toMutableMap()
         map[name] = jumps
         if (jumps.any { jump -> reaches(jump, name, map, mutableSetOf()) }) {
-            Toast.makeText(this, R.string.ssh_demo_cycle, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.ssh_cycle, Toast.LENGTH_SHORT).show()
             return false
         }
         val id = existing?.id ?: java.util.UUID.randomUUID().toString()

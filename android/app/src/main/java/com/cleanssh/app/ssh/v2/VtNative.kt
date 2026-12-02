@@ -16,7 +16,7 @@ internal object VtNative {
     @JvmStatic external fun create(machine: Long, console: Int, cols: Int, rows: Int, cellWidth: Int, cellHeight: Int): Long
 
     /**
-     * Creates a terminal with no kernel console, for output fed by the host (the SSH demo);
+     * Creates a terminal with no kernel console, for output fed by the host;
      * returns the tab handle.
      */
     @JvmStatic external fun createStandalone(cols: Int, rows: Int, cellWidth: Int, cellHeight: Int): Long

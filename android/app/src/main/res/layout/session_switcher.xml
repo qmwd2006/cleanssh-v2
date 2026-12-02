@@ -15,7 +15,7 @@
         android:paddingTop="8dp"
         android:paddingEnd="16dp"
         android:paddingBottom="8dp"
-        android:text="@string/ssh_demo_tabs"
+        android:text="@string/ssh_tabs"
         android:textAppearance="?attr/textAppearanceTitleMedium"
         android:textColor="?attr/colorOnSurface" />
 
@@ -28,16 +28,16 @@
     <TextView
         android:id="@+id/new_tab"
         style="@style/Widget.Cleanssh.SheetRow"
-        android:text="@string/ssh_demo_new_tab" />
+        android:text="@string/ssh_new_tab" />
 
     <TextView
         android:id="@+id/hosts"
         style="@style/Widget.Cleanssh.SheetRow"
-        android:text="@string/ssh_demo_hosts" />
+        android:text="@string/ssh_hosts" />
 
     <TextView
         android:id="@+id/menu"
         style="@style/Widget.Cleanssh.SheetRow"
-        android:text="@string/ssh_demo_more" />
+        android:text="@string/ssh_more" />
 
 </LinearLayout>

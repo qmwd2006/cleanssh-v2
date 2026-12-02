@@ -41,7 +41,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="@string/ssh_demo_name">
+                android:hint="@string/ssh_name">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/name"
@@ -55,7 +55,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="@string/ssh_demo_host">
+                android:hint="@string/ssh_host">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/address"
@@ -69,7 +69,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="@string/ssh_demo_port">
+                android:hint="@string/ssh_port">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/port"
@@ -131,7 +131,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="@string/ssh_demo_jumps">
+                android:hint="@string/ssh_jumps">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/jumps"

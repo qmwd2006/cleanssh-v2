@@ -130,7 +130,7 @@ internal class SshSessionHub(context: Context) {
 
     private fun add(host: SshHost, persist: Boolean): Long {
         val tab = Tab(nextId++, host)
-        tab.state = text(R.string.ssh_demo_connecting)
+        tab.state = text(R.string.ssh_connecting)
         tabs += tab
         if (persist) save()
         sessionsChanged()
@@ -174,7 +174,7 @@ internal class SshSessionHub(context: Context) {
         cancelRetry(tab)
         tab.retryAttempt = 0
         disconnect(tab)
-        tab.state = text(R.string.ssh_demo_connecting)
+        tab.state = text(R.string.ssh_connecting)
         sessionsChanged()
         connect(tab)
     }
@@ -199,7 +199,7 @@ internal class SshSessionHub(context: Context) {
             } catch (e: Exception) {
                 post {
                     listeners.forEach {
-                        it.onNotice(text(R.string.ssh_demo_failed, e.message ?: e.javaClass.simpleName))
+                        it.onNotice(text(R.string.ssh_failed, e.message ?: e.javaClass.simpleName))
                     }
                 }
             }
@@ -219,7 +219,7 @@ internal class SshSessionHub(context: Context) {
         if (!tabs.contains(tab) || tab.chain != null) return
         val context = appContext
         AppLog.i("ssh-hub", "connect ${tab.host.name}")
-        tab.state = context.getString(R.string.ssh_demo_connecting)
+        tab.state = context.getString(R.string.ssh_connecting)
         sessionsChanged()
         val opened = SshChain(context, tab.host)
         tab.chain = opened
@@ -240,7 +240,7 @@ internal class SshSessionHub(context: Context) {
         }
         val handle = VtNative.createStandalone(80, 24, 8, 16)
         if (handle == 0L) {
-            onFailed(tab, opened, IllegalStateException(text(R.string.ssh_demo_terminal_failed)))
+            onFailed(tab, opened, IllegalStateException(text(R.string.ssh_terminal_failed)))
             return
         }
         VtNative.setTheme(handle, lightTheme)
@@ -249,7 +249,7 @@ internal class SshSessionHub(context: Context) {
         tab.session = next
         tab.retryAttempt = 0
         cancelRetry(tab)
-        tab.state = text(R.string.ssh_demo_connected)
+        tab.state = text(R.string.ssh_connected)
         sessionsChanged()
         next.startPump(
             onTitle = { title ->
@@ -273,7 +273,7 @@ internal class SshSessionHub(context: Context) {
                 }
             },
         )
-        opened.newHostKeys.forEach { listeners.forEach { l -> l.onNotice(text(R.string.ssh_demo_host_key_first, it)) } }
+        opened.newHostKeys.forEach { listeners.forEach { l -> l.onNotice(text(R.string.ssh_host_key_first, it)) } }
         val autoSnippets = SshSnippetStore.selected(appContext, tab.host.snippetIds)
             .filter { it.command.isNotBlank() }
         if (autoSnippets.isNotEmpty()) {
@@ -288,14 +288,14 @@ internal class SshSessionHub(context: Context) {
                 val urls = opened.startForwards()
                 post {
                     if (forwards.isNotEmpty()) {
-                        listeners.forEach { it.onNotice(text(R.string.ssh_demo_forwards_started)) }
+                        listeners.forEach { it.onNotice(text(R.string.ssh_forwards_started)) }
                     }
                     urls.forEach(::openBrowser)
                 }
             } catch (e: Exception) {
                 post {
                     listeners.forEach {
-                        it.onNotice(text(R.string.ssh_demo_failed, e.message ?: e.javaClass.simpleName))
+                        it.onNotice(text(R.string.ssh_failed, e.message ?: e.javaClass.simpleName))
                     }
                 }
             }
@@ -315,10 +315,10 @@ internal class SshSessionHub(context: Context) {
             (error is SocketException || error is UnknownHostException || error is InterruptedIOException)
         if (retryable) {
             AppLog.i("ssh-hub", "network-level connect failure; retrying ${tab.host.name}")
-            tab.state = text(R.string.ssh_demo_disconnected_tap)
+            tab.state = text(R.string.ssh_disconnected_tap)
             scheduleReconnect(tab)
         } else {
-            tab.state = text(R.string.ssh_demo_failed, message)
+            tab.state = text(R.string.ssh_failed, message)
             sessionsChanged()
         }
     }
@@ -352,7 +352,7 @@ internal class SshSessionHub(context: Context) {
         tab.retryRunnable = runnable
         main.postDelayed(runnable, delay)
         AppLog.i("ssh-hub", "reconnect ${tab.host.name} in ${delay / 1_000L}s")
-        tab.state = appContext.getString(R.string.ssh_demo_reconnecting, delay / 1_000L)
+        tab.state = appContext.getString(R.string.ssh_reconnecting, delay / 1_000L)
         sessionsChanged()
     }
 

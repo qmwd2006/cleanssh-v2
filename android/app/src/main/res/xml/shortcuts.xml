@@ -15,8 +15,8 @@
         android:shortcutId="new_connection"
         android:enabled="true"
         android:icon="@drawable/ic_add"
-        android:shortcutShortLabel="@string/ssh_demo_add"
-        android:shortcutLongLabel="@string/ssh_demo_add">
+        android:shortcutShortLabel="@string/ssh_add"
+        android:shortcutLongLabel="@string/ssh_add">
         <intent
             android:action="com.cleanssh.app.ssh.v2.NEW_CONNECTION"
             android:targetClass="com.cleanssh.app.ssh.v2.MainActivity"

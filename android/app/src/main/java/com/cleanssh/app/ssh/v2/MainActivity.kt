@@ -248,7 +248,7 @@ class MainActivity : AppCompatActivity() {
             })
         }
         action(R.string.connect) { openHost(host) }
-        action(R.string.ssh_demo_edit) {
+        action(R.string.ssh_edit) {
             startActivity(
                 Intent(this, ManageConnectionActivity::class.java)
                     .putExtra(ManageConnectionActivity.EXTRA_HOST, host.id),
@@ -258,7 +258,7 @@ class MainActivity : AppCompatActivity() {
             SshUsageStore.clear(this, host.id)
             renderPage()
         }
-        action(R.string.ssh_demo_delete) { confirmDelete(host) }
+        action(R.string.ssh_delete) { confirmDelete(host) }
         dialog.setContentView(column)
         dialog.show()
     }
@@ -366,8 +366,8 @@ class MainActivity : AppCompatActivity() {
     private fun confirmDelete(host: SshHost) {
         MaterialAlertDialogBuilder(this)
             .setTitle(host.name)
-            .setMessage(R.string.ssh_demo_delete)
-            .setPositiveButton(R.string.ssh_demo_delete) { _, _ ->
+            .setMessage(R.string.ssh_delete)
+            .setPositiveButton(R.string.ssh_delete) { _, _ ->
                 SshHostStore.delete(this, host)
                 SshUsageStore.clear(this, host.id)
                 renderPage()

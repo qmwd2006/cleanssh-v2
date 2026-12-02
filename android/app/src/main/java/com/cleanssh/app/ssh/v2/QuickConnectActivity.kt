@@ -69,7 +69,7 @@ class QuickConnectActivity : AppCompatActivity() {
             if (host.isEmpty() || port == null || port !in 1..65535 ||
                 (credential == null && (user.isEmpty() || password.isEmpty()))
             ) {
-                Toast.makeText(this, R.string.ssh_demo_required, Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, R.string.ssh_required, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             startActivity(
