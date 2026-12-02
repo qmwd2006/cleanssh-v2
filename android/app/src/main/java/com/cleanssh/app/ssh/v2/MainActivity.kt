@@ -34,7 +34,7 @@ class MainActivity : AppCompatActivity() {
         CONNECTIONS(R.string.tab_frequent_connections, R.id.tab_connections),
         FORWARDS(R.string.port_forwards, R.id.tab_forwards),
         IDENTITIES(R.string.tab_manage, R.id.tab_identities),
-        ME(R.string.tab_me, R.id.tab_me),
+        ME(R.string.tab_me, R.id.tab_profile),
     }
 
     private lateinit var toolbar: MaterialToolbar
@@ -446,7 +446,7 @@ class MainActivity : AppCompatActivity() {
             addView(ImageView(this@MainActivity).apply {
                 setImageResource(icon)
                 imageTintList = ColorStateList.valueOf(
-                    themeColor(com.google.android.material.R.attr.colorPrimary),
+                    themeColor(androidx.appcompat.R.attr.colorPrimary),
                 )
                 layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply {
                     marginEnd = dp(16)

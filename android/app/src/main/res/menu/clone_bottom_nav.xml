@@ -13,7 +13,7 @@
         android:icon="@drawable/ic_contacts"
         android:title="@string/nav_identities" />
     <item
-        android:id="@+id/tab_me"
+        android:id="@+id/tab_profile"
         android:icon="@drawable/ic_cogs"
         android:title="@string/nav_me" />
 </menu>

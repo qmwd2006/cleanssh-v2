@@ -3,5 +3,5 @@
     <item name="tab_connections" type="id" />
     <item name="tab_forwards" type="id" />
     <item name="tab_identities" type="id" />
-    <item name="tab_me" type="id" />
+    <item name="tab_profile" type="id" />
 </resources>
