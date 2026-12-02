@@ -181,10 +181,8 @@ class SettingsActivity : AppCompatActivity() {
         )
         items += Entry.Row(
             getString(R.string.horizontal_swipe),
-            getString(R.string.horizontal_swipe_desc),
-            switch = true,
-            checked = SshSettings.horizontalSwipe(this),
-            onToggle = { SshSettings.setHorizontalSwipe(this, it) },
+            swipeModeLabel(),
+            onClick = ::chooseSwipeMode,
         )
         items += Entry.Row(
             getString(R.string.emulator_type),
@@ -486,6 +484,35 @@ class SettingsActivity : AppCompatActivity() {
             .setTitle(R.string.settings_terminal_theme)
             .setItems(labels) { _, which ->
                 SshSettings.setTerminalThemeIndex(this, which - 1)
+                rebuild()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun swipeModeLabel(): String = when (SshSettings.horizontalSwipeMode(this)) {
+        SshSettings.HorizontalSwipeMode.IRSSI -> getString(R.string.swipe_irssi)
+        SshSettings.HorizontalSwipeMode.WEECHAT -> getString(R.string.swipe_weechat)
+        SshSettings.HorizontalSwipeMode.TMUX -> getString(R.string.swipe_tmux)
+        SshSettings.HorizontalSwipeMode.SCREEN -> getString(R.string.swipe_screen)
+        SshSettings.HorizontalSwipeMode.DISABLED -> getString(R.string.bell_disabled)
+    }
+
+    private fun chooseSwipeMode() {
+        val modes = SshSettings.HorizontalSwipeMode.entries
+        val labels = arrayOf(
+            getString(R.string.swipe_irssi),
+            getString(R.string.swipe_weechat),
+            getString(R.string.swipe_tmux),
+            getString(R.string.swipe_screen),
+            getString(R.string.bell_disabled),
+        )
+        val checked = modes.indexOf(SshSettings.horizontalSwipeMode(this)).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.horizontal_swipe)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                SshSettings.setHorizontalSwipeMode(this, modes[which])
+                dialog.dismiss()
                 rebuild()
             }
             .setNegativeButton(android.R.string.cancel, null)

@@ -40,7 +40,7 @@ internal object BackupManager {
                     .put("terminal_type", SshSettings.terminalType(context))
                     .put("terminal_theme", SshSettings.terminalThemeIndex(context))
                     .put("keyboard_layout", SshSettings.keyboardLayout(context).key)
-                    .put("horizontal_swipe", SshSettings.horizontalSwipe(context)),
+                    .put("horizontal_swipe_mode", SshSettings.horizontalSwipeMode(context).value),
             )
         return encrypt(payload.toString(), password)
     }
@@ -164,7 +164,15 @@ internal object BackupManager {
                 .firstOrNull { it.key == settings.optString("keyboard_layout") }
                 ?.let { SshSettings.setKeyboardLayout(context, it) }
             SshSettings.setKeepScreenOn(context, settings.optBoolean("keep_screen_on", false))
-            SshSettings.setHorizontalSwipe(context, settings.optBoolean("horizontal_swipe", true))
+            val swipeMode = settings.optInt(
+                "horizontal_swipe_mode",
+                SshSettings.HorizontalSwipeMode.DISABLED.value,
+            )
+            SshSettings.setHorizontalSwipeMode(
+                context,
+                SshSettings.HorizontalSwipeMode.entries.firstOrNull { it.value == swipeMode }
+                    ?: SshSettings.HorizontalSwipeMode.DISABLED,
+            )
             SshSettings.applyTheme(context)
         }
     }

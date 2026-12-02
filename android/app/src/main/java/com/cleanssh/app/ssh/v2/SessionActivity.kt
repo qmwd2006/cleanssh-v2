@@ -333,13 +333,25 @@ class SessionActivity : AppCompatActivity() {
                 MotionEvent.ACTION_UP -> {
                     val dx = event.x - downX
                     val dy = event.y - downY
-                    if (SshSettings.horizontalSwipe(this@SessionActivity) &&
+                    val swipeMode = SshSettings.horizontalSwipeMode(this@SessionActivity)
+                    if (swipeMode != SshSettings.HorizontalSwipeMode.DISABLED &&
                         event.eventTime - downAt < 500L &&
                         abs(dx) > dp(48) &&
                         abs(dx) > abs(dy) * 1.5f
                     ) {
-                        val data = byteArrayOf(if (dx > 0) 0x0e else 0x10)
-                        currentId?.let { hub?.session(it)?.write(data) }
+                        val toRight = dx > 0
+                        val data = when (swipeMode) {
+                            SshSettings.HorizontalSwipeMode.IRSSI ->
+                                byteArrayOf(if (toRight) 0x0e else 0x10)
+                            SshSettings.HorizontalSwipeMode.WEECHAT ->
+                                (if (toRight) "\u001b[1;3C" else "\u001b[1;3D").toByteArray()
+                            SshSettings.HorizontalSwipeMode.TMUX ->
+                                byteArrayOf(0x02, (if (toRight) 'n' else 'p').code.toByte())
+                            SshSettings.HorizontalSwipeMode.SCREEN ->
+                                byteArrayOf(0x01, (if (toRight) 'n' else 'p').code.toByte())
+                            else -> null
+                        }
+                        data?.let { currentId?.let { id -> hub?.session(id)?.write(it) } }
                     }
                 }
             }

@@ -22,4 +22,8 @@
     <string name="bell_notification">通知</string>
     <string name="terminal_bell_channel">终端响铃</string>
     <string name="terminal_bell_received">收到终端响铃</string>
+    <string name="swipe_irssi">irssi：Ctrl+N / Ctrl+P</string>
+    <string name="swipe_weechat">weechat：Alt+右 / Alt+左</string>
+    <string name="swipe_tmux">tmux：Ctrl+B 后 N / P</string>
+    <string name="swipe_screen">screen：Ctrl+A 后 N / P</string>
 </resources>

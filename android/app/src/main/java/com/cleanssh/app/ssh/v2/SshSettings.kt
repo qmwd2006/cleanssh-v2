@@ -24,6 +24,14 @@ internal object SshSettings {
         NOTIFICATION(2),
     }
 
+    enum class HorizontalSwipeMode(val value: Int) {
+        IRSSI(0),
+        WEECHAT(1),
+        TMUX(2),
+        SCREEN(3),
+        DISABLED(4),
+    }
+
     private const val PREFS = "cleanssh_v2_settings"
     private const val THEME = "theme"
     private const val FONT_SIZE = "font_size_dp"
@@ -122,11 +130,14 @@ internal object SshSettings {
         prefs(context).edit { putString(TERMINAL_TYPE, value) }
     }
 
-    fun horizontalSwipe(context: Context): Boolean =
-        prefs(context).getBoolean(HORIZONTAL_SWIPE, true)
+    fun horizontalSwipeMode(context: Context): HorizontalSwipeMode {
+        val stored = prefs(context).getInt(HORIZONTAL_SWIPE, HorizontalSwipeMode.DISABLED.value)
+        return HorizontalSwipeMode.entries.firstOrNull { it.value == stored }
+            ?: HorizontalSwipeMode.DISABLED
+    }
 
-    fun setHorizontalSwipe(context: Context, on: Boolean) {
-        prefs(context).edit { putBoolean(HORIZONTAL_SWIPE, on) }
+    fun setHorizontalSwipeMode(context: Context, mode: HorizontalSwipeMode) {
+        prefs(context).edit { putInt(HORIZONTAL_SWIPE, mode.value) }
     }
 
     /** -1 follows the app theme, 0 forces light, 1 forces dark. */
