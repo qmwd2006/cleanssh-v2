@@ -2,13 +2,19 @@ package com.cleanssh.app.ssh
 
 import android.app.Activity
 import android.app.Application
+import android.content.ContentValues
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
+import android.util.Log
 import android.view.WindowManager
+import java.io.File
 
 /** Applies the saved theme before the first activity is created. */
 class CleansshApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        installCrashHandler()
         AppLog.init(this)
         SshSettings.applyTheme(this)
         SshCredentialStore.migrate(this)
@@ -42,5 +48,26 @@ class CleansshApplication : Application() {
             override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
             override fun onActivityDestroyed(activity: Activity) = Unit
         })
+    }
+
+    /** Keeps a copy of an uncaught crash in Downloads so a user can send it back. */
+    private fun installCrashHandler() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching { writeCrash(error) }
+            previous?.uncaughtException(thread, error)
+        }
+    }
+
+    private fun writeCrash(error: Throwable) {
+        val text = Log.getStackTraceString(error)
+        runCatching { File(filesDir, "crash.txt").writeText(text) }
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, "cleanssh-crash-${System.currentTimeMillis()}.txt")
+            put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+        }
+        val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return
+        contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
     }
 }
