@@ -46,6 +46,7 @@ class SessionActivity : AppCompatActivity() {
         const val EXTRA_QUICK_USER = "quick_user"
         const val EXTRA_QUICK_PASSWORD = "quick_password"
         const val EXTRA_QUICK_CREDENTIAL = "quick_credential"
+        private const val STATE_TAB = "session_tab"
     }
 
     private var currentId: Long? = null
@@ -110,6 +111,7 @@ class SessionActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        currentId = savedInstanceState?.getLong(STATE_TAB, -1L)?.takeIf { it >= 0 }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = isLightTheme()
@@ -644,6 +646,11 @@ class SessionActivity : AppCompatActivity() {
                 }
             }
         MenuSheet.show(this, getString(R.string.snippets_title), items)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putLong(STATE_TAB, currentId ?: -1L)
     }
 
     override fun onDestroy() {

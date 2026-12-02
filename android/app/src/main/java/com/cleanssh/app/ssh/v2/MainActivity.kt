@@ -31,6 +31,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 class MainActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_KEEP_LIST = "keep_list"
+        private const val STATE_PAGE = "main_page"
     }
 
     private enum class Page(val title: Int, val tabId: Int) {
@@ -47,6 +48,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        page = savedInstanceState?.getString(STATE_PAGE)
+            ?.let { name -> Page.entries.firstOrNull { it.name == name } }
+            ?: Page.CONNECTIONS
         if (handleShortcut(intent)) return
         if (handleDeepLink(intent)) return
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -58,15 +62,6 @@ class MainActivity : AppCompatActivity() {
         toolbar = findViewById(R.id.toolbar)
         content = findViewById(R.id.content)
         bottomNav = findViewById(R.id.bottom_nav)
-        toolbar.inflateMenu(R.menu.main_actions)
-        toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.action_add) {
-                addCurrent()
-                true
-            } else {
-                false
-            }
-        }
         bottomNav.selectedItemId = page.tabId
         bottomNav.setOnItemSelectedListener { item ->
             val next = Page.entries.firstOrNull { it.tabId == item.itemId } ?: return@setOnItemSelectedListener false
@@ -139,19 +134,13 @@ class MainActivity : AppCompatActivity() {
         if (::content.isInitialized) renderPage()
     }
 
-    private fun addCurrent() {
-        when (page) {
-            Page.CONNECTIONS -> startActivity(Intent(this, ManageConnectionActivity::class.java))
-            Page.FORWARDS -> startActivity(Intent(this, ManagePortForwardActivity::class.java))
-            Page.IDENTITIES -> startActivity(Intent(this, ManageIdentityActivity::class.java))
-            Page.ME -> Unit
-        }
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_PAGE, page.name)
     }
 
     private fun renderPage() {
         toolbar.title = getString(page.title)
-        toolbar.menu.findItem(R.id.action_add)?.isVisible =
-            page == Page.FORWARDS || page == Page.IDENTITIES
         content.removeAllViews()
         when (page) {
             Page.CONNECTIONS -> content.addView(connectionsPage())
