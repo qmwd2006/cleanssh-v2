@@ -29,4 +29,5 @@
     <string name="swipe_tmux">tmux: Ctrl+B then N / P</string>
     <string name="swipe_screen">screen: Ctrl+A then N / P</string>
     <string name="fab_expand">Expandable floating button</string>
+    <string name="tap_terminal_keyboard">Tap terminal shows keyboard</string>
 </resources>

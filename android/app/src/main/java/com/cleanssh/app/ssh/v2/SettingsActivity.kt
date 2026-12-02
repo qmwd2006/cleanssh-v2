@@ -206,6 +206,12 @@ class SettingsActivity : AppCompatActivity() {
             onToggle = { SshSettings.setShowKeyboardOnResume(this, it) },
         )
         items += Entry.Row(
+            getString(R.string.tap_terminal_keyboard),
+            switch = true,
+            checked = SshSettings.tapTerminalShowsKeyboard(this),
+            onToggle = { SshSettings.setTapTerminalShowsKeyboard(this, it) },
+        )
+        items += Entry.Row(
             getString(R.string.keep_screen_on),
             switch = true,
             checked = SshSettings.keepScreenOn(this),

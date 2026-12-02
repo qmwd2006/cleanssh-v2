@@ -186,6 +186,7 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
     /** When the bell last vibrated ([bell]). */
     private var lastBell = 0L
     private var bellMode = 0
+    private var tapShowsKeyboard = true
 
     // The scrollable area (scrollback and screen) in rows, the viewport's first row in it and the
     // rows it shows, for the scroll bar; and whether the viewport is at its bottom (the active area)
@@ -577,6 +578,10 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
 
     fun setBellMode(mode: Int) {
         bellMode = mode.coerceIn(0, 2)
+    }
+
+    fun setTapShowsKeyboard(on: Boolean) {
+        tapShowsKeyboard = on
     }
 
     private fun showBellNotification() {
@@ -1779,7 +1784,7 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
                     send(VtNative.promptClick(tab, cellX(e.x), cellY(e.y)))
                 }
                 requestFocus()
-                if (link == null) inputMethod.showSoftInput(this@VtView, 0)
+                if (link == null && tapShowsKeyboard) inputMethod.showSoftInput(this@VtView, 0)
                 return true
             }
 
@@ -1975,7 +1980,7 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
             return
         }
         send(VtNative.promptClick(tab, cellX(e.x), cellY(e.y)))
-        inputMethod.showSoftInput(this, 0)
+        if (tapShowsKeyboard) inputMethod.showSoftInput(this, 0)
     }
 
     /** Ctrl (or Meta) and Alt held: Ghostty's rectangle selection on Linux. */

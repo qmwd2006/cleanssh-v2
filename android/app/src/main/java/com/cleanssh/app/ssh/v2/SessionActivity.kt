@@ -201,6 +201,7 @@ class SessionActivity : AppCompatActivity() {
         applyKeepScreenOn()
         terminal.setFontSize(fontSizePx())
         terminal.setBellMode(SshSettings.bellMode(this).value)
+        terminal.setTapShowsKeyboard(SshSettings.tapTerminalShowsKeyboard(this))
         extraKeys.setLayoutMode(SshSettings.keyboardLayout(this))
         hub?.setLightTheme(isLightTheme())
         render()

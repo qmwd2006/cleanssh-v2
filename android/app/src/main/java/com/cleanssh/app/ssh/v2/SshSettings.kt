@@ -49,6 +49,7 @@ internal object SshSettings {
     private const val FAB_EXPAND = "fab_expand"
     private const val SWITCHER_X = "switcher_x"
     private const val SWITCHER_Y = "switcher_y"
+    private const val TAP_KEYBOARD = "tap_terminal_keyboard"
 
     const val FONT_SIZE_MIN_DP = 1
     const val FONT_SIZE_MAX_DP = 30
@@ -159,6 +160,13 @@ internal object SshSettings {
             putInt(SWITCHER_X, x)
             putInt(SWITCHER_Y, y)
         }
+    }
+
+    fun tapTerminalShowsKeyboard(context: Context): Boolean =
+        prefs(context).getBoolean(TAP_KEYBOARD, true)
+
+    fun setTapTerminalShowsKeyboard(context: Context, on: Boolean) {
+        prefs(context).edit { putBoolean(TAP_KEYBOARD, on) }
     }
 
     /** -1 follows the app theme, 0 forces light, 1 forces dark. */
