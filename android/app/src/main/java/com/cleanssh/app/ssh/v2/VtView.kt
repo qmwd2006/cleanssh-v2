@@ -1304,6 +1304,11 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
         if (!text.isNullOrEmpty()) paste(text)
     }
 
+    /** Menu-entry paste: same filtering, bracketed-paste and confirmation as Ctrl+Shift+V. */
+    fun pasteText(text: String) {
+        paste(text)
+    }
+
     /**
      * Pastes [text] as the program's modes ask; text that could run commands at once (line breaks
      * without bracketed paste) is pasted only after the user agrees.

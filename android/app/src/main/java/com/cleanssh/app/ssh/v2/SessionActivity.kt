@@ -2,7 +2,6 @@ package com.cleanssh.app.ssh.v2
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
@@ -770,21 +769,14 @@ class SessionActivity : AppCompatActivity() {
         hub?.session(id)?.let { VtNative.transcript(it.tab) }
 
     private fun copyWholeSession(id: Long) {
-        val text = transcriptText(id).orEmpty()
-        if (text.isEmpty()) {
-            Toast.makeText(this, R.string.transcript_empty, Toast.LENGTH_SHORT).show()
-            return
-        }
-        val manager = getSystemService(ClipboardManager::class.java)
-        manager.setPrimaryClip(ClipData.newPlainText(getString(R.string.terminal), text))
-        Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
+        showTranscript(id)
     }
 
     private fun pasteClipboard(id: Long) {
         val clip = getSystemService(ClipboardManager::class.java).primaryClip ?: return
         val text = clip.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
         if (text.isEmpty()) return
-        hub?.session(id)?.write(text.toByteArray())
+        terminal.pasteText(text)
         terminal.requestFocus()
     }
 
@@ -898,7 +890,7 @@ class SessionActivity : AppCompatActivity() {
     }
 
     private inner class Tabs : SshTabBar.Target {
-        override fun listTabs() = this@SessionActivity.listTabs()
+        override fun listTabs() = showSwitcher()
 
         override fun select(id: Long) = selectTab(id)
 
