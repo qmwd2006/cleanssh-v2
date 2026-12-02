@@ -40,7 +40,8 @@ internal object BackupManager {
                     .put("terminal_type", SshSettings.terminalType(context))
                     .put("terminal_theme", SshSettings.terminalThemeIndex(context))
                     .put("keyboard_layout", SshSettings.keyboardLayout(context).key)
-                    .put("horizontal_swipe_mode", SshSettings.horizontalSwipeMode(context).value),
+                    .put("horizontal_swipe_mode", SshSettings.horizontalSwipeMode(context).value)
+                    .put("fab_expand", SshSettings.fabExpand(context)),
             )
         return encrypt(payload.toString(), password)
     }
@@ -173,6 +174,7 @@ internal object BackupManager {
                 SshSettings.HorizontalSwipeMode.entries.firstOrNull { it.value == swipeMode }
                     ?: SshSettings.HorizontalSwipeMode.DISABLED,
             )
+            SshSettings.setFabExpand(context, settings.optBoolean("fab_expand", false))
             SshSettings.applyTheme(context)
         }
     }
