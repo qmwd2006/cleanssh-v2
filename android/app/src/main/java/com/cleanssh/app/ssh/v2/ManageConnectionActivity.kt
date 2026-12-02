@@ -19,7 +19,7 @@ class ManageConnectionActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_HOST = "host_id"
         const val EXTRA_DUPLICATE = "duplicate"
-        private val FONT_SIZES = listOf(-1, 8, 10, 12, 14, 16, 18, 20, 24)
+        private val FONT_SIZES = listOf(-1) + (1..30).toList()
     }
 
     private var existing: SshHost? = null

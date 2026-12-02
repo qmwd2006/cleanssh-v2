@@ -129,6 +129,8 @@
     <string name="pin_timeout_30">30 秒</string>
     <string name="pin_timeout_60">1 分钟</string>
     <string name="pin_timeout_300">5 分钟</string>
+    <string name="pin_timeout_5">5 秒</string>
+    <string name="pin_timeout_1800">30 分钟</string>
     <string name="pin_set_title">设置 PIN</string>
     <string name="pin_confirm_hint">确认 PIN</string>
     <string name="pin_mismatch">两次 PIN 不一致。</string>

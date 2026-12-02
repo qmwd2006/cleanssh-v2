@@ -360,7 +360,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun chooseMargin() {
         val picker = NumberPicker(this).apply {
             minValue = 0
-            maxValue = 16
+            maxValue = 128
             value = SshSettings.terminalMarginDp(this@SettingsActivity)
         }
         MaterialAlertDialogBuilder(this)
@@ -405,7 +405,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun choosePinTimeout() {
-        val values = intArrayOf(0, 30, 60, 300)
+        val values = intArrayOf(5, 60, 300, 1800)
         val labels = values.map { timeoutLabel(it) }.toTypedArray()
         val checked = values.indexOf(PinLockManager.timeoutSeconds(this)).coerceAtLeast(0)
         MaterialAlertDialogBuilder(this)
@@ -458,10 +458,11 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun timeoutLabel(seconds: Int): String = when (seconds) {
-        0 -> getString(R.string.pin_timeout_immediate)
-        30 -> getString(R.string.pin_timeout_30)
+        5 -> getString(R.string.pin_timeout_5)
         60 -> getString(R.string.pin_timeout_60)
-        else -> getString(R.string.pin_timeout_300)
+        300 -> getString(R.string.pin_timeout_300)
+        1800 -> getString(R.string.pin_timeout_1800)
+        else -> getString(R.string.pin_timeout_60)
     }
 
     private fun themeLabel(mode: SshSettings.ThemeMode): String = when (mode) {
