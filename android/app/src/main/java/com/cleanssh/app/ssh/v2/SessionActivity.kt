@@ -766,6 +766,9 @@ class SessionActivity : AppCompatActivity() {
                 MenuSheet.Item(R.drawable.ic_upload, R.string.upload_file_to_remote) {
                     openRemoteFiles(id)
                 },
+                MenuSheet.Item(R.drawable.ic_file, R.string.send_file_to_remote) {
+                    openRemoteFiles(id)
+                },
                 MenuSheet.Item(R.drawable.ic_eye, R.string.preview_remote_file) {
                     openRemoteFiles(id)
                 },
@@ -790,16 +793,6 @@ class SessionActivity : AppCompatActivity() {
                     showSnippets(id)
                 },
                 MenuSheet.Item(R.drawable.ic_clear, R.string.clear) { clearTerminal(id) },
-                MenuSheet.Item(R.drawable.ic_terminal, R.string.ssh_reconnect) {
-                    hub?.reconnect(id)
-                },
-                MenuSheet.Item(R.drawable.ic_cogs, R.string.settings_title) {
-                    startActivity(Intent(this, SettingsActivity::class.java))
-                },
-                MenuSheet.Item(R.drawable.ic_file, R.string.logs_title) {
-                    startActivity(Intent(this, LogViewerActivity::class.java))
-                },
-                MenuSheet.Item(R.drawable.ic_clear, R.string.ssh_close_tab) { closeTab(id) },
             ),
             onDismiss = {
                 if (!isFinishing && !isDestroyed) switcher.visibility = View.VISIBLE

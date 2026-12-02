@@ -412,4 +412,5 @@
     <string name="about_us">About us</string>
     <string name="settings_ui_theme">UI theme</string>
     <string name="send_remote_path">Send remote path</string>
+    <string name="send_file_to_remote">Send file to remote</string>
 </resources>

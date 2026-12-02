@@ -405,4 +405,5 @@
     <string name="about_us">关于我们</string>
     <string name="settings_ui_theme">界面主题</string>
     <string name="send_remote_path">发送远端路径</string>
+    <string name="send_file_to_remote">发送文件到远端</string>
 </resources>
