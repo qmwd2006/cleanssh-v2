@@ -32,6 +32,7 @@ class AddAuthenticatorActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = isLightTheme()
@@ -56,6 +57,7 @@ class AddAuthenticatorActivity : AppCompatActivity() {
         issuerField = findViewById(R.id.issuer)
         accountField = findViewById(R.id.account)
         secretField = findViewById(R.id.secret)
+        secretField.importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO
         verifyField = findViewById(R.id.verify)
         algorithmSpinner = findViewById(R.id.algorithm_spinner)
         digitsSpinner = findViewById(R.id.digits_spinner)

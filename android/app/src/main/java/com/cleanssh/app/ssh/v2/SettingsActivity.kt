@@ -20,6 +20,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -97,66 +98,25 @@ class SettingsActivity : AppCompatActivity() {
             onClick = ::chooseTheme,
         )
         items += Entry.Row(
-            getString(R.string.settings_font_size),
-            getString(R.string.settings_font_size_value, SshSettings.fontSizeDp(this)),
-            onClick = ::chooseFont,
-        )
-        items += Entry.Row(
             getString(R.string.nav_snippets),
             getString(R.string.manage_snippets_summary),
             onClick = { startActivity(Intent(this, ManageSnippetsActivity::class.java)) },
         )
 
-        items += Entry.Header(getString(R.string.terminal_options))
-        items += Entry.Row(
-            getString(R.string.show_keyboard_on_resume),
-            switch = true,
-            checked = SshSettings.showKeyboardOnResume(this),
-            onToggle = { SshSettings.setShowKeyboardOnResume(this, it) },
-        )
-        items += Entry.Row(
-            getString(R.string.bell_enabled),
-            switch = true,
-            checked = SshSettings.bellEnabled(this),
-            onToggle = { SshSettings.setBellEnabled(this, it) },
-        )
-        items += Entry.Row(
-            getString(R.string.terminal_margin),
-            getString(R.string.terminal_margin_value, SshSettings.terminalMarginDp(this)),
-            onClick = ::chooseMargin,
-        )
-        items += Entry.Row(
-            getString(R.string.keyboard_bar),
-            keyboardLabel(SshSettings.keyboardLayout(this)),
-            onClick = ::chooseKeyboard,
-        )
-        items += Entry.Row(
-            getString(R.string.keep_screen_on),
-            switch = true,
-            checked = SshSettings.keepScreenOn(this),
-            onToggle = { SshSettings.setKeepScreenOn(this, it) },
-        )
-        items += Entry.Row(
-            getString(R.string.emulator_type),
-            SshSettings.terminalType(this),
-            onClick = ::chooseTerminalType,
-        )
-        items += Entry.Row(
-            getString(R.string.horizontal_swipe),
-            getString(R.string.horizontal_swipe_desc),
-            switch = true,
-            checked = SshSettings.horizontalSwipe(this),
-            onToggle = { SshSettings.setHorizontalSwipe(this, it) },
-        )
-
-        items += Entry.Header(getString(R.string.download_folder))
-        items += Entry.Row(
-            getString(R.string.download_folder),
-            SshSettings.downloadTreeName(this).ifBlank { getString(R.string.download_folder_default) },
-            onClick = { chooseDownloadDir.launch(null) },
-        )
+        items += Entry.Header(getString(R.string.backup_section))
+        items += Entry.Row(getString(R.string.backup_create), onClick = { promptBackupPassword(backup = true) })
+        items += Entry.Row(getString(R.string.backup_restore), onClick = { restoreFile.launch(arrayOf("*/*")) })
 
         items += Entry.Header(getString(R.string.security_section))
+        items += Entry.Row(
+            getString(R.string.clear_known_hosts),
+            onClick = ::confirmClearKnownHosts,
+        )
+        items += Entry.Row(
+            getString(R.string.authenticator_title),
+            getString(R.string.authenticator_summary),
+            onClick = { startActivity(Intent(this, AuthenticatorActivity::class.java)) },
+        )
         items += Entry.Row(
             getString(R.string.pin_lock),
             switch = true,
@@ -189,19 +149,66 @@ class SettingsActivity : AppCompatActivity() {
             },
         )
 
+        items += Entry.Header(getString(R.string.background_section))
         items += Entry.Row(
-            getString(R.string.clear_known_hosts),
-            onClick = ::confirmClearKnownHosts,
-        )
-        items += Entry.Row(
-            getString(R.string.authenticator_title),
-            getString(R.string.authenticator_summary),
-            onClick = { startActivity(Intent(this, AuthenticatorActivity::class.java)) },
+            getString(R.string.background_keep),
+            batterySummary(),
+            onClick = ::showBackgroundKeep,
         )
 
-        items += Entry.Header(getString(R.string.backup_section))
-        items += Entry.Row(getString(R.string.backup_create), onClick = { promptBackupPassword(backup = true) })
-        items += Entry.Row(getString(R.string.backup_restore), onClick = { restoreFile.launch(arrayOf("*/*")) })
+        items += Entry.Header(getString(R.string.download_folder))
+        items += Entry.Row(
+            getString(R.string.download_folder),
+            SshSettings.downloadTreeName(this).ifBlank { getString(R.string.download_folder_default) },
+            onClick = { chooseDownloadDir.launch(null) },
+        )
+
+        items += Entry.Header(getString(R.string.terminal_options))
+        items += Entry.Row(
+            getString(R.string.settings_font_size),
+            getString(R.string.settings_font_size_value, SshSettings.fontSizeDp(this)),
+            onClick = ::chooseFont,
+        )
+        items += Entry.Row(
+            getString(R.string.terminal_margin),
+            getString(R.string.terminal_margin_value, SshSettings.terminalMarginDp(this)),
+            onClick = ::chooseMargin,
+        )
+        items += Entry.Row(
+            getString(R.string.horizontal_swipe),
+            getString(R.string.horizontal_swipe_desc),
+            switch = true,
+            checked = SshSettings.horizontalSwipe(this),
+            onToggle = { SshSettings.setHorizontalSwipe(this, it) },
+        )
+        items += Entry.Row(
+            getString(R.string.emulator_type),
+            SshSettings.terminalType(this),
+            onClick = ::chooseTerminalType,
+        )
+        items += Entry.Row(
+            getString(R.string.bell_enabled),
+            switch = true,
+            checked = SshSettings.bellEnabled(this),
+            onToggle = { SshSettings.setBellEnabled(this, it) },
+        )
+        items += Entry.Row(
+            getString(R.string.keyboard_bar),
+            keyboardLabel(SshSettings.keyboardLayout(this)),
+            onClick = ::chooseKeyboard,
+        )
+        items += Entry.Row(
+            getString(R.string.show_keyboard_on_resume),
+            switch = true,
+            checked = SshSettings.showKeyboardOnResume(this),
+            onToggle = { SshSettings.setShowKeyboardOnResume(this, it) },
+        )
+        items += Entry.Row(
+            getString(R.string.keep_screen_on),
+            switch = true,
+            checked = SshSettings.keepScreenOn(this),
+            onToggle = { SshSettings.setKeepScreenOn(this, it) },
+        )
 
         items += Entry.Header(getString(R.string.about_title))
         items += Entry.Row(
@@ -214,6 +221,61 @@ class SettingsActivity : AppCompatActivity() {
     private fun versionName(): String = runCatching {
         packageManager.getPackageInfo(packageName, 0).versionName
     }.getOrNull().orEmpty()
+
+    private fun batteryIgnored(): Boolean =
+        getSystemService(android.os.PowerManager::class.java)
+            ?.isIgnoringBatteryOptimizations(packageName) == true
+
+    private fun batterySummary(): String = getString(
+        if (batteryIgnored()) {
+            R.string.battery_optimization_exempt
+        } else {
+            R.string.battery_optimization_not_exempt
+        },
+    )
+
+    private fun showBackgroundKeep() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.background_keep)
+            .setMessage(getString(R.string.background_keep_message, batterySummary()))
+            .setPositiveButton(R.string.request_battery_exemption) { _, _ ->
+                requestBatteryExemption()
+            }
+            .setNeutralButton(R.string.open_battery_settings) { _, _ ->
+                openBatterySettings()
+            }
+            .setNegativeButton(R.string.open_notification_settings) { _, _ ->
+                openNotificationSettings()
+            }
+            .show()
+    }
+
+    @android.annotation.SuppressLint("BatteryLife")
+    private fun requestBatteryExemption() {
+        val intent = Intent(
+            android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            "package:$packageName".toUri(),
+        )
+        runCatching { startActivity(intent) }.onFailure { openBatterySettings() }
+    }
+
+    private fun openBatterySettings() {
+        runCatching {
+            startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }.onFailure {
+            runCatching {
+                startActivity(Intent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS))
+            }
+        }
+    }
+
+    private fun openNotificationSettings() {
+        val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+        runCatching { startActivity(intent) }.onFailure {
+            runCatching { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) }
+        }
+    }
 
     private fun confirmClearKnownHosts() {
         MaterialAlertDialogBuilder(this)

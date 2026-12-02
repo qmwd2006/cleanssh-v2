@@ -380,4 +380,12 @@
     <string name="share_transcript">Share transcript</string>
     <string name="clear">Clear</string>
     <string name="copied">Copied.</string>
+    <string name="background_section">Background</string>
+    <string name="background_keep">Keep sessions alive</string>
+    <string name="battery_optimization_exempt">Battery optimization is disabled for this app.</string>
+    <string name="battery_optimization_not_exempt">Battery optimization is enabled; sessions may be killed.</string>
+    <string name="background_keep_message">Sessions stay connected in the background. Current state: %1$s</string>
+    <string name="request_battery_exemption">Request exemption</string>
+    <string name="open_battery_settings">Battery settings</string>
+    <string name="open_notification_settings">Notification settings</string>
 </resources>

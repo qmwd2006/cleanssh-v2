@@ -374,4 +374,12 @@
     <string name="share_transcript">分享会话记录</string>
     <string name="clear">清空</string>
     <string name="copied">已复制。</string>
+    <string name="background_section">后台</string>
+    <string name="background_keep">保持会话存活</string>
+    <string name="battery_optimization_exempt">本应用已关闭电池优化。</string>
+    <string name="battery_optimization_not_exempt">电池优化已开启，会话可能被系统杀死。</string>
+    <string name="background_keep_message">会话在后台保持连接。当前状态：%1$s</string>
+    <string name="request_battery_exemption">请求豁免</string>
+    <string name="open_battery_settings">电池设置</string>
+    <string name="open_notification_settings">通知设置</string>
 </resources>
