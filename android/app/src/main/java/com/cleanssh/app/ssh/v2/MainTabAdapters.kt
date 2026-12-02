@@ -12,6 +12,7 @@ internal class ForwardRowAdapter(
     private val context: Context,
     private val onOpen: (SshForwardProfile) -> Unit,
     private val onToggle: (SshForwardProfile, Boolean) -> Unit,
+    private val onLongPress: (SshForwardProfile) -> Unit = {},
 ) : RecyclerView.Adapter<ForwardRowAdapter.Holder>() {
     private var items: List<SshForwardProfile> = emptyList()
 
@@ -35,6 +36,10 @@ internal class ForwardRowAdapter(
         holder.toggle.isChecked = forward.enabled
         holder.toggle.setOnCheckedChangeListener { _, checked -> onToggle(forward, checked) }
         holder.itemView.setOnClickListener { onOpen(forward) }
+        holder.itemView.setOnLongClickListener {
+            onLongPress(forward)
+            true
+        }
     }
 
     class Holder(view: View) : RecyclerView.ViewHolder(view) {
@@ -47,6 +52,7 @@ internal class ForwardRowAdapter(
 internal class HostRowAdapter(
     private val context: Context,
     private val onOpen: (SshHost) -> Unit,
+    private val onLongPress: (SshHost) -> Unit = {},
 ) : RecyclerView.Adapter<HostRowAdapter.Holder>() {
     private var items: List<SshHost> = emptyList()
 
@@ -69,6 +75,10 @@ internal class HostRowAdapter(
         val user = credential?.username?.takeIf { it.isNotBlank() } ?: host.user
         holder.subtitle.text = context.getString(R.string.connection_endpoint, user, host.host, host.port)
         holder.itemView.setOnClickListener { onOpen(host) }
+        holder.itemView.setOnLongClickListener {
+            onLongPress(host)
+            true
+        }
     }
 
     class Holder(view: View) : RecyclerView.ViewHolder(view) {
@@ -80,6 +90,7 @@ internal class HostRowAdapter(
 internal class IdentityRowAdapter(
     private val context: Context,
     private val onOpen: (SshCredential) -> Unit,
+    private val onLongPress: (SshCredential) -> Unit = {},
 ) : RecyclerView.Adapter<IdentityRowAdapter.Holder>() {
     private var items: List<SshCredential> = emptyList()
 
@@ -100,6 +111,10 @@ internal class IdentityRowAdapter(
         holder.title.text = credential.name
         holder.subtitle.text = credential.username
         holder.itemView.setOnClickListener { onOpen(credential) }
+        holder.itemView.setOnLongClickListener {
+            onLongPress(credential)
+            true
+        }
     }
 
     class Holder(view: View) : RecyclerView.ViewHolder(view) {

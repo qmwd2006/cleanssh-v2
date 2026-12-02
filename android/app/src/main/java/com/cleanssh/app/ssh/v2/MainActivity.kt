@@ -278,6 +278,7 @@ class MainActivity : AppCompatActivity() {
                 SshForwardStore.upsert(this, forward.copy(enabled = checked))
                 SshSessionService.active?.hub?.setForwardEnabled(forward.id, checked)
             },
+            onLongPress = ::confirmDeleteForward,
         )
         adapter.submit(forwards)
         val list = RecyclerView(this).apply {
@@ -315,12 +316,16 @@ class MainActivity : AppCompatActivity() {
             body.removeAllViews()
             if (index == 0) {
                 val hosts = SshHostStore.load(this)
-                val adapter = HostRowAdapter(this) { host ->
-                    startActivity(
-                        Intent(this, ManageConnectionActivity::class.java)
-                            .putExtra(ManageConnectionActivity.EXTRA_HOST, host.id),
-                    )
-                }
+                val adapter = HostRowAdapter(
+                    this,
+                    onOpen = { host ->
+                        startActivity(
+                            Intent(this, ManageConnectionActivity::class.java)
+                                .putExtra(ManageConnectionActivity.EXTRA_HOST, host.id),
+                        )
+                    },
+                    onLongPress = ::confirmDelete,
+                )
                 adapter.submit(hosts)
                 val list = RecyclerView(this).apply {
                     layoutManager = LinearLayoutManager(this@MainActivity)
@@ -333,12 +338,16 @@ class MainActivity : AppCompatActivity() {
                 fab.setOnClickListener { startActivity(Intent(this, ManageConnectionActivity::class.java)) }
             } else {
                 val credentials = SshCredentialStore.load(this)
-                val adapter = IdentityRowAdapter(this) { credential ->
-                    startActivity(
-                        Intent(this, ManageIdentityActivity::class.java)
-                            .putExtra(ManageIdentityActivity.EXTRA_CREDENTIAL, credential.id),
-                    )
-                }
+                val adapter = IdentityRowAdapter(
+                    this,
+                    onOpen = { credential ->
+                        startActivity(
+                            Intent(this, ManageIdentityActivity::class.java)
+                                .putExtra(ManageIdentityActivity.EXTRA_CREDENTIAL, credential.id),
+                        )
+                    },
+                    onLongPress = ::confirmDeleteCredential,
+                )
                 adapter.submit(credentials)
                 val list = RecyclerView(this).apply {
                     layoutManager = LinearLayoutManager(this@MainActivity)
@@ -469,6 +478,32 @@ class MainActivity : AppCompatActivity() {
             })
             setOnClickListener { action() }
         }
+
+    private fun confirmDeleteForward(forward: SshForwardProfile) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(forward.name.ifBlank { forward.summary() })
+            .setMessage(R.string.forward_delete_confirm)
+            .setPositiveButton(R.string.forward_delete) { _, _ ->
+                SshSessionService.active?.hub?.setForwardEnabled(forward.id, false)
+                SshForwardStore.delete(this, forward.id)
+                renderPage()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun confirmDeleteCredential(credential: SshCredential) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(credential.name)
+            .setMessage(R.string.credential_delete_confirm)
+            .setPositiveButton(R.string.credential_delete) { _, _ ->
+                SshCredentialStore.delete(this, credential.id)
+                credential.snippetId.takeIf { it.isNotBlank() }?.let { SshSnippetStore.delete(this, it) }
+                renderPage()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
 
     private fun confirmDelete(host: SshHost) {
         MaterialAlertDialogBuilder(this)
