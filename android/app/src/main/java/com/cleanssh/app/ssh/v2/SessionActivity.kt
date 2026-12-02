@@ -515,6 +515,15 @@ class SessionActivity : AppCompatActivity() {
                     copyWholeSession(id)
                 },
                 MenuSheet.Item(R.drawable.ic_paste, R.string.paste) { pasteClipboard(id) },
+                MenuSheet.Item(R.drawable.ic_download, R.string.download_file_to_device) {
+                    openRemoteFiles(id)
+                },
+                MenuSheet.Item(R.drawable.ic_upload, R.string.upload_file_to_remote) {
+                    openRemoteFiles(id)
+                },
+                MenuSheet.Item(R.drawable.ic_eye, R.string.preview_remote_file) {
+                    openRemoteFiles(id)
+                },
                 MenuSheet.Item(R.drawable.ic_file, R.string.save_transcript) {
                     showTranscript(id)
                 },
@@ -581,6 +590,18 @@ class SessionActivity : AppCompatActivity() {
             putExtra(Intent.EXTRA_TEXT, text)
         }
         startActivity(Intent.createChooser(intent, getString(R.string.share_transcript)))
+    }
+
+    private fun openRemoteFiles(id: Long) {
+        val host = hub?.entries()?.firstOrNull { it.id == id }?.host
+        if (host == null || SshHostStore.find(this, host.id) == null) {
+            Toast.makeText(this, R.string.remote_files_unavailable, Toast.LENGTH_SHORT).show()
+            return
+        }
+        startActivity(
+            Intent(this, RemoteFilePickerActivity::class.java)
+                .putExtra(RemoteFilePickerActivity.EXTRA_HOST, host.id),
+        )
     }
 
     private fun clearTerminal(id: Long) {

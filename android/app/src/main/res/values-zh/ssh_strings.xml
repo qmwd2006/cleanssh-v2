@@ -384,4 +384,8 @@
     <string name="open_notification_settings">通知设置</string>
     <string name="manage_snippets">管理命令片段</string>
     <string name="log_viewer">日志查看器</string>
+    <string name="download_file_to_device">下载文件到本机</string>
+    <string name="upload_file_to_remote">上传文件到远端</string>
+    <string name="preview_remote_file">预览远端文件</string>
+    <string name="remote_files_unavailable">请先保存此连接，然后再浏览它的文件。</string>
 </resources>

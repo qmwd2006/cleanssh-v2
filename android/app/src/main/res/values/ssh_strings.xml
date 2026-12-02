@@ -390,4 +390,8 @@
     <string name="open_notification_settings">Notification settings</string>
     <string name="manage_snippets">Manage Snippets</string>
     <string name="log_viewer">Log Viewer</string>
+    <string name="download_file_to_device">Download file to device</string>
+    <string name="upload_file_to_remote">Upload file to remote</string>
+    <string name="preview_remote_file">Preview remote file</string>
+    <string name="remote_files_unavailable">Save this connection first to browse its files.</string>
 </resources>
