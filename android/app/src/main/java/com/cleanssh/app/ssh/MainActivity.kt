@@ -144,6 +144,9 @@ class MainActivity : AppCompatActivity() {
         if (intent.action != Intent.ACTION_MAIN) return false
         val active = SshSessionService.active
         val hasActive = active?.hub?.entries()?.isNotEmpty() == true
+        // A live service with no tabs means the user closed them all; open the list even if
+        // saved-tab preferences have not been flushed yet.
+        if (active != null && !hasActive) return false
         if (!hasActive && !hasSavedSshSessions(this)) return false
         startActivity(Intent(this, SshTerminalActivity::class.java))
         finish()
