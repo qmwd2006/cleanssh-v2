@@ -40,6 +40,9 @@
     <string name="ssh_forwards_started">Port forwards started</string>
     <string name="ssh_tabs">Tabs</string>
     <string name="ssh_close_tab">Close tab</string>
+    <string name="keep_session_running">Keep session running?</string>
+    <string name="disconnect_and_close">Disconnect and close</string>
+    <string name="background_session">Background session</string>
     <string name="ssh_new_tab">New tab</string>
     <string name="ssh_more">More</string>
     <string name="ssh_reconnect">Reconnect</string>

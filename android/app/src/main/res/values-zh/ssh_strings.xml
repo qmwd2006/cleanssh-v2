@@ -37,7 +37,10 @@
     <string name="ssh_forgotten">已忘记主机密钥</string>
     <string name="ssh_forwards_started">端口转发已启动</string>
     <string name="ssh_tabs">标签页</string>
-    <string name="ssh_close_tab">关闭标签页</string>
+    <string name="ssh_close_tab">关闭标签</string>
+    <string name="keep_session_running">保持会话运行？</string>
+    <string name="disconnect_and_close">断开并关闭</string>
+    <string name="background_session">后台会话</string>
     <string name="ssh_new_tab">新建标签页</string>
     <string name="ssh_more">更多</string>
     <string name="ssh_reconnect">重连</string>

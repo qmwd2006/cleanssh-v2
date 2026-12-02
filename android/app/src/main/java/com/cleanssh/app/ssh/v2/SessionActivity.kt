@@ -24,6 +24,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.activity.result.contract.ActivityResultContracts
@@ -426,6 +427,34 @@ class SessionActivity : AppCompatActivity() {
             view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, imeBottom))
             WindowInsetsCompat.CONSUMED
         }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (switcherExpanded) {
+                    collapseSwitcher()
+                    return
+                }
+                val id = currentId
+                if (id == null) {
+                    finish()
+                    return
+                }
+                val connected = hub?.entries()?.firstOrNull { it.id == id }?.state ==
+                    getString(R.string.ssh_connected)
+                if (!connected) {
+                    val h = hub
+                    if (h != null) h.close(id) else finish()
+                    return
+                }
+                MaterialAlertDialogBuilder(this@SessionActivity)
+                    .setMessage(R.string.keep_session_running)
+                    .setPositiveButton(R.string.disconnect_and_close) { _, _ ->
+                        val h = hub
+                        if (h != null) h.close(id) else finish()
+                    }
+                    .setNegativeButton(R.string.background_session) { _, _ -> finish() }
+                    .show()
+            }
+        })
         terminal.post { terminal.requestFocus() }
     }
 
