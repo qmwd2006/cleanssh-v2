@@ -38,7 +38,7 @@ class RemoteFilePickerActivity : AppCompatActivity() {
     private var transferId = ""
     private lateinit var adapter: SftpAdapter
     private lateinit var pathView: TextView
-    private lateinit var pathInput: android.widget.EditText
+    private lateinit var pathInput: android.widget.AutoCompleteTextView
     private lateinit var pathInputRow: android.view.View
     private lateinit var showHidden: com.google.android.material.checkbox.MaterialCheckBox
     private lateinit var list: RecyclerView
@@ -192,6 +192,14 @@ class RemoteFilePickerActivity : AppCompatActivity() {
                     items += entries
                     adapter.submit(items)
                     empty.isVisible = items.isEmpty()
+                    val suggestions = entries.map { it.path }
+                    pathInput.setAdapter(
+                        android.widget.ArrayAdapter(
+                            this,
+                            android.R.layout.simple_dropdown_item_1line,
+                            suggestions,
+                        ),
+                    )
                 }.onFailure { error ->
                     empty.isVisible = true
                     empty.text = getString(
