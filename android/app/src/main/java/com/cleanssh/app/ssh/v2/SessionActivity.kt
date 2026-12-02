@@ -494,7 +494,7 @@ class SessionActivity : AppCompatActivity() {
 
     private fun updateSwitcherVisibility() {
         if (!::switcher.isInitialized) return
-        val overlayVisible = ::overlay.isInitialized && overlay.visibility == View.VISIBLE
+        val overlayVisible = ::overlay.isInitialized && overlay.isVisible
         switcher.visibility = if (sheetOpen || overlayVisible) View.GONE else View.VISIBLE
     }
 
