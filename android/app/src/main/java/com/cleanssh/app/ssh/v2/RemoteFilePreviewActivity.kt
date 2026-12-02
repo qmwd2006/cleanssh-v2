@@ -74,10 +74,12 @@ class RemoteFilePreviewActivity : AppCompatActivity() {
             return
         }
         remoteName = name
-        setContentView(R.layout.activity_sftp_preview)
+        setContentView(R.layout.activity_remote_file_preview)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.title = name
         toolbar.setNavigationOnClickListener { finish() }
+        findViewById<TextView>(R.id.preview_path).text = remote
+        findViewById<TextView>(R.id.preview_meta).text = name
         toolbar.inflateMenu(R.menu.sftp_preview_actions)
         toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -112,6 +114,11 @@ class RemoteFilePreviewActivity : AppCompatActivity() {
                 val client = opened.connectSftp()
                 sftp = client
                 val size = synchronized(client) { client.stat(remote).size }
+                runOnUiThread {
+                    if (!destroyed) {
+                        findViewById<TextView>(R.id.preview_meta).text = "$name · $size B"
+                    }
+                }
                 if (size > MAX_PREVIEW_BYTES) {
                     runOnUiThread { showMessage(getString(R.string.sftp_too_large)) }
                     return@thread
