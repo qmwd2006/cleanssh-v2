@@ -185,7 +185,7 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
 
     /** When the bell last vibrated ([bell]). */
     private var lastBell = 0L
-    private var bellEnabled = true
+    private var bellMode = 0
 
     // The scrollable area (scrollback and screen) in rows, the viewport's first row in it and the
     // rows it shows, for the scroll bar; and whether the viewport is at its bottom (the active area)
@@ -564,15 +564,45 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
      * beeps or a flood of BELs do not buzz on.
      */
     fun bell() {
-        if (!bellEnabled) return
+        if (bellMode == 0) return
         val now = SystemClock.uptimeMillis()
         if (now - lastBell < BELL_MS) return
         lastBell = now
-        performHapticFeedback(HapticFeedbackConstants.REJECT)
+        if (bellMode == 1) {
+            performHapticFeedback(HapticFeedbackConstants.REJECT)
+        } else {
+            showBellNotification()
+        }
     }
 
-    fun setBellEnabled(on: Boolean) {
-        bellEnabled = on
+    fun setBellMode(mode: Int) {
+        bellMode = mode.coerceIn(0, 2)
+    }
+
+    private fun showBellNotification() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS,
+            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        val manager = context.getSystemService(android.app.NotificationManager::class.java) ?: return
+        manager.createNotificationChannel(
+            android.app.NotificationChannel(
+                BELL_CHANNEL,
+                context.getString(R.string.terminal_bell_channel),
+                android.app.NotificationManager.IMPORTANCE_DEFAULT,
+            ),
+        )
+        val notification = android.app.Notification.Builder(context, BELL_CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_ssh)
+            .setContentTitle(context.getString(R.string.terminal_bell))
+            .setContentText(context.getString(R.string.terminal_bell_received))
+            .setAutoCancel(true)
+            .build()
+        manager.notify(BELL_NOTIFICATION_ID, notification)
     }
 
     // ---- Metrics and the grid ----
@@ -2274,6 +2304,9 @@ internal class VtView(context: Context, private val host: Host) : View(context) 
 
         /** The shortest time between two vibrations of the bell. */
         const val BELL_MS = 100L
+
+        private const val BELL_CHANNEL = "terminal_bell"
+        private const val BELL_NOTIFICATION_ID = 0x3301
 
         // How scrolling goes (scrollWay)
         const val WAY_VIEWPORT = 0

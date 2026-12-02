@@ -17,4 +17,9 @@
     <string name="keyboard_two_rows">两行</string>
     <string name="keyboard_single_row">单行</string>
     <string name="settings_font_size_value">%1$d dp</string>
+    <string name="bell_disabled">禁用</string>
+    <string name="bell_vibrate">振动</string>
+    <string name="bell_notification">通知</string>
+    <string name="terminal_bell_channel">终端响铃</string>
+    <string name="terminal_bell_received">收到终端响铃</string>
 </resources>

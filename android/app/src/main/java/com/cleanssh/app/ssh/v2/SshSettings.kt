@@ -18,6 +18,12 @@ internal object SshSettings {
         SINGLE_ROW("single_row"),
     }
 
+    enum class BellMode(val value: Int) {
+        DISABLED(0),
+        VIBRATE(1),
+        NOTIFICATION(2),
+    }
+
     private const val PREFS = "cleanssh_v2_settings"
     private const val THEME = "theme"
     private const val FONT_SIZE = "font_size_dp"
@@ -26,6 +32,7 @@ internal object SshSettings {
     private const val DOWNLOAD_NAME = "download_tree_name"
     private const val SHOW_KEYBOARD = "show_keyboard_on_resume"
     private const val BELL = "bell_enabled"
+    private const val BELL_MODE = "bell_mode"
     private const val MARGIN = "terminal_margin_dp"
     private const val KEYBOARD = "keyboard_layout"
     private const val TERMINAL_TYPE = "terminal_type"
@@ -80,11 +87,16 @@ internal object SshSettings {
         prefs(context).edit { putBoolean(SHOW_KEYBOARD, on) }
     }
 
-    fun bellEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(BELL, true)
+    fun bellMode(context: Context): BellMode {
+        val stored = prefs(context).getInt(BELL_MODE, -1)
+        if (stored >= 0) {
+            return BellMode.entries.firstOrNull { it.value == stored } ?: BellMode.DISABLED
+        }
+        return if (prefs(context).getBoolean(BELL, false)) BellMode.VIBRATE else BellMode.DISABLED
+    }
 
-    fun setBellEnabled(context: Context, on: Boolean) {
-        prefs(context).edit { putBoolean(BELL, on) }
+    fun setBellMode(context: Context, mode: BellMode) {
+        prefs(context).edit { putInt(BELL_MODE, mode.value) }
     }
 
     fun terminalMarginDp(context: Context): Int =

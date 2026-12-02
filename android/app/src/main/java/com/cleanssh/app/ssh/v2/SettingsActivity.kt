@@ -193,9 +193,8 @@ class SettingsActivity : AppCompatActivity() {
         )
         items += Entry.Row(
             getString(R.string.bell_enabled),
-            switch = true,
-            checked = SshSettings.bellEnabled(this),
-            onToggle = { SshSettings.setBellEnabled(this, it) },
+            bellModeLabel(),
+            onClick = ::chooseBellMode,
         )
         items += Entry.Row(
             getString(R.string.keyboard_bar),
@@ -487,6 +486,31 @@ class SettingsActivity : AppCompatActivity() {
             .setTitle(R.string.settings_terminal_theme)
             .setItems(labels) { _, which ->
                 SshSettings.setTerminalThemeIndex(this, which - 1)
+                rebuild()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun bellModeLabel(): String = when (SshSettings.bellMode(this)) {
+        SshSettings.BellMode.DISABLED -> getString(R.string.bell_disabled)
+        SshSettings.BellMode.VIBRATE -> getString(R.string.bell_vibrate)
+        SshSettings.BellMode.NOTIFICATION -> getString(R.string.bell_notification)
+    }
+
+    private fun chooseBellMode() {
+        val modes = SshSettings.BellMode.entries
+        val labels = arrayOf(
+            getString(R.string.bell_disabled),
+            getString(R.string.bell_vibrate),
+            getString(R.string.bell_notification),
+        )
+        val checked = modes.indexOf(SshSettings.bellMode(this)).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.bell_enabled)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                SshSettings.setBellMode(this, modes[which])
+                dialog.dismiss()
                 rebuild()
             }
             .setNegativeButton(android.R.string.cancel, null)

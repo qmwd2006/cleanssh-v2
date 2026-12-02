@@ -34,7 +34,7 @@ internal object BackupManager {
                     .put("theme", SshSettings.themeMode(context).key)
                     .put("font", SshSettings.fontSizeDp(context))
                     .put("margin", SshSettings.terminalMarginDp(context))
-                    .put("bell", SshSettings.bellEnabled(context))
+                    .put("bell_mode", SshSettings.bellMode(context).value)
                     .put("keyboard", SshSettings.showKeyboardOnResume(context))
                     .put("keep_screen_on", SshSettings.keepScreenOn(context))
                     .put("terminal_type", SshSettings.terminalType(context))
@@ -142,7 +142,18 @@ internal object BackupManager {
                 ?.let { SshSettings.setThemeMode(context, it) }
             SshSettings.setFontSizeDp(context, settings.optInt("font", SshSettings.FONT_SIZE_DEFAULT_DP))
             SshSettings.setTerminalMarginDp(context, settings.optInt("margin", 0))
-            SshSettings.setBellEnabled(context, settings.optBoolean("bell", true))
+            val bellMode = if (settings.has("bell_mode")) {
+                settings.optInt("bell_mode", 0)
+            } else if (settings.optBoolean("bell", false)) {
+                SshSettings.BellMode.VIBRATE.value
+            } else {
+                SshSettings.BellMode.DISABLED.value
+            }
+            SshSettings.setBellMode(
+                context,
+                SshSettings.BellMode.entries.firstOrNull { it.value == bellMode }
+                    ?: SshSettings.BellMode.DISABLED,
+            )
             SshSettings.setShowKeyboardOnResume(context, settings.optBoolean("keyboard", false))
             SshSettings.setTerminalType(
                 context,

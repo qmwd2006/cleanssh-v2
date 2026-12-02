@@ -18,4 +18,9 @@
     <string name="keyboard_single_row">Single row</string>
     <string name="settings_font_size_value">%1$d dp</string>
     <string name="settings_font_preview" translatable="false">Aa 0123  &gt;_</string>
+    <string name="bell_disabled">Disabled</string>
+    <string name="bell_vibrate">Vibrate</string>
+    <string name="bell_notification">Notification</string>
+    <string name="terminal_bell_channel">Terminal bell</string>
+    <string name="terminal_bell_received">Terminal bell received</string>
 </resources>
