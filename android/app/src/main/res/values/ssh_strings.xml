@@ -250,6 +250,10 @@
     <string name="no_port_forwards">No Port Forwards</string>
     <string name="you_do_not_have_any_port_forwards">You have not configured any port forwards yet</string>
     <string name="new_port_forward">New Port Forward</string>
+    <string name="current_path">Current path</string>
+    <string name="file_list">Files</string>
+    <string name="show_hidden_files">Show hidden files</string>
+    <string name="remote_path_hint">Remote path</string>
     <string name="section_forwards">Port forwards</string>
     <string name="section_snippets">Snippets</string>
     <string name="snippets_title">Snippets</string>

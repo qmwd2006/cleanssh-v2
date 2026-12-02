@@ -38,6 +38,9 @@ class RemoteFilePickerActivity : AppCompatActivity() {
     private var transferId = ""
     private lateinit var adapter: SftpAdapter
     private lateinit var pathView: TextView
+    private lateinit var pathInput: android.widget.EditText
+    private lateinit var pathInputRow: android.view.View
+    private lateinit var showHidden: com.google.android.material.checkbox.MaterialCheckBox
     private lateinit var list: RecyclerView
     private lateinit var progress: CircularProgressIndicator
     private lateinit var empty: TextView
@@ -59,7 +62,7 @@ class RemoteFilePickerActivity : AppCompatActivity() {
             return
         }
         hostId = host.id
-        setContentView(R.layout.activity_sftp_browser)
+        setContentView(R.layout.activity_remote_file_picker)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.title = host.name
         toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
@@ -73,6 +76,25 @@ class RemoteFilePickerActivity : AppCompatActivity() {
             }
         }
         pathView = findViewById(R.id.path)
+        pathInput = findViewById(R.id.path_input)
+        pathInputRow = findViewById(R.id.path_input_row)
+        showHidden = findViewById(R.id.show_hidden)
+        pathView.setOnClickListener {
+            pathInput.setText(path)
+            pathInputRow.visibility = android.view.View.VISIBLE
+            pathInput.requestFocus()
+        }
+        pathInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_GO) {
+                val target = pathInput.text.toString().trim()
+                pathInputRow.visibility = android.view.View.GONE
+                if (target.isNotEmpty()) open(target)
+                true
+            } else {
+                false
+            }
+        }
+        showHidden.setOnCheckedChangeListener { _, _ -> open(path) }
         list = findViewById(R.id.list)
         progress = findViewById(R.id.progress)
         empty = findViewById(R.id.empty)
@@ -139,7 +161,8 @@ class RemoteFilePickerActivity : AppCompatActivity() {
                         directory = item.isDirectory,
                         size = item.attributes.size,
                     )
-                }.sortedWith(compareByDescending<SftpItem> { it.directory }.thenBy { it.name.lowercase() })
+                }.filter { showHidden.isChecked || !it.name.startsWith(".") }
+                    .sortedWith(compareByDescending<SftpItem> { it.directory }.thenBy { it.name.lowercase() })
                 target to entries
             }
             runOnUiThread {
