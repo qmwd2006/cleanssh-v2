@@ -346,4 +346,18 @@
     <string name="credential_key_auth">密钥</string>
     <string name="credential_password_auth">密码</string>
     <string name="credential_help">可关联到多个连接。密钥和密码仅加密保存在本机。</string>
+    <string name="application_version">版本</string>
+    <string name="app_version_format">%1$s v%2$s</string>
+    <string name="components_and_licenses">组件与许可</string>
+    <string name="licenses_summary">查看组件与许可</string>
+    <string name="view_license">查看许可</string>
+    <string name="could_not_load_license">无法加载许可。</string>
+    <string name="change_download_folder">更改目录</string>
+    <string name="reset_to_default">恢复默认</string>
+    <string name="download_dir_reset">下载目录已恢复默认。</string>
+    <string name="no_capable_apps_found">没有可打开此内容的应用。</string>
+    <string name="download_access_revoked">目录授权已失效，正在打开默认目录。</string>
+    <string name="about_components">CleanSSH 使用以下开源组件。</string>
+    <string name="manage_snippets_summary">创建和编辑命令片段。</string>
+    <string name="authenticator_summary">管理 TOTP 验证码，导入 otpauth 链接。</string>
 </resources>

@@ -2,7 +2,9 @@ package com.cleanssh.app.ssh.v2
 
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.net.Uri
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -17,6 +19,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.documentfile.provider.DocumentFile
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
@@ -512,9 +515,16 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(8), dp(16), dp(16))
         }
-        column.addView(meRow(R.drawable.ic_terminal, getString(R.string.quick_connect), getString(R.string.me_quick_summary)) {
-            startActivity(Intent(this, QuickConnectActivity::class.java))
-        })
+        val downloadLabel = SshSettings.downloadTreeName(this)
+            .ifBlank { getString(R.string.download_folder_default) }
+        column.addView(
+            meRow(
+                R.drawable.ic_terminal,
+                getString(R.string.download_folder),
+                downloadLabel,
+                onLongClick = { openDownloadDir() },
+            ) { showDownloadDir() },
+        )
         column.addView(meRow(R.drawable.ic_cogs, getString(R.string.settings_title), getString(R.string.me_settings_summary)) {
             startActivity(Intent(this, SettingsActivity::class.java))
         })
@@ -527,16 +537,82 @@ class MainActivity : AppCompatActivity() {
         column.addView(meRow(R.drawable.ic_terminal, getString(R.string.logs_title), getString(R.string.me_logs_summary)) {
             startActivity(Intent(this, LogViewerActivity::class.java))
         })
-        column.addView(meRow(R.drawable.ic_cogs, getString(R.string.about_title), getString(R.string.me_about_summary)) {
+        column.addView(meRow(R.drawable.ic_cogs, getString(R.string.components_and_licenses), getString(R.string.licenses_summary)) {
             startActivity(Intent(this, SoftwareLicensesActivity::class.java))
-        })
-        column.addView(meRow(R.drawable.ic_cogs, getString(R.string.me_version), "CleanSSH-V2") {
-            Toast.makeText(this, R.string.me_version, Toast.LENGTH_SHORT).show()
         })
         return ScrollView(this).apply { addView(column) }
     }
 
-    private fun meRow(icon: Int, title: String, subtitle: String, action: () -> Unit): LinearLayout =
+    private val downloadDirPicker = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        runCatching { contentResolver.takePersistableUriPermission(uri, flags) }
+        val name = DocumentFile.fromTreeUri(this, uri)?.name ?: uri.lastPathSegment.orEmpty()
+        SshSettings.setDownloadTree(this, uri.toString(), name)
+        renderPage()
+    }
+
+    private fun showDownloadDir() {
+        val tree = SshSettings.downloadTreeUri(this)
+        if (tree.isBlank()) {
+            downloadDirPicker.launch(null)
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.download_folder)
+            .setMessage(
+                SshSettings.downloadTreeName(this).ifBlank {
+                    getString(R.string.download_folder_default)
+                },
+            )
+            .setPositiveButton(R.string.change_download_folder) { _, _ ->
+                downloadDirPicker.launch(null)
+            }
+            .setNeutralButton(R.string.reset_to_default) { _, _ ->
+                SshSettings.setDownloadTree(this, "", "")
+                Toast.makeText(this, R.string.download_dir_reset, Toast.LENGTH_SHORT).show()
+                renderPage()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun openDownloadDir() {
+        val tree = SshSettings.downloadTreeUri(this)
+        val parsed = tree.takeIf { it.isNotBlank() }?.let(Uri::parse)
+        val granted = parsed != null && runCatching {
+            contentResolver.persistedUriPermissions.any{ it.uri == parsed && it.isReadPermission }
+        }.getOrDefault(false)
+        if (parsed != null && !granted) {
+            Toast.makeText(this, R.string.download_access_revoked, Toast.LENGTH_SHORT).show()
+        }
+        val uri = if (parsed != null && granted) {
+            DocumentsContract.buildDocumentUriUsingTree(
+                parsed,
+                DocumentsContract.getTreeDocumentId(parsed),
+            )
+        } else {
+            Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADownload")
+        }
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, DocumentsContract.Document.MIME_TYPE_DIR)
+        if (parsed != null && granted) {
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        runCatching { startActivity(intent) }.onFailure {
+            Toast.makeText(this, R.string.no_capable_apps_found, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun meRow(
+        icon: Int,
+        title: String,
+        subtitle: String,
+        onLongClick: (() -> Unit)? = null,
+        action: () -> Unit,
+    ): LinearLayout =
         LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -569,6 +645,13 @@ class MainActivity : AppCompatActivity() {
                 })
             })
             setOnClickListener { action() }
+            if (onLongClick != null) {
+                isLongClickable = true
+                setOnLongClickListener {
+                    onLongClick()
+                    true
+                }
+            }
         }
 
     private fun confirmDeleteForward(forward: SshForwardProfile) {

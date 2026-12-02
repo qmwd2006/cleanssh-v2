@@ -101,6 +101,11 @@ class SettingsActivity : AppCompatActivity() {
             getString(R.string.settings_font_size_value, SshSettings.fontSizeDp(this)),
             onClick = ::chooseFont,
         )
+        items += Entry.Row(
+            getString(R.string.nav_snippets),
+            getString(R.string.manage_snippets_summary),
+            onClick = { startActivity(Intent(this, ManageSnippetsActivity::class.java)) },
+        )
 
         items += Entry.Header(getString(R.string.terminal_options))
         items += Entry.Row(
@@ -188,12 +193,27 @@ class SettingsActivity : AppCompatActivity() {
             getString(R.string.clear_known_hosts),
             onClick = ::confirmClearKnownHosts,
         )
+        items += Entry.Row(
+            getString(R.string.authenticator_title),
+            getString(R.string.authenticator_summary),
+            onClick = { startActivity(Intent(this, AuthenticatorActivity::class.java)) },
+        )
 
         items += Entry.Header(getString(R.string.backup_section))
         items += Entry.Row(getString(R.string.backup_create), onClick = { promptBackupPassword(backup = true) })
         items += Entry.Row(getString(R.string.backup_restore), onClick = { restoreFile.launch(arrayOf("*/*")) })
+
+        items += Entry.Header(getString(R.string.about_title))
+        items += Entry.Row(
+            getString(R.string.application_version),
+            getString(R.string.app_version_format, getString(R.string.app_name), versionName()),
+        )
         adapter.submit(items)
     }
+
+    private fun versionName(): String = runCatching {
+        packageManager.getPackageInfo(packageName, 0).versionName
+    }.getOrNull().orEmpty()
 
     private fun confirmClearKnownHosts() {
         MaterialAlertDialogBuilder(this)

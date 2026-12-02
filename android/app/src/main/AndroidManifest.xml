@@ -117,6 +117,11 @@
                 android:theme="@style/Theme.Cleanssh" />
 
         <activity
+                android:name="com.cleanssh.app.ssh.v2.ViewLicenseActivity"
+                android:exported="false"
+                android:theme="@style/Theme.Cleanssh" />
+
+        <activity
                 android:name="com.cleanssh.app.ssh.v2.AddAuthenticatorActivity"
                 android:exported="false"
                 android:theme="@style/Theme.Cleanssh" />

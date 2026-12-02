@@ -352,4 +352,18 @@
     <string name="credential_key_auth">Key</string>
     <string name="credential_password_auth">Password</string>
     <string name="credential_help">Shared by connections. Secrets stay encrypted on this device.</string>
+    <string name="application_version">Version</string>
+    <string name="app_version_format">%1$s v%2$s</string>
+    <string name="components_and_licenses">Components and Licenses</string>
+    <string name="licenses_summary">View components and licenses</string>
+    <string name="view_license">View license</string>
+    <string name="could_not_load_license">Could not load the license.</string>
+    <string name="change_download_folder">Change folder</string>
+    <string name="reset_to_default">Reset to default</string>
+    <string name="download_dir_reset">Download folder reset.</string>
+    <string name="no_capable_apps_found">No app can open this.</string>
+    <string name="download_access_revoked">Folder access was revoked; opening the default folder.</string>
+    <string name="about_components">CleanSSH uses the following open-source components.</string>
+    <string name="manage_snippets_summary">Create and edit command snippets.</string>
+    <string name="authenticator_summary">Manage TOTP codes and import otpauth links.</string>
 </resources>

@@ -1,0 +1,39 @@
+{
+  "components": [
+    {
+      "name": "sshj",
+      "author": "Hierynomus",
+      "licenseName": "Apache License 2.0",
+      "description": "SSH transport, authentication and SFTP client.",
+      "licenseFile": "license_sshj"
+    },
+    {
+      "name": "BouncyCastle",
+      "author": "The Legion of the Bouncy Castle",
+      "licenseName": "MIT-style license",
+      "description": "Cryptography provider used by sshj.",
+      "licenseFile": "license_bouncycastle"
+    },
+    {
+      "name": "AndroidX",
+      "author": "The Android Open Source Project",
+      "licenseName": "Apache License 2.0",
+      "description": "Support libraries and lifecycle components.",
+      "licenseFile": "license_androidx"
+    },
+    {
+      "name": "Material Components",
+      "author": "Google",
+      "licenseName": "Apache License 2.0",
+      "description": "Material 3 user interface components.",
+      "licenseFile": "license_androidx"
+    },
+    {
+      "name": "libghostty-vt and Appine terminal",
+      "author": "Mitchell Hashimoto and contributors",
+      "licenseName": "AGPL-3.0-or-later",
+      "description": "Terminal emulation core and native renderer.",
+      "licenseFile": "license_terminal"
+    }
+  ]
+}
