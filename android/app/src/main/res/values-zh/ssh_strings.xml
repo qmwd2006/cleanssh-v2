@@ -367,4 +367,11 @@
     <string name="authenticator_verify_bad">验证码不正确。</string>
     <string name="refresh">刷新</string>
     <string name="share">分享</string>
+    <string name="terminal">终端</string>
+    <string name="copy_whole_session">复制整个会话</string>
+    <string name="paste">粘贴</string>
+    <string name="save_transcript">保存会话记录</string>
+    <string name="share_transcript">分享会话记录</string>
+    <string name="clear">清空</string>
+    <string name="copied">已复制。</string>
 </resources>

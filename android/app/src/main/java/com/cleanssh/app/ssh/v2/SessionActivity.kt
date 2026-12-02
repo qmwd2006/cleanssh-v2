@@ -2,6 +2,8 @@ package com.cleanssh.app.ssh.v2
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
@@ -463,55 +465,90 @@ class SessionActivity : AppCompatActivity() {
 
     private fun showMenu(anchor: View) {
         val id = currentId ?: return
-        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(this)
-        val view = layoutInflater.inflate(R.layout.session_menu, FrameLayout(this), false)
-        dialog.setContentView(view)
-        view.findViewById<TextView>(R.id.sheet_title).text =
-            hub?.entries()?.firstOrNull { it.id == id }?.title.orEmpty()
-        view.findViewById<TextView>(R.id.menu_reconnect).setOnClickListener {
-            dialog.dismiss()
-            hub?.reconnect(id)
+        MenuSheet.show(
+            this,
+            getString(R.string.terminal),
+            listOf(
+                MenuSheet.Item(R.drawable.ic_copy, R.string.copy_whole_session) {
+                    copyWholeSession(id)
+                },
+                MenuSheet.Item(R.drawable.ic_paste, R.string.paste) { pasteClipboard(id) },
+                MenuSheet.Item(R.drawable.ic_file, R.string.save_transcript) {
+                    showTranscript(id)
+                },
+                MenuSheet.Item(R.drawable.ic_share, R.string.share_transcript) {
+                    shareTranscript(id)
+                },
+                MenuSheet.Item(
+                    R.drawable.ic_accept,
+                    R.string.keep_screen_on,
+                    SshSettings.keepScreenOn(this),
+                ) {
+                    SshSettings.setKeepScreenOn(this, !SshSettings.keepScreenOn(this))
+                    applyKeepScreenOn()
+                },
+                MenuSheet.Item(R.drawable.ic_terminal, R.string.nav_snippets) {
+                    showSnippets(id)
+                },
+                MenuSheet.Item(R.drawable.ic_clear, R.string.clear) { clearTerminal(id) },
+                MenuSheet.Item(R.drawable.ic_terminal, R.string.ssh_reconnect) {
+                    hub?.reconnect(id)
+                },
+                MenuSheet.Item(R.drawable.ic_cogs, R.string.settings_title) {
+                    startActivity(Intent(this, SettingsActivity::class.java))
+                },
+                MenuSheet.Item(R.drawable.ic_file, R.string.logs_title) {
+                    startActivity(Intent(this, LogViewerActivity::class.java))
+                },
+                MenuSheet.Item(R.drawable.ic_clear, R.string.ssh_close_tab) { closeTab(id) },
+            ),
+        )
+    }
+
+    private fun transcriptText(id: Long): String? =
+        hub?.session(id)?.let { VtNative.transcript(it.tab) }
+
+    private fun copyWholeSession(id: Long) {
+        val text = transcriptText(id).orEmpty()
+        if (text.isEmpty()) {
+            Toast.makeText(this, R.string.transcript_empty, Toast.LENGTH_SHORT).show()
+            return
         }
-        view.findViewById<TextView>(R.id.menu_hosts).setOnClickListener {
-            dialog.dismiss()
-            startActivity(
-                Intent(this@SessionActivity, MainActivity::class.java)
-                    .putExtra(MainActivity.EXTRA_KEEP_LIST, true)
-                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            )
+        val manager = getSystemService(ClipboardManager::class.java)
+        manager.setPrimaryClip(ClipData.newPlainText(getString(R.string.terminal), text))
+        Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun pasteClipboard(id: Long) {
+        val clip = getSystemService(ClipboardManager::class.java).primaryClip ?: return
+        val text = clip.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+        if (text.isEmpty()) return
+        hub?.session(id)?.write(text.toByteArray())
+        terminal.requestFocus()
+    }
+
+    private fun shareTranscript(id: Long) {
+        val text = transcriptText(id).orEmpty()
+        if (text.isEmpty()) {
+            Toast.makeText(this, R.string.transcript_empty, Toast.LENGTH_SHORT).show()
+            return
         }
-        view.findViewById<TextView>(R.id.menu_snippets).setOnClickListener {
-            dialog.dismiss()
-            showSnippets(id)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.terminal))
+            putExtra(Intent.EXTRA_TEXT, text)
         }
-        view.findViewById<TextView>(R.id.menu_settings).setOnClickListener {
-            dialog.dismiss()
-            startActivity(Intent(this@SessionActivity, SettingsActivity::class.java))
-        }
-        view.findViewById<TextView>(R.id.menu_logs).setOnClickListener {
-            dialog.dismiss()
-            startActivity(Intent(this@SessionActivity, LogViewerActivity::class.java))
-        }
-        view.findViewById<TextView>(R.id.menu_transcript).setOnClickListener {
-            dialog.dismiss()
-            showTranscript(id)
-        }
-        view.findViewById<TextView>(R.id.menu_close).setOnClickListener {
-            dialog.dismiss()
-            closeTab(id)
-        }
-        val keep = view.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.menu_keep_screen)
-        keep.isChecked = SshSettings.keepScreenOn(this)
-        keep.setOnCheckedChangeListener { _, checked ->
-            SshSettings.setKeepScreenOn(this, checked)
-            applyKeepScreenOn()
-        }
-        dialog.show()
+        startActivity(Intent.createChooser(intent, getString(R.string.share_transcript)))
+    }
+
+    private fun clearTerminal(id: Long) {
+        val session = hub?.session(id) ?: return
+        VtNative.clear(session.tab)
+        terminal.invalidate()
     }
 
     private fun showTranscript(id: Long) {
-        val session = hub?.session(id) ?: return
-        val text = VtNative.transcript(session.tab)
+        val text = transcriptText(id)
         if (text.isNullOrBlank()) {
             Toast.makeText(this, R.string.transcript_empty, Toast.LENGTH_SHORT).show()
             return

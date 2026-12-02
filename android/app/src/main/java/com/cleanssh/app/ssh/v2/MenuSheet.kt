@@ -12,7 +12,12 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
  * 56dp rows with a 24dp icon and a 16sp label.
  */
 internal object MenuSheet {
-    class Item(val icon: Int, val label: Int, val action: () -> Unit)
+    class Item(
+        val icon: Int,
+        val label: Int,
+        val checked: Boolean = false,
+        val action: () -> Unit,
+    )
 
     fun show(activity: AppCompatActivity, title: String, items: List<Item>) {
         if (activity.isFinishing || activity.isDestroyed) return
@@ -34,6 +39,8 @@ internal object MenuSheet {
                 .inflate(R.layout.menu_bottom_sheet_item, content, false)
             row.findViewById<ImageView>(R.id.bs_icon).setImageResource(item.icon)
             row.findViewById<TextView>(R.id.bs_label).setText(item.label)
+            row.findViewById<ImageView>(R.id.bs_check).visibility =
+                if (item.checked) android.view.View.VISIBLE else android.view.View.GONE
             row.setOnClickListener {
                 dialog.dismiss()
                 item.action()

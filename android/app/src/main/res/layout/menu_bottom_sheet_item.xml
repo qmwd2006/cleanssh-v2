@@ -25,4 +25,14 @@
         android:textSize="16sp"
         android:textColor="?attr/colorOnSurface" />
 
+    <ImageView
+        android:id="@+id/bs_check"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginStart="24dp"
+        android:visibility="gone"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_accept"
+        app:tint="?attr/colorOnSurfaceVariant" />
+
 </LinearLayout>

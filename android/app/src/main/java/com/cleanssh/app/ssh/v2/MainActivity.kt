@@ -2,7 +2,7 @@ package com.cleanssh.app.ssh.v2
 
 import android.content.Intent
 import android.content.res.ColorStateList
-import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Bundle
 import android.provider.DocumentsContract
 import android.view.Gravity
@@ -581,7 +581,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun openDownloadDir() {
         val tree = SshSettings.downloadTreeUri(this)
-        val parsed = tree.takeIf { it.isNotBlank() }?.let(Uri::parse)
+        val parsed = tree.takeIf { it.isNotBlank() }?.toUri()
         val granted = parsed != null && runCatching {
             contentResolver.persistedUriPermissions.any{ it.uri == parsed && it.isReadPermission }
         }.getOrDefault(false)
@@ -594,7 +594,7 @@ class MainActivity : AppCompatActivity() {
                 DocumentsContract.getTreeDocumentId(parsed),
             )
         } else {
-            Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADownload")
+            "content://com.android.externalstorage.documents/document/primary%3ADownload".toUri()
         }
         val intent = Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, DocumentsContract.Document.MIME_TYPE_DIR)

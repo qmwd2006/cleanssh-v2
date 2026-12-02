@@ -373,4 +373,11 @@
     <string name="authenticator_verify_bad">Code does not match.</string>
     <string name="refresh">Refresh</string>
     <string name="share">Share</string>
+    <string name="terminal">Terminal</string>
+    <string name="copy_whole_session">Copy whole session</string>
+    <string name="paste">Paste</string>
+    <string name="save_transcript">Save transcript</string>
+    <string name="share_transcript">Share transcript</string>
+    <string name="clear">Clear</string>
+    <string name="copied">Copied.</string>
 </resources>
