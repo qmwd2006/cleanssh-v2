@@ -46,6 +46,9 @@ internal object SshSettings {
     private const val TERMINAL_TYPE = "terminal_type"
     private const val HORIZONTAL_SWIPE = "horizontal_swipe"
     private const val TERMINAL_THEME = "terminal_theme"
+    private const val FAB_EXPAND = "fab_expand"
+    private const val SWITCHER_X = "switcher_x"
+    private const val SWITCHER_Y = "switcher_y"
 
     const val FONT_SIZE_MIN_DP = 1
     const val FONT_SIZE_MAX_DP = 30
@@ -138,6 +141,24 @@ internal object SshSettings {
 
     fun setHorizontalSwipeMode(context: Context, mode: HorizontalSwipeMode) {
         prefs(context).edit { putInt(HORIZONTAL_SWIPE, mode.value) }
+    }
+
+    fun fabExpand(context: Context): Boolean =
+        prefs(context).getBoolean(FAB_EXPAND, false)
+
+    fun setFabExpand(context: Context, on: Boolean) {
+        prefs(context).edit { putBoolean(FAB_EXPAND, on) }
+    }
+
+    fun switcherX(context: Context): Int = prefs(context).getInt(SWITCHER_X, -1)
+
+    fun switcherY(context: Context): Int = prefs(context).getInt(SWITCHER_Y, -1)
+
+    fun setSwitcherPosition(context: Context, x: Int, y: Int) {
+        prefs(context).edit {
+            putInt(SWITCHER_X, x)
+            putInt(SWITCHER_Y, y)
+        }
     }
 
     /** -1 follows the app theme, 0 forces light, 1 forces dark. */

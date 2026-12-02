@@ -211,6 +211,12 @@ class SettingsActivity : AppCompatActivity() {
             checked = SshSettings.keepScreenOn(this),
             onToggle = { SshSettings.setKeepScreenOn(this, it) },
         )
+        items += Entry.Row(
+            getString(R.string.fab_expand),
+            switch = true,
+            checked = SshSettings.fabExpand(this),
+            onToggle = { SshSettings.setFabExpand(this, it) },
+        )
 
         items += Entry.Header(getString(R.string.about_us))
         items += Entry.Row(

@@ -28,4 +28,5 @@
     <string name="swipe_weechat">weechat: Alt+Right / Alt+Left</string>
     <string name="swipe_tmux">tmux: Ctrl+B then N / P</string>
     <string name="swipe_screen">screen: Ctrl+A then N / P</string>
+    <string name="fab_expand">Expandable floating button</string>
 </resources>

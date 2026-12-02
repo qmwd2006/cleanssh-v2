@@ -11,7 +11,9 @@ import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
@@ -61,6 +63,23 @@ class SessionActivity : AppCompatActivity() {
     private lateinit var terminal: VtView
     private lateinit var tabBar: SshTabBar
     private lateinit var switcher: TextView
+    private lateinit var subSwitch: TextView
+    private lateinit var subMenu: TextView
+    private var switcherExpanded = false
+    private var switcherDragging = false
+    private var switcherInitialized = false
+    private var switcherDownX = 0f
+    private var switcherDownY = 0f
+    private var switcherStartX = 0f
+    private var switcherStartY = 0f
+    private var switcherLongPressed = false
+    private val switcherHandler = Handler(Looper.getMainLooper())
+    private val switcherLongPress = Runnable {
+        if (!SshSettings.fabExpand(this)) {
+            switcherLongPressed = true
+            finish()
+        }
+    }
     private lateinit var overlay: View
     private lateinit var overlayMessage: TextView
     private lateinit var extraKeys: ExtraKeysView
@@ -269,14 +288,39 @@ class SessionActivity : AppCompatActivity() {
         switcher = TextView(this).apply {
             text = "⇄"
             gravity = Gravity.CENTER
-            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20f)
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22f)
             setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
             background = AppCompatResources.getDrawable(this@SessionActivity, R.drawable.bg_session_switcher)
             contentDescription = getString(R.string.ssh_tabs)
-            elevation = dp(2).toFloat()
+            elevation = dp(4).toFloat()
             isClickable = true
             isFocusable = true
-            setOnClickListener { showSwitcher() }
+        }
+        subSwitch = TextView(this).apply {
+            text = "⇄"
+            gravity = Gravity.CENTER
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
+            setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
+            background = AppCompatResources.getDrawable(this@SessionActivity, R.drawable.bg_session_switcher)
+            contentDescription = getString(R.string.ssh_tabs)
+            elevation = dp(3).toFloat()
+            isClickable = true
+            isFocusable = true
+            alpha = 0f
+            visibility = View.GONE
+        }
+        subMenu = TextView(this).apply {
+            text = "⋮"
+            gravity = Gravity.CENTER
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
+            setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
+            background = AppCompatResources.getDrawable(this@SessionActivity, R.drawable.bg_session_switcher)
+            contentDescription = getString(R.string.ssh_more)
+            elevation = dp(3).toFloat()
+            isClickable = true
+            isFocusable = true
+            alpha = 0f
+            visibility = View.GONE
         }
         terminal = VtView(this, Host()).apply {
             setBackgroundColor(getColor(R.color.terminal_background))
@@ -302,24 +346,31 @@ class SessionActivity : AppCompatActivity() {
                 setMargins(dp(8), dp(8), 0, 0)
             },
         )
-        val menuButton = TextView(this).apply {
-            text = "⋮"
-            gravity = Gravity.CENTER
-            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
-            setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
-            background = AppCompatResources.getDrawable(this@SessionActivity, R.drawable.bg_session_switcher)
-            contentDescription = getString(R.string.ssh_more)
-            elevation = dp(2).toFloat()
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { showMenu(it) }
-        }
         terminalInner.addView(
-            menuButton,
+            subSwitch,
             FrameLayout.LayoutParams(dp(36), dp(36), Gravity.TOP or Gravity.START).apply {
-                setMargins(dp(8), dp(56), 0, 0)
+                setMargins(dp(8), dp(8), 0, 0)
             },
         )
+        terminalInner.addView(
+            subMenu,
+            FrameLayout.LayoutParams(dp(36), dp(36), Gravity.TOP or Gravity.START).apply {
+                setMargins(dp(8), dp(8), 0, 0)
+            },
+        )
+        switcher.setOnTouchListener { _, event -> onSwitcherTouch(event) }
+        subSwitch.setOnClickListener {
+            collapseSwitcher()
+            finish()
+        }
+        subMenu.setOnClickListener {
+            collapseSwitcher()
+            showMenu(subMenu)
+        }
+        terminalInner.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            clampSwitcherToBounds(v)
+            if (!switcherInitialized) applySwitcherSavedPosition(v)
+        }
         var downX = 0f
         var downY = 0f
         var downAt = 0L
@@ -376,6 +427,134 @@ class SessionActivity : AppCompatActivity() {
             WindowInsetsCompat.CONSUMED
         }
         terminal.post { terminal.requestFocus() }
+    }
+
+    private fun switcherMaxX(parent: View): Float =
+        maxOf(0, parent.width - switcher.width - dp(8)).toFloat()
+
+    private fun switcherMaxY(parent: View): Float =
+        maxOf(0, parent.height - switcher.height - dp(8)).toFloat()
+
+    private fun clampFloat(value: Float, min: Float, max: Float): Float =
+        maxOf(min, minOf(max, value))
+
+    private fun clampSwitcherToBounds(parent: View) {
+        if (!::switcher.isInitialized || parent.width <= 0 || parent.height <= 0) return
+        val nx = clampFloat(switcher.translationX, dp(2).toFloat(), switcherMaxX(parent))
+        val ny = clampFloat(switcher.translationY, 0f, switcherMaxY(parent))
+        if (nx != switcher.translationX || ny != switcher.translationY) {
+            switcher.translationX = nx
+            switcher.translationY = ny
+        }
+    }
+
+    private fun applySwitcherSavedPosition(parent: View) {
+        if (switcherInitialized || parent.width <= 0 || parent.height <= 0) return
+        val sx = SshSettings.switcherX(this)
+        val sy = SshSettings.switcherY(this)
+        if (sx >= 0 && sy >= 0) {
+            switcher.translationX = clampFloat(sx.toFloat(), dp(2).toFloat(), switcherMaxX(parent))
+            switcher.translationY = clampFloat(sy.toFloat(), 0f, switcherMaxY(parent))
+        } else {
+            switcher.translationX = switcherMaxX(parent)
+            switcher.translationY = minOf(parent.height * 0.55f, switcherMaxY(parent))
+        }
+        switcherInitialized = true
+    }
+
+    private fun saveSwitcherPosition() {
+        if (!::switcher.isInitialized || !switcherInitialized) return
+        SshSettings.setSwitcherPosition(
+            this,
+            Math.round(switcher.translationX),
+            Math.round(switcher.translationY),
+        )
+    }
+
+    private fun onSwitcherTouch(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                switcherDragging = false
+                switcherLongPressed = false
+                switcherDownX = event.rawX
+                switcherDownY = event.rawY
+                switcherStartX = switcher.translationX
+                switcherStartY = switcher.translationY
+                switcherHandler.postDelayed(switcherLongPress, 500L)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = event.rawX - switcherDownX
+                val dy = event.rawY - switcherDownY
+                if (!switcherDragging && Math.hypot(dx.toDouble(), dy.toDouble()) > dp(8).toDouble()) {
+                    switcherDragging = true
+                    switcherHandler.removeCallbacks(switcherLongPress)
+                    if (switcherExpanded) collapseSwitcher()
+                }
+                if (switcherDragging) {
+                    val parent = switcher.parent as? View
+                    if (parent != null) {
+                        switcher.translationX =
+                            clampFloat(switcherStartX + dx, dp(2).toFloat(), switcherMaxX(parent))
+                        switcher.translationY =
+                            clampFloat(switcherStartY + dy, 0f, switcherMaxY(parent))
+                    }
+                }
+            }
+            MotionEvent.ACTION_UP -> {
+                switcherHandler.removeCallbacks(switcherLongPress)
+                if (switcherDragging) {
+                    snapSwitcher()
+                } else if (switcherLongPressed) {
+                    switcherLongPressed = false
+                } else if (!SshSettings.fabExpand(this)) {
+                    collapseSwitcher()
+                    showMenu(switcher)
+                } else if (switcherExpanded) {
+                    collapseSwitcher()
+                } else {
+                    expandSwitcher()
+                }
+            }
+            MotionEvent.ACTION_CANCEL -> switcherHandler.removeCallbacks(switcherLongPress)
+        }
+        return true
+    }
+
+    private fun expandSwitcher() {
+        if (switcherExpanded) return
+        switcherExpanded = true
+        val baseX = switcher.translationX
+        val baseY = switcher.translationY
+        val step = dp(44).toFloat()
+        subSwitch.translationX = baseX + (switcher.width - dp(36)) / 2f
+        subSwitch.translationY = baseY - step
+        subSwitch.alpha = 0f
+        subSwitch.visibility = View.VISIBLE
+        subMenu.translationX = baseX + (switcher.width - dp(36)) / 2f
+        subMenu.translationY = baseY - step * 2
+        subMenu.alpha = 0f
+        subMenu.visibility = View.VISIBLE
+        subSwitch.animate().alpha(1f).setDuration(150).start()
+        subMenu.animate().alpha(1f).setDuration(150).setStartDelay(50).start()
+        switcher.animate().rotation(45f).setDuration(150).start()
+    }
+
+    private fun collapseSwitcher() {
+        if (!switcherExpanded) return
+        switcherExpanded = false
+        subSwitch.animate().alpha(0f).setDuration(120)
+            .withEndAction { subSwitch.visibility = View.GONE }.start()
+        subMenu.animate().alpha(0f).setDuration(120)
+            .withEndAction { subMenu.visibility = View.GONE }.start()
+        switcher.animate().rotation(0f).setDuration(150).start()
+    }
+
+    private fun snapSwitcher() {
+        val parent = switcher.parent as? View ?: return
+        val centerX = switcher.translationX + switcher.width / 2f
+        val targetX = if (centerX < parent.width / 2f) dp(2).toFloat() else switcherMaxX(parent)
+        switcher.animate().translationX(targetX).setDuration(180)
+            .withEndAction { saveSwitcherPosition() }.start()
     }
 
     private fun adopt(host: SshHost?) {

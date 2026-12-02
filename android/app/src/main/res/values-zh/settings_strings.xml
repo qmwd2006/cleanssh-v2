@@ -27,4 +27,5 @@
     <string name="swipe_weechat">weechat：Alt+右 / Alt+左</string>
     <string name="swipe_tmux">tmux：Ctrl+B 后 N / P</string>
     <string name="swipe_screen">screen：Ctrl+A 后 N / P</string>
+    <string name="fab_expand">悬浮按钮可展开</string>
 </resources>
