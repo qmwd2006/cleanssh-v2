@@ -384,7 +384,11 @@ internal class SshSessionHub(context: Context) {
     }
 }
 
-/** Whether the service has a persisted tab set even if the process was just restarted. */
+/** Whether the service has a persisted tab set with at least one host still in the store. */
 internal fun hasSavedSshSessions(context: Context): Boolean =
     context.getSharedPreferences("cleanssh_v2_sessions", Context.MODE_PRIVATE)
-        .getString("tabs", null)?.isNotBlank() == true
+        .getString("tabs", null)
+        ?.lineSequence()
+        ?.map { it.trim() }
+        ?.filter { it.isNotEmpty() }
+        ?.any { SshHostStore.find(context, it) != null } == true

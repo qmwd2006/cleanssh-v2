@@ -45,6 +45,7 @@ class SshTerminalActivity : AppCompatActivity() {
 
     private var currentId: Long? = null
     private var destroyed = false
+    private var leaving = false
     private var service: SshSessionService? = null
     private var bound = false
     private var requestedHost: SshHost? = null
@@ -115,7 +116,7 @@ class SshTerminalActivity : AppCompatActivity() {
         val serviceIntent = Intent(this, SshSessionService::class.java)
         startForegroundService(serviceIntent)
         bound = bindService(serviceIntent, connection, BIND_AUTO_CREATE)
-        if (!bound) finish()
+        if (!bound) returnToHosts()
     }
 
     private fun requestNotificationPermission() {
@@ -226,8 +227,7 @@ class SshTerminalActivity : AppCompatActivity() {
             .setOnClickListener { currentId?.let { hub?.reconnect(it) } }
         overlayView.findViewById<com.google.android.material.button.MaterialButton>(R.id.overlay_cancel)
             .setOnClickListener {
-                currentId?.let { hub?.close(it) }
-                finish()
+                currentId?.let(::closeTab)
             }
         val terminalBody = FrameLayout(this).apply {
             setBackgroundColor(getColor(R.color.terminal_background))
@@ -282,7 +282,7 @@ class SshTerminalActivity : AppCompatActivity() {
         val entries = h.entries()
         if (entries.isEmpty()) {
             if (host == null) {
-                finish()
+                returnToHosts()
                 return
             }
             currentId = h.open(host)
@@ -302,7 +302,7 @@ class SshTerminalActivity : AppCompatActivity() {
         val h = hub ?: return
         val entries = h.entries()
         if (entries.isEmpty()) {
-            finish()
+            returnToHosts()
             return
         }
         val entry = entries.firstOrNull { it.id == currentId } ?: entries.last()
@@ -331,11 +331,22 @@ class SshTerminalActivity : AppCompatActivity() {
         val h = hub ?: return
         h.close(id)
         if (h.entries().isEmpty()) {
-            finish()
+            returnToHosts()
             return
         }
         if (currentId == id) currentId = null
         render()
+    }
+
+    private fun returnToHosts() {
+        if (leaving) return
+        leaving = true
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_KEEP_LIST, true)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
+        finish()
     }
 
     private fun reconnectCurrent() {
@@ -405,7 +416,8 @@ class SshTerminalActivity : AppCompatActivity() {
             dialog.dismiss()
             startActivity(
                 Intent(this@SshTerminalActivity, MainActivity::class.java)
-                    .putExtra(MainActivity.EXTRA_KEEP_LIST, true),
+                    .putExtra(MainActivity.EXTRA_KEEP_LIST, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             )
         }
         view.findViewById<TextView>(R.id.menu).setOnClickListener {
@@ -430,7 +442,8 @@ class SshTerminalActivity : AppCompatActivity() {
             dialog.dismiss()
             startActivity(
                 Intent(this@SshTerminalActivity, MainActivity::class.java)
-                    .putExtra(MainActivity.EXTRA_KEEP_LIST, true),
+                    .putExtra(MainActivity.EXTRA_KEEP_LIST, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             )
         }
         view.findViewById<TextView>(R.id.menu_snippets).setOnClickListener {
@@ -529,7 +542,8 @@ class SshTerminalActivity : AppCompatActivity() {
         override fun hosts() {
             startActivity(
                 Intent(this@SshTerminalActivity, MainActivity::class.java)
-                    .putExtra(MainActivity.EXTRA_KEEP_LIST, true),
+                    .putExtra(MainActivity.EXTRA_KEEP_LIST, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             )
         }
 
