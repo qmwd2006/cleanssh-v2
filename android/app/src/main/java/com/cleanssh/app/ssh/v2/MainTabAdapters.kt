@@ -114,7 +114,12 @@ internal class IdentityRowAdapter(
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val credential = items[position]
         holder.title.text = credential.name
-        holder.subtitle.text = credential.username
+        val auth = context.getString(
+            if (credential.keyAuth) R.string.credential_key_auth else R.string.credential_password_auth,
+        )
+        holder.subtitle.text = listOf(credential.username, auth)
+            .filter { it.isNotBlank() }
+            .joinToString(" · ")
         holder.itemView.setOnClickListener { onOpen(credential) }
         holder.itemView.setOnLongClickListener {
             onLongPress(credential)
