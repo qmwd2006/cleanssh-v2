@@ -29,6 +29,7 @@ internal object SshSettings {
     private const val MARGIN = "terminal_margin_dp"
     private const val KEYBOARD = "keyboard_layout"
     private const val TERMINAL_TYPE = "terminal_type"
+    private const val HORIZONTAL_SWIPE = "horizontal_swipe"
 
     const val FONT_SIZE_MIN_DP = 8
     const val FONT_SIZE_MAX_DP = 24
@@ -106,6 +107,13 @@ internal object SshSettings {
 
     fun setTerminalType(context: Context, value: String) {
         prefs(context).edit { putString(TERMINAL_TYPE, value) }
+    }
+
+    fun horizontalSwipe(context: Context): Boolean =
+        prefs(context).getBoolean(HORIZONTAL_SWIPE, true)
+
+    fun setHorizontalSwipe(context: Context, on: Boolean) {
+        prefs(context).edit { putBoolean(HORIZONTAL_SWIPE, on) }
     }
 
     /** Applies the persisted mode process-wide; call before activities are created. */

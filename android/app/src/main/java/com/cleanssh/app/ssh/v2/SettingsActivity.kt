@@ -136,6 +136,13 @@ class SettingsActivity : AppCompatActivity() {
             SshSettings.terminalType(this),
             onClick = ::chooseTerminalType,
         )
+        items += Entry.Row(
+            getString(R.string.horizontal_swipe),
+            getString(R.string.horizontal_swipe_desc),
+            switch = true,
+            checked = SshSettings.horizontalSwipe(this),
+            onToggle = { SshSettings.setHorizontalSwipe(this, it) },
+        )
 
         items += Entry.Header(getString(R.string.download_folder))
         items += Entry.Row(

@@ -10,7 +10,9 @@ import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.util.TypedValue
+import android.view.GestureDetector
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -28,6 +30,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlin.math.abs
 
 /**
  * The terminal UI. SSH chains, native tabs and retries live in [SshSessionHub], so recreating
@@ -240,6 +243,37 @@ class SessionActivity : AppCompatActivity() {
                 setMargins(dp(8), dp(8), 0, 0)
             },
         )
+        val menuButton = TextView(this).apply {
+            text = "⋮"
+            gravity = Gravity.CENTER
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
+            setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
+            background = AppCompatResources.getDrawable(this@SessionActivity, R.drawable.bg_session_switcher)
+            contentDescription = getString(R.string.ssh_more)
+            elevation = dp(2).toFloat()
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { showMenu(it) }
+        }
+        terminalInner.addView(
+            menuButton,
+            FrameLayout.LayoutParams(dp(36), dp(36), Gravity.TOP or Gravity.START).apply {
+                setMargins(dp(8), dp(56), 0, 0)
+            },
+        )
+        val swipe = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent?, velocityX: Float, velocityY: Float): Boolean {
+                if (!SshSettings.horizontalSwipe(this@SessionActivity)) return false
+                if (abs(velocityX) < 300f || abs(velocityX) < abs(velocityY) * 1.5f) return false
+                val data = byteArrayOf(if (velocityX > 0) 0x0e else 0x10)
+                currentId?.let { hub?.session(it)?.write(data) }
+                return true
+            }
+        })
+        terminal.setOnTouchListener { _, event ->
+            swipe.onTouchEvent(event)
+            false
+        }
         val overlayView = findViewById<View>(R.id.overlay)
         overlay = overlayView
         overlayMessage = overlayView.findViewById(R.id.overlay_message)

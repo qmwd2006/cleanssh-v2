@@ -271,6 +271,8 @@
     <string name="preview_toggle_wrap">Toggle wrapping</string>
     <string name="preview_fit_screen">Fit screen</string>
     <string name="preview_original_size">Original size</string>
+    <string name="horizontal_swipe">Horizontal swipe</string>
+    <string name="horizontal_swipe_desc">Swipe left/right to send Ctrl+N / Ctrl+P</string>
     <string name="emulator_type">Emulator type</string>
     <string name="terminal_type_xterm">xterm-256color</string>
     <string name="terminal_type_screen">screen-256color</string>

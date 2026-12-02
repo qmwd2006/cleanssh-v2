@@ -266,6 +266,8 @@
     <string name="preview_toggle_wrap">切换自动换行</string>
     <string name="preview_fit_screen">适应屏幕</string>
     <string name="preview_original_size">原始大小</string>
+    <string name="horizontal_swipe">横向滑动</string>
+    <string name="horizontal_swipe_desc">左右滑动发送 Ctrl+N / Ctrl+P</string>
     <string name="emulator_type">终端类型</string>
     <string name="terminal_type_xterm">xterm-256color</string>
     <string name="terminal_type_screen">screen-256color</string>
