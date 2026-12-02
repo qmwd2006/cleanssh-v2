@@ -279,6 +279,7 @@
     <string name="credential_public_key">公钥（authorized_keys）</string>
     <string name="credential_generate">生成密钥</string>
     <string name="credential_import">导入密钥</string>
+    <string name="credential_paste">从剪贴板粘贴密钥</string>
     <string name="credential_export_private">导出私钥</string>
     <string name="credential_export_public">导出公钥</string>
     <string name="credential_generating">正在生成 RSA-3072 密钥…</string>

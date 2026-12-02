@@ -117,9 +117,17 @@ class ManageIdentityActivity : AppCompatActivity() {
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.credential_key)
                 .setItems(
-                    arrayOf(getString(R.string.credential_generate), getString(R.string.credential_import)),
+                    arrayOf(
+                        getString(R.string.credential_generate),
+                        getString(R.string.credential_import),
+                        getString(R.string.credential_paste),
+                    ),
                 ) { _, which ->
-                    if (which == 0) generateKey() else importPrivate.launch(arrayOf("text/plain", "*/*"))
+                    when (which) {
+                        0 -> generateKey()
+                        1 -> importPrivate.launch(arrayOf("text/plain", "*/*"))
+                        else -> pastePrivateKey()
+                    }
                 }
                 .show()
         }
@@ -213,6 +221,20 @@ class ManageIdentityActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun pastePrivateKey() {
+        val manager = getSystemService(ClipboardManager::class.java)
+        val text = manager.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty().trim()
+        if (text.isEmpty()) {
+            Toast.makeText(this, R.string.credential_import_failed, Toast.LENGTH_SHORT).show()
+            return
+        }
+        pendingKey = text
+        pendingPublic = ""
+        updateRows()
+        status.setText(R.string.credential_imported)
+        derivePublic(text, currentPassphrase().orEmpty())
     }
 
     private fun importPrivateKey(uri: Uri) {

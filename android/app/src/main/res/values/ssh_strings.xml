@@ -284,6 +284,7 @@
     <string name="credential_public_key">Public key (authorized_keys)</string>
     <string name="credential_generate">Generate key</string>
     <string name="credential_import">Import key</string>
+    <string name="credential_paste">Paste key from clipboard</string>
     <string name="credential_export_private">Export private key</string>
     <string name="credential_export_public">Export public key</string>
     <string name="credential_generating">Generating an RSA-3072 key…</string>
