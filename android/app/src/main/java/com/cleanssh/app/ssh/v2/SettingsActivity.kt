@@ -131,6 +131,11 @@ class SettingsActivity : AppCompatActivity() {
             checked = SshSettings.keepScreenOn(this),
             onToggle = { SshSettings.setKeepScreenOn(this, it) },
         )
+        items += Entry.Row(
+            getString(R.string.emulator_type),
+            SshSettings.terminalType(this),
+            onClick = ::chooseTerminalType,
+        )
 
         items += Entry.Header(getString(R.string.download_folder))
         items += Entry.Row(
@@ -239,6 +244,21 @@ class SettingsActivity : AppCompatActivity() {
             .setView(picker)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 SshSettings.setTerminalMarginDp(this, picker.value)
+                rebuild()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun chooseTerminalType() {
+        val values = listOf("xterm-256color", "screen-256color", "xterm", "vt100")
+        val labels = values.toTypedArray()
+        val checked = values.indexOf(SshSettings.terminalType(this)).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.emulator_type)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                SshSettings.setTerminalType(this, values[which])
+                dialog.dismiss()
                 rebuild()
             }
             .setNegativeButton(android.R.string.cancel, null)

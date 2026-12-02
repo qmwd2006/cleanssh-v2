@@ -28,6 +28,7 @@ internal object SshSettings {
     private const val BELL = "bell_enabled"
     private const val MARGIN = "terminal_margin_dp"
     private const val KEYBOARD = "keyboard_layout"
+    private const val TERMINAL_TYPE = "terminal_type"
 
     const val FONT_SIZE_MIN_DP = 8
     const val FONT_SIZE_MAX_DP = 24
@@ -98,6 +99,13 @@ internal object SshSettings {
 
     fun setKeyboardLayout(context: Context, layout: KeyboardLayout) {
         prefs(context).edit { putString(KEYBOARD, layout.key) }
+    }
+
+    fun terminalType(context: Context): String =
+        prefs(context).getString(TERMINAL_TYPE, "xterm-256color") ?: "xterm-256color"
+
+    fun setTerminalType(context: Context, value: String) {
+        prefs(context).edit { putString(TERMINAL_TYPE, value) }
     }
 
     /** Applies the persisted mode process-wide; call before activities are created. */

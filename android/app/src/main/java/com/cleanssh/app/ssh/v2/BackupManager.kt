@@ -35,7 +35,8 @@ internal object BackupManager {
                     .put("margin", SshSettings.terminalMarginDp(context))
                     .put("bell", SshSettings.bellEnabled(context))
                     .put("keyboard", SshSettings.showKeyboardOnResume(context))
-                    .put("keep_screen_on", SshSettings.keepScreenOn(context)),
+                    .put("keep_screen_on", SshSettings.keepScreenOn(context))
+                    .put("terminal_type", SshSettings.terminalType(context)),
             )
         return encrypt(payload.toString(), password)
     }
@@ -138,6 +139,10 @@ internal object BackupManager {
             SshSettings.setTerminalMarginDp(context, settings.optInt("margin", 0))
             SshSettings.setBellEnabled(context, settings.optBoolean("bell", true))
             SshSettings.setShowKeyboardOnResume(context, settings.optBoolean("keyboard", false))
+            SshSettings.setTerminalType(
+                context,
+                settings.optString("terminal_type", "xterm-256color"),
+            )
             SshSettings.setKeepScreenOn(context, settings.optBoolean("keep_screen_on", false))
             SshSettings.applyTheme(context)
         }

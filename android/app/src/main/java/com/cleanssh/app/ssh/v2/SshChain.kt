@@ -52,7 +52,7 @@ internal class SshChain(private val context: Context, private val target: SshHos
         val client = openChain()
         val opened = client.startSession()
         session = opened
-        opened.allocatePTY("xterm-256color", 80, 24, 0, 0, emptyMap<PTYMode, Int>())
+        opened.allocatePTY(SshSettings.terminalType(context), 80, 24, 0, 0, emptyMap<PTYMode, Int>())
         val started = opened.startShell()
         shell = started
         return started
