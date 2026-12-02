@@ -42,6 +42,7 @@ internal object PortForwardNotifications {
                     context,
                     notificationId(profile.id),
                     Intent(context, MainActivity::class.java)
+                        .putExtra(MainActivity.EXTRA_PAGE, "FORWARDS")
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 ),

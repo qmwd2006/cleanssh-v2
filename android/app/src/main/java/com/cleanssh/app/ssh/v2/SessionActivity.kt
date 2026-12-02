@@ -336,7 +336,7 @@ class SessionActivity : AppCompatActivity() {
             }
             false
         }
-        val overlayView = findViewById<View>(R.id.overlay)
+        val overlayView = findViewById<View>(R.id.connecting_overlay)
         overlay = overlayView
         overlayMessage = overlayView.findViewById(R.id.overlay_message)
         overlayView.findViewById<com.google.android.material.button.MaterialButton>(R.id.overlay_retry)

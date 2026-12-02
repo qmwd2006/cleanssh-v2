@@ -31,6 +31,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 class MainActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_KEEP_LIST = "keep_list"
+        const val EXTRA_PAGE = "main_page_extra"
         private const val STATE_PAGE = "main_page"
         private const val STATE_IDENTITY_TAB = "identity_tab"
     }
@@ -54,6 +55,9 @@ class MainActivity : AppCompatActivity() {
             ?.let { name -> Page.entries.firstOrNull { it.name == name } }
             ?: Page.CONNECTIONS
         identityTab = savedInstanceState?.getInt(STATE_IDENTITY_TAB, 0) ?: 0
+        page = intent?.getStringExtra(EXTRA_PAGE)
+            ?.let { name -> Page.entries.firstOrNull { it.name == name } }
+            ?: page
         val launchIntent = intent ?: Intent()
         if (intent == null) {
             AppLog.w("main", "null launch intent; savedState=${savedInstanceState != null}")
@@ -91,6 +95,11 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         if (handleShortcut(intent)) return
         if (handleDeepLink(intent)) return
+        val target = intent.getStringExtra(EXTRA_PAGE)
+            ?.let { name -> Page.entries.firstOrNull { it.name == name } }
+        if (target != null) {
+            bottomNav.selectedItemId = target.tabId
+        }
     }
 
     private fun handleShortcut(intent: Intent): Boolean {
