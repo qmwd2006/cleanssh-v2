@@ -730,6 +730,7 @@ class SessionActivity : AppCompatActivity() {
     }
 
     private fun showSwitcher() {
+        collapseSwitcher()
         val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(this)
         sheetOpen = true
         switcher.visibility = View.GONE
@@ -784,6 +785,7 @@ class SessionActivity : AppCompatActivity() {
 
     private fun showMenu(anchor: View) {
         val id = currentId ?: return
+        collapseSwitcher()
         sheetOpen = true
         switcher.visibility = View.GONE
         MenuSheet.show(
