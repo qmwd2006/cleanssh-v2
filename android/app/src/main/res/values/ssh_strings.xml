@@ -70,6 +70,7 @@
     <string name="search_connections">Search connections</string>
     <string name="connection_endpoint" translatable="false">%1$s@%2$s:%3$d</string>
     <string name="forward_for">From %1$s</string>
+    <string name="invalid_connection">Invalid Connection</string>
     <string name="forward_new">New port forward</string>
     <string name="forward_edit">Edit port forward</string>
     <string name="forward_name">Name (optional)</string>

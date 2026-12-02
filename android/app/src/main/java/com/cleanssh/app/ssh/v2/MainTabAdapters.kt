@@ -31,7 +31,12 @@ internal class ForwardRowAdapter(
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val forward = items[position]
         holder.title.text = forward.name.ifBlank { forward.summary() }
-        holder.subtitle.text = forward.summary()
+        val host = SshHostStore.find(context, forward.hostId)
+        holder.subtitle.text = if (host != null) {
+            context.getString(R.string.forward_for, host.name)
+        } else {
+            context.getString(R.string.invalid_connection)
+        }
         holder.toggle.setOnCheckedChangeListener(null)
         holder.toggle.isChecked = forward.enabled
         holder.toggle.setOnCheckedChangeListener { _, checked -> onToggle(forward, checked) }

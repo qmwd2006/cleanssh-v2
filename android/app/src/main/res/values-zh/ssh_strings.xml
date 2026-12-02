@@ -65,6 +65,7 @@
     <string name="add">添加</string>
     <string name="search_connections">搜索连接</string>
     <string name="forward_for">来自 %1$s</string>
+    <string name="invalid_connection">无效连接</string>
     <string name="forward_new">新建端口转发</string>
     <string name="forward_edit">编辑端口转发</string>
     <string name="forward_name">名称（可选）</string>
