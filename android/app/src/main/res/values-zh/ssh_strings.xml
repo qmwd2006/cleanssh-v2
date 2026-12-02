@@ -401,4 +401,5 @@
     <string name="download_directory">下载目录</string>
     <string name="about_us">关于我们</string>
     <string name="settings_ui_theme">界面主题</string>
+    <string name="send_remote_path">发送远端路径</string>
 </resources>

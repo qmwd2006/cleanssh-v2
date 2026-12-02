@@ -27,6 +27,8 @@ import kotlin.concurrent.thread
 class RemoteFilePickerActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_HOST = "host_id"
+        const val EXTRA_PICK_PATH = "pick_path"
+        const val EXTRA_RESULT_PATH = "result_path"
     }
 
     private var chain: SshChain? = null
@@ -36,6 +38,7 @@ class RemoteFilePickerActivity : AppCompatActivity() {
     private var hostId = ""
     private var destroyed = false
     private var transferId = ""
+    private var pickPath = false
     private lateinit var adapter: SftpAdapter
     private lateinit var pathView: TextView
     private lateinit var pathInput: android.widget.AutoCompleteTextView
@@ -57,6 +60,7 @@ class RemoteFilePickerActivity : AppCompatActivity() {
             isAppearanceLightNavigationBars = isLightTheme()
         }
         val host = (intent ?: Intent()).getStringExtra(EXTRA_HOST)?.let { SshHostStore.find(this, it) }
+        pickPath = (intent ?: Intent()).getBooleanExtra(EXTRA_PICK_PATH, false)
         if (host == null) {
             finish()
             return
@@ -115,6 +119,12 @@ class RemoteFilePickerActivity : AppCompatActivity() {
         adapter = SftpAdapter(this) { item ->
             if (item.directory) {
                 open(item.path)
+            } else if (pickPath) {
+                setResult(
+                    android.app.Activity.RESULT_OK,
+                    Intent().putExtra(EXTRA_RESULT_PATH, item.path),
+                )
+                finish()
             } else {
                 startActivity(
                     Intent(this, RemoteFilePreviewActivity::class.java)

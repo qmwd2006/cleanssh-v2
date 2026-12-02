@@ -89,6 +89,15 @@ class SessionActivity : AppCompatActivity() {
             if (granted) startForegroundService(Intent(this, SshSessionService::class.java))
         }
 
+    private val pickRemotePath =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode != android.app.Activity.RESULT_OK) return@registerForActivityResult
+            val path = result.data?.getStringExtra(RemoteFilePickerActivity.EXTRA_RESULT_PATH)
+            if (!path.isNullOrEmpty()) {
+                currentId?.let { hub?.session(it)?.write(path.toByteArray()) }
+            }
+        }
+
     private val hubListener = object : SshSessionHub.Listener {
         override fun onSessionsChanged() {
             if (!destroyed) render()
@@ -530,6 +539,9 @@ class SessionActivity : AppCompatActivity() {
                 MenuSheet.Item(R.drawable.ic_eye, R.string.preview_remote_file) {
                     openRemoteFiles(id)
                 },
+                MenuSheet.Item(R.drawable.ic_file, R.string.send_remote_path) {
+                    openRemotePath(id)
+                },
                 MenuSheet.Item(R.drawable.ic_file, R.string.save_transcript) {
                     showTranscript(id)
                 },
@@ -607,6 +619,19 @@ class SessionActivity : AppCompatActivity() {
         startActivity(
             Intent(this, RemoteFilePickerActivity::class.java)
                 .putExtra(RemoteFilePickerActivity.EXTRA_HOST, host.id),
+        )
+    }
+
+    private fun openRemotePath(id: Long) {
+        val host = hub?.entries()?.firstOrNull { it.id == id }?.host
+        if (host == null || SshHostStore.find(this, host.id) == null) {
+            Toast.makeText(this, R.string.remote_files_unavailable, Toast.LENGTH_SHORT).show()
+            return
+        }
+        pickRemotePath.launch(
+            Intent(this, RemoteFilePickerActivity::class.java)
+                .putExtra(RemoteFilePickerActivity.EXTRA_HOST, host.id)
+                .putExtra(RemoteFilePickerActivity.EXTRA_PICK_PATH, true),
         )
     }
 
