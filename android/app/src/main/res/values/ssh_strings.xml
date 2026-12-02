@@ -245,6 +245,7 @@
     <string name="lock_error_incorrect">Incorrect password</string>
     <string name="lock_error_short">Password must be at least 4 digits</string>
     <string name="lock_error_locked">Too many attempts. Try again in %1$d s</string>
+    <string name="tab_me">Me</string>
     <string name="connections_capital_c">Connections</string>
     <string name="identities">Identities</string>
     <string name="no_port_forwards">No Port Forwards</string>
