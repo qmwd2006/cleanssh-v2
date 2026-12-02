@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -410,47 +411,61 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(8), dp(16), dp(16))
         }
-        column.addView(meRow(getString(R.string.quick_connect), getString(R.string.me_quick_summary)) {
+        column.addView(meRow(R.drawable.ic_terminal, getString(R.string.quick_connect), getString(R.string.me_quick_summary)) {
             startActivity(Intent(this, QuickConnectActivity::class.java))
         })
-        column.addView(meRow(getString(R.string.settings_title), getString(R.string.me_settings_summary)) {
+        column.addView(meRow(R.drawable.ic_cogs, getString(R.string.settings_title), getString(R.string.me_settings_summary)) {
             startActivity(Intent(this, SettingsActivity::class.java))
         })
-        column.addView(meRow(getString(R.string.nav_snippets), getString(R.string.me_snippets_summary)) {
+        column.addView(meRow(R.drawable.ic_terminal, getString(R.string.nav_snippets), getString(R.string.me_snippets_summary)) {
             startActivity(Intent(this, ManageSnippetsActivity::class.java))
         })
-        column.addView(meRow(getString(R.string.authenticator_title), getString(R.string.me_authenticator_summary)) {
+        column.addView(meRow(R.drawable.ic_contacts, getString(R.string.authenticator_title), getString(R.string.me_authenticator_summary)) {
             startActivity(Intent(this, AuthenticatorActivity::class.java))
         })
-        column.addView(meRow(getString(R.string.logs_title), getString(R.string.me_logs_summary)) {
+        column.addView(meRow(R.drawable.ic_terminal, getString(R.string.logs_title), getString(R.string.me_logs_summary)) {
             startActivity(Intent(this, LogViewerActivity::class.java))
         })
-        column.addView(meRow(getString(R.string.about_title), getString(R.string.me_about_summary)) {
+        column.addView(meRow(R.drawable.ic_cogs, getString(R.string.about_title), getString(R.string.me_about_summary)) {
             startActivity(Intent(this, SoftwareLicensesActivity::class.java))
         })
-        column.addView(meRow(getString(R.string.me_version), "CleanSSH-V2") {
+        column.addView(meRow(R.drawable.ic_cogs, getString(R.string.me_version), "CleanSSH-V2") {
             Toast.makeText(this, R.string.me_version, Toast.LENGTH_SHORT).show()
         })
         return ScrollView(this).apply { addView(column) }
     }
 
-    private fun meRow(title: String, subtitle: String, action: () -> Unit): LinearLayout =
+    private fun meRow(icon: Int, title: String, subtitle: String, action: () -> Unit): LinearLayout =
         LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             isClickable = true
             isFocusable = true
             background = touchFeedback()
             setPadding(0, dp(14), 0, dp(14))
-            addView(TextView(this@MainActivity).apply {
-                text = title
-                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
-                setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
+            addView(ImageView(this@MainActivity).apply {
+                setImageResource(icon)
+                imageTintList = ColorStateList.valueOf(
+                    themeColor(com.google.android.material.R.attr.colorPrimary),
+                )
+                layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply {
+                    marginEnd = dp(16)
+                }
             })
-            addView(TextView(this@MainActivity).apply {
-                text = subtitle
-                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
-                setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
-                setPadding(0, dp(2), 0, 0)
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                addView(TextView(this@MainActivity).apply {
+                    text = title
+                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
+                    setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
+                })
+                addView(TextView(this@MainActivity).apply {
+                    text = subtitle
+                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+                    setPadding(0, dp(2), 0, 0)
+                })
             })
             setOnClickListener { action() }
         }
