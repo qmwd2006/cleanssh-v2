@@ -376,6 +376,14 @@ class SessionActivity : AppCompatActivity() {
             clampSwitcherToBounds(v)
             if (!switcherInitialized) applySwitcherSavedPosition(v)
         }
+        switcher.post {
+            val parent = switcher.parent as? View
+            if (parent != null) {
+                clampSwitcherToBounds(parent)
+                if (!switcherInitialized) applySwitcherSavedPosition(parent)
+                updateSwitcherVisibility()
+            }
+        }
         var downX = 0f
         var downY = 0f
         var downAt = 0L
@@ -500,7 +508,11 @@ class SessionActivity : AppCompatActivity() {
     }
 
     private fun applySwitcherSavedPosition(parent: View) {
-        if (switcherInitialized || parent.width <= 0 || parent.height <= 0) return
+        if (switcherInitialized || switcher.width <= 0 ||
+            parent.width <= 0 || parent.height <= 0
+        ) {
+            return
+        }
         val sx = SshSettings.switcherX(this)
         val sy = SshSettings.switcherY(this)
         if (sx >= 0 && sy >= 0) {
