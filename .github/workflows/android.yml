@@ -111,6 +111,10 @@ jobs:
         working-directory: android
         run: ./gradlew :app:assembleDebug :app:assembleRelease lintDebug --console=plain
 
+      - name: Print lint report
+        if: always()
+        run: cat android/app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt || true
+
       - uses: actions/upload-artifact@v7
         with:
           name: cleanssh-v2-debug-apk

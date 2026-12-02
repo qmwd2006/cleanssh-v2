@@ -1,13 +1,17 @@
 package com.cleanssh.app.ssh
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import java.io.FilterInputStream
 import java.io.FilterOutputStream
 import java.io.IOException
@@ -69,6 +73,12 @@ internal object SftpTransfer {
             builder.setContentText("$percent%")
         } else {
             builder.setProgress(0, 0, true)
+        }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
         }
         runCatching {
             NotificationManagerCompat.from(context).notify(notificationId(id), builder.build())

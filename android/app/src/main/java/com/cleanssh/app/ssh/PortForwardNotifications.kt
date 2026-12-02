@@ -1,13 +1,17 @@
 package com.cleanssh.app.ssh
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import java.util.concurrent.ConcurrentHashMap
 
 /** Active-forward notifications and stop routing. */
@@ -43,6 +47,12 @@ internal object PortForwardNotifications {
                 ),
             )
             .addAction(0, context.getString(R.string.port_forward_stop), stopIntent(context, profile.id))
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
         runCatching {
             NotificationManagerCompat.from(context).notify(notificationId(profile.id), builder.build())
         }
