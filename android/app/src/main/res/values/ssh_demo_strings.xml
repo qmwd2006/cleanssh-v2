@@ -45,11 +45,26 @@
     <string name="ssh_demo_reconnect">Reconnect</string>
     <string name="ssh_demo_terminal_failed">Cannot create a terminal.</string>
     <string name="ssh_demo_tab_number" translatable="false">%1$d</string>
-    <string name="nav_connections">Connections</string>
-    <string name="nav_forwards">Forwards</string>
-    <string name="nav_identities">Credentials</string>
+    <string name="nav_connections">Frequent Connections</string>
+    <string name="nav_forwards">Port Forwards</string>
+    <string name="nav_identities">Manage</string>
     <string name="nav_snippets">Snippets</string>
     <string name="nav_me">Me</string>
+    <string name="tab_frequent_connections">Frequent Connections</string>
+    <string name="tab_manage">Manage</string>
+    <string name="port_forwards">Port Forwards</string>
+    <string name="no_frequent_connections">No frequent connections yet</string>
+    <string name="no_frequent_connections_hint">Connections you have used will appear here</string>
+    <string name="new_connection">New Connection</string>
+    <string name="connected_once">Connected 1 time</string>
+    <string name="connected_twice">Connected 2 times</string>
+    <string name="connect">Connect</string>
+    <string name="clear_history">Clear history</string>
+    <string name="duplicate">Duplicate</string>
+    <plurals name="connected_x_times">
+        <item quantity="one">Connected %d time</item>
+        <item quantity="other">Connected %d times</item>
+    </plurals>
     <string name="add">Add</string>
     <string name="search_connections">Search connections</string>
     <string name="connection_endpoint" translatable="false">%1$s@%2$s:%3$d</string>

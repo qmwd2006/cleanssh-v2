@@ -1,14 +1,12 @@
 package com.cleanssh.app.ssh
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -20,10 +18,10 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.textfield.TextInputEditText
-import com.google.android.material.textfield.TextInputLayout
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 
 /** Phase 1 clone-style shell: toolbar, four bottom tabs and card lists. */
 class MainActivity : AppCompatActivity() {
@@ -32,10 +30,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private enum class Page(val title: Int, val tabId: Int) {
-        CONNECTIONS(R.string.nav_connections, R.id.tab_connections),
-        FORWARDS(R.string.nav_forwards, R.id.tab_forwards),
-        IDENTITIES(R.string.nav_identities, R.id.tab_identities),
-        ME(R.string.nav_me, R.id.tab_me),
+        CONNECTIONS(R.string.tab_frequent_connections, R.id.tab_connections),
+        FORWARDS(R.string.port_forwards, R.id.tab_forwards),
+        IDENTITIES(R.string.tab_manage, R.id.tab_identities),
+        ME(R.string.tab_me, R.id.tab_me),
     }
 
     private lateinit var toolbar: MaterialToolbar
@@ -47,7 +45,6 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         if (handleShortcut(intent)) return
         if (handleDeepLink(intent)) return
-        if (openTerminalIfActive()) return
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = isLightTheme()
@@ -88,7 +85,6 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         if (handleShortcut(intent)) return
         if (handleDeepLink(intent)) return
-        openTerminalIfActive()
     }
 
     private fun handleShortcut(intent: Intent): Boolean {
@@ -139,20 +135,6 @@ class MainActivity : AppCompatActivity() {
         if (::content.isInitialized) renderPage()
     }
 
-    private fun openTerminalIfActive(): Boolean {
-        if (intent.getBooleanExtra(EXTRA_KEEP_LIST, false)) return false
-        if (intent.action != Intent.ACTION_MAIN) return false
-        val active = SshSessionService.active
-        val hasActive = active?.hub?.entries()?.isNotEmpty() == true
-        // A live service with no tabs means the user closed them all; open the list even if
-        // saved-tab preferences have not been flushed yet.
-        if (active != null && !hasActive) return false
-        if (!hasActive && !hasSavedSshSessions(this)) return false
-        startActivity(Intent(this, SshTerminalActivity::class.java))
-        finish()
-        return true
-    }
-
     private fun addCurrent() {
         when (page) {
             Page.CONNECTIONS -> startActivity(Intent(this, HostEditActivity::class.java))
@@ -164,7 +146,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderPage() {
         toolbar.title = getString(page.title)
-        toolbar.menu.findItem(R.id.action_add).isVisible = page != Page.ME
+        toolbar.menu.findItem(R.id.action_add).isVisible =
+            page == Page.FORWARDS || page == Page.IDENTITIES
         bottomNav.selectedItemId = page.tabId
         content.removeAllViews()
         when (page) {
@@ -176,56 +159,108 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun connectionsPage(): android.view.View {
-        val hosts = SshHostStore.load(this)
-        val adapter = HostCardAdapter(
+        val used = SshUsageStore.recent(this, SshHostStore.load(this))
+        val adapter = FrequentHostAdapter(
             this,
-            onOpen = { host ->
-                startActivity(
-                    Intent(this, SshTerminalActivity::class.java)
-                        .putExtra(SshTerminalActivity.EXTRA_HOST, host.id),
-                )
-            },
-            onMenu = { host, anchor -> hostMenu(host, anchor) },
+            onOpen = ::openHost,
+            onLongPress = ::showHostSheet,
         )
-        adapter.submit(hosts)
-        val frame = listFrame(adapter, getString(R.string.ssh_demo_empty), hosts.isEmpty())
-        val empty = frame.getChildAt(1) as TextView
-        val searchLayout = TextInputLayout(this).apply {
-            hint = getString(R.string.search_connections)
-            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
-            setPadding(0, dp(8), 0, dp(4))
+        adapter.submit(used)
+        val list = RecyclerView(this).apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            this.adapter = adapter
+            clipToPadding = false
+            setPadding(0, dp(8), 0, dp(88))
         }
-        val search = TextInputEditText(this).apply {
-            setSingleLine()
-        }
-        searchLayout.addView(search)
-        search.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-            override fun afterTextChanged(s: Editable?) {
-                val query = s?.toString().orEmpty().trim().lowercase()
-                val filtered = if (query.isEmpty()) {
-                    hosts
-                } else {
-                    hosts.filter { host ->
-                        val credential = SshCredentialStore.find(this@MainActivity, host.credentialId)
-                        host.name.lowercase().contains(query) ||
-                            host.host.lowercase().contains(query) ||
-                            host.user.lowercase().contains(query) ||
-                            credential?.username?.lowercase()?.contains(query) == true
-                    }
-                }
-                adapter.submit(filtered)
-                empty.isVisible = filtered.isEmpty()
-            }
-        })
-        val page = LinearLayout(this).apply {
+        val empty = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), 0, dp(16), 0)
+            gravity = Gravity.CENTER
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+            addView(TextView(this@MainActivity).apply {
+                text = getString(R.string.no_frequent_connections)
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 24f)
+                setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
+                gravity = Gravity.CENTER
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = getString(R.string.no_frequent_connections_hint)
+                setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+                gravity = Gravity.CENTER
+                setPadding(0, dp(8), 0, 0)
+            })
+            isVisible = used.isEmpty()
         }
-        page.addView(searchLayout, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        page.addView(frame, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        return page
+        val fab = FloatingActionButton(this).apply {
+            setImageResource(R.drawable.ic_add)
+            contentDescription = getString(R.string.new_connection)
+            backgroundTintList = ColorStateList.valueOf(
+                themeColor(com.google.android.material.R.attr.colorSurfaceContainerHighest),
+            )
+            imageTintList = ColorStateList.valueOf(
+                themeColor(com.google.android.material.R.attr.colorOnSurface),
+            )
+            layoutParams = FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM or Gravity.END).apply {
+                setMargins(dp(16), dp(16), dp(16), dp(16))
+            }
+            setOnClickListener { startActivity(Intent(this@MainActivity, QuickConnectActivity::class.java)) }
+        }
+        return FrameLayout(this).apply {
+            addView(list, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            addView(empty, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+            addView(fab)
+        }
+    }
+
+    private fun openHost(host: SshHost) {
+        startActivity(
+            Intent(this, SshTerminalActivity::class.java)
+                .putExtra(SshTerminalActivity.EXTRA_HOST, host.id),
+        )
+    }
+
+    private fun showHostSheet(host: SshHost) {
+        val dialog = BottomSheetDialog(this)
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(8), dp(8), dp(16))
+        }
+        column.addView(TextView(this).apply {
+            text = host.name
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22f)
+            setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+        })
+        fun action(label: Int, run: () -> Unit) {
+            column.addView(TextView(this).apply {
+                text = getString(label)
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
+                setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
+                gravity = Gravity.CENTER_VERTICAL
+                minHeight = dp(56)
+                setPadding(dp(16), 0, dp(16), 0)
+                background = touchFeedback()
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    dialog.dismiss()
+                    run()
+                }
+            })
+        }
+        action(R.string.connect) { openHost(host) }
+        action(R.string.ssh_demo_edit) {
+            startActivity(
+                Intent(this, HostEditActivity::class.java)
+                    .putExtra(HostEditActivity.EXTRA_HOST, host.id),
+            )
+        }
+        action(R.string.clear_history) {
+            SshUsageStore.clear(this, host.id)
+            renderPage()
+        }
+        action(R.string.ssh_demo_delete) { confirmDelete(host) }
+        dialog.setContentView(column)
+        dialog.show()
     }
 
     private fun forwardsPage(): FrameLayout {
@@ -328,40 +363,13 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { action() }
         }
 
-    private fun hostMenu(host: SshHost, anchor: TextView) {
-        PopupMenu(this, anchor).apply {
-            menu.add(0, 1, 0, getString(R.string.ssh_demo_edit))
-            menu.add(0, 3, 1, getString(R.string.sftp_title))
-            menu.add(0, 4, 2, getString(R.string.ssh_demo_forget_key))
-            menu.add(0, 2, 3, getString(R.string.ssh_demo_delete))
-            setOnMenuItemClickListener {
-                when (it.itemId) {
-                    1 -> startActivity(
-                        Intent(this@MainActivity, HostEditActivity::class.java)
-                            .putExtra(HostEditActivity.EXTRA_HOST, host.id),
-                    )
-                    2 -> confirmDelete(host)
-                    3 -> startActivity(
-                        Intent(this@MainActivity, SftpBrowserActivity::class.java)
-                            .putExtra(SftpBrowserActivity.EXTRA_HOST, host.id),
-                    )
-                    4 -> {
-                        SshHostStore.forgetHostKey(this@MainActivity, host.id)
-                        Toast.makeText(this@MainActivity, R.string.ssh_demo_forgotten, Toast.LENGTH_SHORT).show()
-                    }
-                }
-                true
-            }
-            show()
-        }
-    }
-
     private fun confirmDelete(host: SshHost) {
         MaterialAlertDialogBuilder(this)
             .setTitle(host.name)
             .setMessage(R.string.ssh_demo_delete)
             .setPositiveButton(R.string.ssh_demo_delete) { _, _ ->
                 SshHostStore.delete(this, host)
+                SshUsageStore.clear(this, host.id)
                 renderPage()
             }
             .setNegativeButton(android.R.string.cancel, null)

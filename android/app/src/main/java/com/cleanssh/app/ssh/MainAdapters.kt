@@ -12,49 +12,6 @@ import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
 
 /** Card rows for the clone-style main shell. */
-internal class HostCardAdapter(
-    private val context: Context,
-    private val onOpen: (SshHost) -> Unit,
-    private val onMenu: (SshHost, TextView) -> Unit,
-) : RecyclerView.Adapter<HostCardAdapter.Holder>() {
-    private var items: List<SshHost> = emptyList()
-
-    fun submit(values: List<SshHost>) {
-        val old = items.size
-        items = values
-        if (old > 0) notifyItemRangeRemoved(0, old)
-        if (values.isNotEmpty()) notifyItemRangeInserted(0, values.size)
-    }
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-        val row = row(context).apply {
-            addView(icon(context, "▤"))
-            addView(textColumn(context))
-            addView(more(context))
-        }
-        return Holder(card(context).apply { addView(row) })
-    }
-
-    override fun getItemCount() = items.size
-
-    override fun onBindViewHolder(holder: Holder, position: Int) {
-        val host = items[position]
-        holder.title.text = host.name
-        val credential = SshCredentialStore.find(context, host.credentialId)
-        val user = credential?.username?.takeIf { it.isNotBlank() } ?: host.user
-        holder.subtitle.text = context.getString(R.string.connection_endpoint, user, host.host, host.port)
-        holder.itemView.setOnClickListener { onOpen(host) }
-        holder.more.setOnClickListener { onMenu(host, holder.more) }
-    }
-
-    class Holder(view: MaterialCardView) : RecyclerView.ViewHolder(view) {
-        private val row = view.getChildAt(0) as LinearLayout
-        val title: TextView = (row.getChildAt(1) as LinearLayout).getChildAt(0) as TextView
-        val subtitle: TextView = (row.getChildAt(1) as LinearLayout).getChildAt(1) as TextView
-        val more: TextView = row.getChildAt(2) as TextView
-    }
-}
-
 internal class CredentialCardAdapter(
     private val context: Context,
     private val onOpen: (SshCredential) -> Unit,
@@ -233,16 +190,6 @@ private fun textColumn(context: Context): LinearLayout = LinearLayout(context).a
         setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
         setPadding(0, dp(context, 2), 0, 0)
     })
-}
-
-private fun more(context: Context): TextView = TextView(context).apply {
-    text = "⋮"
-    gravity = Gravity.CENTER
-    setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20f)
-    setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
-    layoutParams = LinearLayout.LayoutParams(dp(context, 36), dp(context, 40))
-    isClickable = true
-    isFocusable = true
 }
 
 private fun dp(context: Context, value: Int): Int =

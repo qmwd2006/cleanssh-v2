@@ -123,7 +123,10 @@ internal class SshSessionHub(context: Context) {
         tabs.forEach { it.session?.setTheme(light) }
     }
 
-    fun open(host: SshHost): Long = add(host, persist = true)
+    fun open(host: SshHost): Long {
+        SshUsageStore.record(appContext, host.id)
+        return add(host, persist = true)
+    }
 
     private fun add(host: SshHost, persist: Boolean): Long {
         val tab = Tab(nextId++, host)
