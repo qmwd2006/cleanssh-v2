@@ -48,6 +48,14 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "2.0"
+        val gitCommit = System.getenv("GITHUB_SHA") ?: "local"
+        val buildTime = System.currentTimeMillis().toString()
+        buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
+        buildConfigField("String", "BUILD_TIME", "\"$buildTime\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     signingConfigs {

@@ -60,7 +60,18 @@ class CleansshApplication : Application() {
     }
 
     private fun writeCrash(error: Throwable) {
-        val text = Log.getStackTraceString(error)
+        val time = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS Z", java.util.Locale.US)
+            .format(java.util.Date())
+        val header = buildString {
+            appendLine("==== CleanSSH-V2 crash ====")
+            appendLine("time: $time")
+            appendLine("version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            appendLine("commit: ${BuildConfig.GIT_COMMIT}")
+            appendLine("buildTime: ${BuildConfig.BUILD_TIME}")
+            appendLine("package: ${packageName}")
+            appendLine("==== stack trace ====")
+        }
+        val text = header + Log.getStackTraceString(error)
         runCatching { File(filesDir, "crash.txt").writeText(text) }
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, "cleanssh-crash-${System.currentTimeMillis()}.txt")
