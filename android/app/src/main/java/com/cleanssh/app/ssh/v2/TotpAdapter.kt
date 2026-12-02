@@ -48,7 +48,9 @@ internal class TotpAdapter(
             account.period - (epoch % account.period),
         )
         holder.code.setOnClickListener { code?.let(onCopy) }
-        holder.itemView.setOnClickListener { onOpen(account) }
+        holder.itemView.setOnClickListener {
+            if (code != null) onCopy(code) else onOpen(account)
+        }
         holder.itemView.setOnLongClickListener {
             onLongPress(account)
             true

@@ -188,7 +188,7 @@ class ManageConnectionActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.credential_required_for_host, Toast.LENGTH_SHORT).show()
             return false
         }
-        if (address.isEmpty() || address.any { it.isWhitespace() }) {
+        if (!AddressValidator.isValid(address)) {
             Toast.makeText(this, R.string.invalid_address, Toast.LENGTH_SHORT).show()
             return false
         }

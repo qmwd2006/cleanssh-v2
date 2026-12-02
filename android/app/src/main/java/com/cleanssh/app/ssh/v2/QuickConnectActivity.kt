@@ -59,7 +59,7 @@ class QuickConnectActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.invalid_port, Toast.LENGTH_SHORT).show()
             return
         }
-        if (host.isBlank()) {
+        if (host.isBlank() || !AddressValidator.isValid(host)) {
             Toast.makeText(this, R.string.invalid_address, Toast.LENGTH_SHORT).show()
             return
         }

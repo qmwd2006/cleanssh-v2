@@ -168,6 +168,10 @@ class ManagePortForwardActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.forward_required, Toast.LENGTH_SHORT).show()
             return false
         }
+        if (mode != 2 && !AddressValidator.isValid(target)) {
+            Toast.makeText(this, R.string.invalid_address, Toast.LENGTH_SHORT).show()
+            return false
+        }
         val id = if (isDuplicate) UUID.randomUUID().toString() else existing?.id ?: UUID.randomUUID().toString()
         val profile = SshForwardProfile(
             id = id,
