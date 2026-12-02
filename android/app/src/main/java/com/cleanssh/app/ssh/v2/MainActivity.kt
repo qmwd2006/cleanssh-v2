@@ -147,9 +147,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderPage() {
         toolbar.title = getString(page.title)
-        toolbar.menu.findItem(R.id.action_add).isVisible =
+        toolbar.menu.findItem(R.id.action_add)?.isVisible =
             page == Page.FORWARDS || page == Page.IDENTITIES
-        bottomNav.selectedItemId = page.tabId
+        if (bottomNav.selectedItemId != page.tabId) {
+            bottomNav.selectedItemId = page.tabId
+        }
         content.removeAllViews()
         when (page) {
             Page.CONNECTIONS -> content.addView(connectionsPage())

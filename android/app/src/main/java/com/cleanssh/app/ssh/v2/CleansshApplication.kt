@@ -16,10 +16,10 @@ class CleansshApplication : Application() {
         super.onCreate()
         installCrashHandler()
         AppLog.init(this)
-        SshSettings.applyTheme(this)
-        SshCredentialStore.migrate(this)
-        SshSnippetStore.migrateHostSelections(this)
-        SshForwardStore.migrateLegacy(this)
+        runCatching { SshSettings.applyTheme(this) }
+        runCatching { SshCredentialStore.migrate(this) }
+        runCatching { SshSnippetStore.migrateHostSelections(this) }
+        runCatching { SshForwardStore.migrateLegacy(this) }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             private var started = 0
 
