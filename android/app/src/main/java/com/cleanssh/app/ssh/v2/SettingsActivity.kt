@@ -195,9 +195,10 @@ class SettingsActivity : AppCompatActivity() {
             onClick = ::chooseBellMode,
         )
         items += Entry.Row(
-            getString(R.string.keyboard_bar),
-            keyboardLabel(SshSettings.keyboardLayout(this)),
-            onClick = ::chooseKeyboard,
+            getString(R.string.tap_terminal_keyboard),
+            switch = true,
+            checked = SshSettings.tapTerminalShowsKeyboard(this),
+            onToggle = { SshSettings.setTapTerminalShowsKeyboard(this, it) },
         )
         items += Entry.Row(
             getString(R.string.show_keyboard_on_resume),
@@ -206,10 +207,10 @@ class SettingsActivity : AppCompatActivity() {
             onToggle = { SshSettings.setShowKeyboardOnResume(this, it) },
         )
         items += Entry.Row(
-            getString(R.string.tap_terminal_keyboard),
+            getString(R.string.fab_expand),
             switch = true,
-            checked = SshSettings.tapTerminalShowsKeyboard(this),
-            onToggle = { SshSettings.setTapTerminalShowsKeyboard(this, it) },
+            checked = SshSettings.fabExpand(this),
+            onToggle = { SshSettings.setFabExpand(this, it) },
         )
         items += Entry.Row(
             getString(R.string.lock_terminal_height),
@@ -222,12 +223,6 @@ class SettingsActivity : AppCompatActivity() {
             switch = true,
             checked = SshSettings.keepScreenOn(this),
             onToggle = { SshSettings.setKeepScreenOn(this, it) },
-        )
-        items += Entry.Row(
-            getString(R.string.fab_expand),
-            switch = true,
-            checked = SshSettings.fabExpand(this),
-            onToggle = { SshSettings.setFabExpand(this, it) },
         )
 
         items += Entry.Header(getString(R.string.about_us))
