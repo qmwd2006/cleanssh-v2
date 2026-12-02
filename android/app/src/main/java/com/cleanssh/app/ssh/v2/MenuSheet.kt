@@ -20,9 +20,15 @@ internal object MenuSheet {
         val action: () -> Unit,
     )
 
-    fun show(activity: AppCompatActivity, title: String, items: List<Item>) {
+    fun show(
+        activity: AppCompatActivity,
+        title: String,
+        items: List<Item>,
+        onDismiss: (() -> Unit)? = null,
+    ) {
         if (activity.isFinishing || activity.isDestroyed) return
         val dialog = BottomSheetDialog(activity)
+        dialog.setOnDismissListener { onDismiss?.invoke() }
         val content = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(activity.dp(8), activity.dp(8), activity.dp(8), activity.dp(16))

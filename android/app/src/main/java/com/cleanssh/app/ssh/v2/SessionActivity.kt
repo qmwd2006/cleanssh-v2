@@ -700,6 +700,10 @@ class SessionActivity : AppCompatActivity() {
 
     private fun showSwitcher() {
         val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        switcher.visibility = View.GONE
+        dialog.setOnDismissListener {
+            if (!isFinishing && !isDestroyed) switcher.visibility = View.VISIBLE
+        }
         val view = layoutInflater.inflate(R.layout.session_switcher, FrameLayout(this), false)
         dialog.setContentView(view)
         val list = view.findViewById<LinearLayout>(R.id.sessions)
@@ -747,6 +751,7 @@ class SessionActivity : AppCompatActivity() {
 
     private fun showMenu(anchor: View) {
         val id = currentId ?: return
+        switcher.visibility = View.GONE
         MenuSheet.show(
             this,
             getString(R.string.terminal),
@@ -796,6 +801,9 @@ class SessionActivity : AppCompatActivity() {
                 },
                 MenuSheet.Item(R.drawable.ic_clear, R.string.ssh_close_tab) { closeTab(id) },
             ),
+            onDismiss = {
+                if (!isFinishing && !isDestroyed) switcher.visibility = View.VISIBLE
+            },
         )
     }
 
