@@ -1,6 +1,7 @@
 package com.cleanssh.app.ssh.v2
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
@@ -189,6 +190,7 @@ class SessionActivity : AppCompatActivity() {
         resources.displayMetrics,
     )
 
+    @SuppressLint("ClickableViewAccessibility")
     private fun buildUi() {
         setContentView(R.layout.activity_session)
         val tabHost = findViewById<FrameLayout>(R.id.tab_bar_host)
