@@ -254,6 +254,7 @@
     <string name="show_hidden_files">显示隐藏文件</string>
     <string name="remote_path_hint">远程路径</string>
     <string name="preview_copy_path">复制路径</string>
+    <string name="preview_copied">已复制</string>
     <string name="preview_copy_all">复制全部</string>
     <string name="preview_reload">重新加载</string>
     <string name="preview_toggle_wrap">切换自动换行</string>

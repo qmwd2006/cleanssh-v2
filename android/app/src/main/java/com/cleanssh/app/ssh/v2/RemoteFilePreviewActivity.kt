@@ -267,7 +267,7 @@ class RemoteFilePreviewActivity : AppCompatActivity() {
         if (value.isEmpty()) return
         val manager = getSystemService(ClipboardManager::class.java)
         manager.setPrimaryClip(ClipData.newPlainText(remoteName, value))
-        Toast.makeText(this, R.string.totp_copied, Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, R.string.preview_copied, Toast.LENGTH_SHORT).show()
     }
 
     private fun startHttpShare() {
