@@ -313,6 +313,7 @@
     <string name="credential_required">名称、用户名以及密码或私钥为必填项。</string>
     <string name="credential_delete">删除凭据</string>
     <string name="credential_delete_confirm">删除此凭据？使用它的连接将无法登录。</string>
+    <string name="credential_delete_confirm_linked">有 %1$d 个连接正在使用此凭据，删除后它们将无法连接。</string>
     <string name="credential_select">选择凭据</string>
     <string name="credential_none">未选择凭据</string>
     <string name="credential_missing">凭据已丢失</string>

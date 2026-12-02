@@ -657,9 +657,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun confirmDeleteCredential(credential: SshCredential) {
+        val linked = SshHostStore.load(this).count { it.credentialId == credential.id }
         MaterialAlertDialogBuilder(this)
             .setTitle(credential.name)
-            .setMessage(R.string.credential_delete_confirm)
+            .setMessage(
+                if (linked > 0) {
+                    getString(R.string.credential_delete_confirm_linked, linked)
+                } else {
+                    getString(R.string.credential_delete_confirm)
+                },
+            )
             .setPositiveButton(R.string.credential_delete) { _, _ ->
                 SshCredentialStore.delete(this, credential.id)
                 credential.snippetId.takeIf { it.isNotBlank() }?.let { SshSnippetStore.delete(this, it) }

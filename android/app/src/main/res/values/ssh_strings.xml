@@ -318,6 +318,7 @@
     <string name="credential_required">Name, username and a password or private key are required.</string>
     <string name="credential_delete">Delete credential</string>
     <string name="credential_delete_confirm">Delete this credential? Connections using it will lose access.</string>
+    <string name="credential_delete_confirm_linked">%1$d connection(s) use this credential. Deleting it will break them.</string>
     <string name="credential_select">Select credential</string>
     <string name="credential_none">No credential selected</string>
     <string name="credential_missing">Credential missing</string>
