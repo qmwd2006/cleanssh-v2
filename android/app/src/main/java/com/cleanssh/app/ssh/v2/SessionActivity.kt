@@ -117,8 +117,9 @@ class SessionActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = isLightTheme()
             isAppearanceLightNavigationBars = isLightTheme()
         }
-        val requestedId = intent.getStringExtra(EXTRA_HOST)
-        requestedHost = quickHost(intent) ?: requestedId?.let { SshHostStore.find(this, it) }
+        val launchIntent = intent ?: Intent()
+        val requestedId = launchIntent.getStringExtra(EXTRA_HOST)
+        requestedHost = quickHost(launchIntent) ?: requestedId?.let { SshHostStore.find(this, it) }
         buildUi()
         requestNotificationPermission()
         val serviceIntent = Intent(this, SshSessionService::class.java)

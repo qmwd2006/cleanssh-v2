@@ -32,6 +32,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_KEEP_LIST = "keep_list"
         private const val STATE_PAGE = "main_page"
+        private const val STATE_IDENTITY_TAB = "identity_tab"
     }
 
     private enum class Page(val title: Int, val tabId: Int) {
@@ -45,14 +46,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var content: FrameLayout
     private lateinit var bottomNav: BottomNavigationView
     private var page = Page.CONNECTIONS
+    private var identityTab = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         page = savedInstanceState?.getString(STATE_PAGE)
             ?.let { name -> Page.entries.firstOrNull { it.name == name } }
             ?: Page.CONNECTIONS
-        if (handleShortcut(intent)) return
-        if (handleDeepLink(intent)) return
+        identityTab = savedInstanceState?.getInt(STATE_IDENTITY_TAB, 0) ?: 0
+        val launchIntent = intent ?: Intent()
+        if (handleShortcut(launchIntent)) return
+        if (handleDeepLink(launchIntent)) return
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = isLightTheme()
@@ -137,6 +141,7 @@ class MainActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_PAGE, page.name)
+        outState.putInt(STATE_IDENTITY_TAB, identityTab)
     }
 
     private fun renderPage() {
@@ -446,13 +451,20 @@ class MainActivity : AppCompatActivity() {
             body.addView(fab)
         }
         tabs.addOnTabSelectedListener(object : com.google.android.material.tabs.TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: com.google.android.material.tabs.TabLayout.Tab) = render(tab.position)
+            override fun onTabSelected(tab: com.google.android.material.tabs.TabLayout.Tab) {
+                identityTab = tab.position
+                render(tab.position)
+            }
             override fun onTabUnselected(tab: com.google.android.material.tabs.TabLayout.Tab) = Unit
             override fun onTabReselected(tab: com.google.android.material.tabs.TabLayout.Tab) = Unit
         })
         root.addView(tabs)
         root.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        render(0)
+        if (tabs.selectedTabPosition != identityTab) {
+            tabs.getTabAt(identityTab)?.select()
+        } else {
+            render(identityTab)
+        }
         return FrameLayout(this).apply { addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)) }
     }
 

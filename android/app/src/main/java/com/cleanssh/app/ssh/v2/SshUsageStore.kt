@@ -40,4 +40,34 @@ internal object SshUsageStore {
                 .thenBy { it.first.name },
         )
     }
+
+    fun snapshot(context: Context): org.json.JSONObject {
+        val out = org.json.JSONObject()
+        val ids = mutableSetOf<String>()
+        prefs(context).all.keys.forEach { key ->
+            when {
+                key.startsWith(COUNT_PREFIX) -> ids += key.removePrefix(COUNT_PREFIX)
+                key.startsWith(LAST_PREFIX) -> ids += key.removePrefix(LAST_PREFIX)
+            }
+        }
+        ids.forEach { id ->
+            out.put(
+                id,
+                org.json.JSONObject()
+                    .put("count", count(context, id))
+                    .put("last", prefs(context).getLong(LAST_PREFIX + id, 0L)),
+            )
+        }
+        return out
+    }
+
+    fun restore(context: Context, json: org.json.JSONObject) {
+        val edit = prefs(context).edit().clear()
+        json.keys().forEach { id ->
+            val entry = json.optJSONObject(id) ?: return@forEach
+            edit.putInt(COUNT_PREFIX + id, entry.optInt("count", 0))
+            edit.putLong(LAST_PREFIX + id, entry.optLong("last", 0L))
+        }
+        edit.apply()
+    }
 }

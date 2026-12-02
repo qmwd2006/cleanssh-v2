@@ -74,9 +74,10 @@ class RemoteFilePreviewActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = isLightTheme()
             isAppearanceLightNavigationBars = isLightTheme()
         }
-        val host = intent.getStringExtra(EXTRA_HOST)?.let { SshHostStore.find(this, it) }
-        val remote = intent.getStringExtra(EXTRA_PATH)
-        val name = intent.getStringExtra(EXTRA_NAME) ?: remote?.substringAfterLast('/')
+        val launchIntent = intent ?: Intent()
+        val host = launchIntent.getStringExtra(EXTRA_HOST)?.let { SshHostStore.find(this, it) }
+        val remote = launchIntent.getStringExtra(EXTRA_PATH)
+        val name = launchIntent.getStringExtra(EXTRA_NAME) ?: remote?.substringAfterLast('/')
         if (host == null || remote.isNullOrBlank() || name.isNullOrBlank()) {
             finish()
             return

@@ -2,6 +2,7 @@ package com.cleanssh.app.ssh.v2
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
@@ -62,8 +63,9 @@ class ManageIdentityActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = isLightTheme()
             isAppearanceLightNavigationBars = isLightTheme()
         }
-        isDuplicate = intent.getBooleanExtra(EXTRA_DUPLICATE, false)
-        existing = intent.getStringExtra(EXTRA_CREDENTIAL)?.let { id ->
+        val launchIntent = intent ?: Intent()
+        isDuplicate = launchIntent.getBooleanExtra(EXTRA_DUPLICATE, false)
+        existing = launchIntent.getStringExtra(EXTRA_CREDENTIAL)?.let { id ->
             SshCredentialStore.load(this).firstOrNull { it.id == id }
         }
         snippetId = existing?.snippetId.orEmpty()

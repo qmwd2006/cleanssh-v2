@@ -1,5 +1,6 @@
 package com.cleanssh.app.ssh.v2
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -27,7 +28,8 @@ class SnippetEditorActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = isLightTheme()
             isAppearanceLightNavigationBars = isLightTheme()
         }
-        existing = intent.getStringExtra(EXTRA_SNIPPET)?.let { id ->
+        val launchIntent = intent ?: Intent()
+        existing = launchIntent.getStringExtra(EXTRA_SNIPPET)?.let { id ->
             SshSnippetStore.load(this).firstOrNull { it.id == id }
         }
         setContentView(R.layout.activity_snippet_editor)
@@ -46,7 +48,7 @@ class SnippetEditorActivity : AppCompatActivity() {
         nameField = findViewById(R.id.name)
         commandField = findViewById(R.id.command)
         nameField.setText(existing?.name.orEmpty())
-        val prefill = intent.getStringExtra(EXTRA_COMMAND).orEmpty()
+        val prefill = launchIntent.getStringExtra(EXTRA_COMMAND).orEmpty()
         commandField.setText(existing?.command ?: prefill)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(

@@ -217,6 +217,11 @@ class SettingsActivity : AppCompatActivity() {
 
         items += Entry.Header(getString(R.string.about_title))
         items += Entry.Row(
+            getString(R.string.components_and_licenses),
+            getString(R.string.licenses_summary),
+            onClick = { startActivity(Intent(this, SoftwareLicensesActivity::class.java)) },
+        )
+        items += Entry.Row(
             getString(R.string.application_version),
             getString(R.string.app_version_format, getString(R.string.app_name), versionName()),
         )

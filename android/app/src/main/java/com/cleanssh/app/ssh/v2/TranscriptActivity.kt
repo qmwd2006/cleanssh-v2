@@ -2,6 +2,7 @@ package com.cleanssh.app.ssh.v2
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.TextView
@@ -34,8 +35,9 @@ class TranscriptActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = isLightTheme()
             isAppearanceLightNavigationBars = isLightTheme()
         }
-        val path = intent.getStringExtra(EXTRA_PATH)
-        val name = intent.getStringExtra(EXTRA_NAME) ?: "transcript.txt"
+        val launchIntent = intent ?: Intent()
+        val path = launchIntent.getStringExtra(EXTRA_PATH)
+        val name = launchIntent.getStringExtra(EXTRA_NAME) ?: "transcript.txt"
         val source = path?.let(::File)
         if (source == null || !source.exists()) {
             finish()

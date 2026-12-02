@@ -1,5 +1,6 @@
 package com.cleanssh.app.ssh.v2
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -27,7 +28,7 @@ class ViewLicenseActivity : AppCompatActivity() {
         toolbar.title = getString(R.string.view_license)
         toolbar.setNavigationOnClickListener { finish() }
         val text = findViewById<TextView>(R.id.license_text)
-        val resourceId = intent.getIntExtra(EXTRA_LICENSE_RESOURCE, 0)
+        val resourceId = (intent ?: Intent()).getIntExtra(EXTRA_LICENSE_RESOURCE, 0)
         if (resourceId == 0) {
             text.setText(R.string.could_not_load_license)
             return

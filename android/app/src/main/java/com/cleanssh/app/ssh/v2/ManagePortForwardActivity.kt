@@ -1,5 +1,6 @@
 package com.cleanssh.app.ssh.v2
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
@@ -47,8 +48,9 @@ class ManagePortForwardActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = isLightTheme()
             isAppearanceLightNavigationBars = isLightTheme()
         }
-        isDuplicate = intent.getBooleanExtra(EXTRA_DUPLICATE, false)
-        existing = intent.getStringExtra(EXTRA_FORWARD)?.let { id ->
+        val launchIntent = intent ?: Intent()
+        isDuplicate = launchIntent.getBooleanExtra(EXTRA_DUPLICATE, false)
+        existing = launchIntent.getStringExtra(EXTRA_FORWARD)?.let { id ->
             SshForwardStore.load(this).firstOrNull { it.id == id }
         }
         hosts = SshHostStore.load(this)

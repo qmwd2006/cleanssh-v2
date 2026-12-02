@@ -31,10 +31,11 @@ class QuickConnectActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = isLightTheme()
             isAppearanceLightNavigationBars = isLightTheme()
         }
+        val launchIntent = intent ?: Intent()
         setContentView(R.layout.activity_quick_connect)
         findViewById<MaterialToolbar>(R.id.toolbar).setNavigationOnClickListener { finish() }
         val hostField = findViewById<TextInputEditText>(R.id.host)
-        hostField.setText(intent.getStringExtra(EXTRA_HOST).orEmpty())
+        hostField.setText(launchIntent.getStringExtra(EXTRA_HOST).orEmpty())
         findViewById<com.google.android.material.button.MaterialButton>(R.id.connect).setOnClickListener {
             connect(hostField.text.toString())
         }

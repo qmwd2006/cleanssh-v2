@@ -1,6 +1,7 @@
 package com.cleanssh.app.ssh.v2
 
 import android.content.ClipboardManager
+import android.content.Intent
 import android.os.Bundle
 import android.widget.ArrayAdapter
 import android.widget.Spinner
@@ -38,7 +39,8 @@ class AddAuthenticatorActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = isLightTheme()
             isAppearanceLightNavigationBars = isLightTheme()
         }
-        existing = intent.getStringExtra(EXTRA_ACCOUNT)?.let { id ->
+        val launchIntent = intent ?: Intent()
+        existing = launchIntent.getStringExtra(EXTRA_ACCOUNT)?.let { id ->
             TotpStore.load(this).firstOrNull { it.id == id }
         }
         setContentView(R.layout.activity_add_authenticator)

@@ -18,15 +18,27 @@ import kotlin.concurrent.thread
 class ReceiveShareActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val uris = when (intent.action) {
+        val launchIntent = intent ?: Intent()
+        val uris = when (launchIntent.action) {
             Intent.ACTION_SEND ->
-                listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+                listOfNotNull(IntentCompat.getParcelableExtra(launchIntent, Intent.EXTRA_STREAM, Uri::class.java))
             Intent.ACTION_SEND_MULTIPLE ->
-                IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
-            Intent.ACTION_VIEW -> listOfNotNull(intent.data)
+                IntentCompat.getParcelableArrayListExtra(launchIntent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+            Intent.ACTION_VIEW -> listOfNotNull(launchIntent.data)
             else -> emptyList()
         }.distinct()
         if (uris.isEmpty()) {
+            val sharedText = launchIntent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+            if (launchIntent.action == Intent.ACTION_SEND && !sharedText.isNullOrEmpty()) {
+                thread(isDaemon = true, name = "cleanssh-share-save") {
+                    val result = runCatching { saveText(sharedText) }
+                    report(
+                        if (result.isSuccess) 1 else 0,
+                        result.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName },
+                    )
+                }
+                return
+            }
             Toast.makeText(this, R.string.share_none, Toast.LENGTH_SHORT).show()
             finish()
             return
@@ -39,18 +51,54 @@ class ReceiveShareActivity : AppCompatActivity() {
                     .onSuccess { saved++ }
                     .onFailure { if (error == null) error = it.message ?: it.javaClass.simpleName }
             }
-            runOnUiThread {
-                if (saved > 0) {
-                    Toast.makeText(this, R.string.share_saved, Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(
-                        this,
-                        getString(R.string.share_failed, error.orEmpty()),
-                        Toast.LENGTH_LONG,
-                    ).show()
-                }
-                finish()
+            report(saved, error)
+        }
+    }
+
+    private fun report(saved: Int, error: String?) {
+        runOnUiThread {
+            if (saved > 0) {
+                Toast.makeText(this, R.string.share_saved, Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(
+                    this,
+                    getString(R.string.share_failed, error.orEmpty()),
+                    Toast.LENGTH_LONG,
+                ).show()
             }
+            finish()
+        }
+    }
+
+    private fun saveText(text: String) {
+        val name = "shared-${System.currentTimeMillis()}.txt"
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        val tree = SshSettings.downloadTreeUri(this)
+        if (tree.isNotBlank()) {
+            val root = DocumentFile.fromTreeUri(this, tree.toUri())
+                ?: error("download folder is unavailable")
+            val file = root.createFile("text/plain", uniqueName(root, name)) ?: error("cannot create file")
+            contentResolver.openOutputStream(file.uri)?.use { it.write(bytes) }
+                ?: error("cannot open destination")
+            return
+        }
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, name)
+            put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            put(MediaStore.Downloads.IS_PENDING, 1)
+        }
+        val target = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: error("cannot create download")
+        try {
+            contentResolver.openOutputStream(target)?.use { it.write(bytes) }
+                ?: error("cannot open destination")
+            values.clear()
+            values.put(MediaStore.Downloads.IS_PENDING, 0)
+            contentResolver.update(target, values, null, null)
+        } catch (e: Exception) {
+            contentResolver.delete(target, null, null)
+            throw e
         }
     }
 

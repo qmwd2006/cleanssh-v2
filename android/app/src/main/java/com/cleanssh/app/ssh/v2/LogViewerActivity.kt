@@ -71,6 +71,25 @@ class LogViewerActivity : AppCompatActivity() {
         val error = if (light) 0xFFCC0000.toInt() else 0xFFFF4444.toInt()
         val warn = if (light) 0xFF8A5200.toInt() else 0xFFFFB300.toInt()
         val info = if (light) 0xFF0B8A0B.toInt() else 0xFF44BB44.toInt()
+        val version = runCatching {
+            packageManager.getPackageInfo(packageName, 0).versionName
+        }.getOrNull().orEmpty()
+        val header = listOf(
+            "CleanSSH-V2 $version",
+            "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · " +
+                "Android ${android.os.Build.VERSION.RELEASE} (${android.os.Build.VERSION.SDK_INT})",
+            "",
+        )
+        header.forEach { line ->
+            val start = builder.length
+            builder.append(line).append('\n')
+            builder.setSpan(
+                ForegroundColorSpan(info),
+                start,
+                builder.length,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+        }
         lines.forEachIndexed { index, line ->
             val start = builder.length
             builder.append(line)

@@ -56,7 +56,7 @@ class RemoteFilePickerActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = isLightTheme()
             isAppearanceLightNavigationBars = isLightTheme()
         }
-        val host = intent.getStringExtra(EXTRA_HOST)?.let { SshHostStore.find(this, it) }
+        val host = (intent ?: Intent()).getStringExtra(EXTRA_HOST)?.let { SshHostStore.find(this, it) }
         if (host == null) {
             finish()
             return

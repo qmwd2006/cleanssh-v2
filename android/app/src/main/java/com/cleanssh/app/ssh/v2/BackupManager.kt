@@ -27,6 +27,7 @@ internal object BackupManager {
             .put("snippets", snippets(context))
             .put("forwards", forwards(context))
             .put("totp", totp(context))
+            .put("usage", SshUsageStore.snapshot(context))
             .put(
                 "settings",
                 JSONObject()
@@ -37,6 +38,8 @@ internal object BackupManager {
                     .put("keyboard", SshSettings.showKeyboardOnResume(context))
                     .put("keep_screen_on", SshSettings.keepScreenOn(context))
                     .put("terminal_type", SshSettings.terminalType(context))
+                    .put("terminal_theme", SshSettings.terminalThemeIndex(context))
+                    .put("keyboard_layout", SshSettings.keyboardLayout(context).key)
                     .put("horizontal_swipe", SshSettings.horizontalSwipe(context)),
             )
         return encrypt(payload.toString(), password)
@@ -133,6 +136,7 @@ internal object BackupManager {
         SshSnippetStore.replaceAll(context, snippets)
         SshForwardStore.replaceAll(context, forwards)
         TotpStore.replaceAll(context, totp)
+        json.optJSONObject("usage")?.let { SshUsageStore.restore(context, it) }
         json.optJSONObject("settings")?.let { settings ->
             SshSettings.ThemeMode.entries.firstOrNull { it.key == settings.optString("theme") }
                 ?.let { SshSettings.setThemeMode(context, it) }
@@ -144,6 +148,10 @@ internal object BackupManager {
                 context,
                 settings.optString("terminal_type", "xterm-256color"),
             )
+            SshSettings.setTerminalThemeIndex(context, settings.optInt("terminal_theme", -1))
+            SshSettings.KeyboardLayout.entries
+                .firstOrNull { it.key == settings.optString("keyboard_layout") }
+                ?.let { SshSettings.setKeyboardLayout(context, it) }
             SshSettings.setKeepScreenOn(context, settings.optBoolean("keep_screen_on", false))
             SshSettings.setHorizontalSwipe(context, settings.optBoolean("horizontal_swipe", true))
             SshSettings.applyTheme(context)

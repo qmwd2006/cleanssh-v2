@@ -1,5 +1,6 @@
 package com.cleanssh.app.ssh.v2
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.ArrayAdapter
 import android.widget.Spinner
@@ -48,8 +49,9 @@ class ManageConnectionActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = isLightTheme()
             isAppearanceLightNavigationBars = isLightTheme()
         }
-        isDuplicate = intent.getBooleanExtra(EXTRA_DUPLICATE, false)
-        existing = intent.getStringExtra(EXTRA_HOST)?.let { SshHostStore.find(this, it) }
+        val launchIntent = intent ?: Intent()
+        isDuplicate = launchIntent.getBooleanExtra(EXTRA_DUPLICATE, false)
+        existing = launchIntent.getStringExtra(EXTRA_HOST)?.let { SshHostStore.find(this, it) }
         selectedCredentialId = existing?.credentialId.orEmpty()
         selectedSnippetId = existing?.snippetIds?.firstOrNull().orEmpty()
         setContentView(R.layout.activity_manage_connection)
