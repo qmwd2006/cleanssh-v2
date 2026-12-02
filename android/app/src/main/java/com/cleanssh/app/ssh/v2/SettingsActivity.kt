@@ -510,7 +510,7 @@ class SettingsActivity : AppCompatActivity() {
             .setView(column)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val password = input.text.toString()
-                if (password.length < 6) {
+                if (password.length < 8) {
                     Toast.makeText(this, R.string.backup_password_short, Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }

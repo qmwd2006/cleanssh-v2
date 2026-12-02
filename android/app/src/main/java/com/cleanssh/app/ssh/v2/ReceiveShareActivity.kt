@@ -62,7 +62,7 @@ class ReceiveShareActivity : AppCompatActivity() {
         if (tree.isNotBlank()) {
             val root = DocumentFile.fromTreeUri(this, tree.toUri())
                 ?: error("download folder is unavailable")
-            val file = root.createFile(mime, name) ?: error("cannot create file")
+            val file = root.createFile(mime, uniqueName(root, name)) ?: error("cannot create file")
             contentResolver.openOutputStream(file.uri)?.use { output ->
                 contentResolver.openInputStream(uri)?.use { input -> input.copyTo(output) }
                     ?: error("cannot read shared file")
@@ -88,6 +88,19 @@ class ReceiveShareActivity : AppCompatActivity() {
         } catch (e: Exception) {
             contentResolver.delete(target, null, null)
             throw e
+        }
+    }
+
+    private fun uniqueName(root: DocumentFile, name: String): String {
+        if (root.findFile(name) == null) return name
+        val dot = name.lastIndexOf('.')
+        val base = if (dot > 0) name.substring(0, dot) else name
+        val extension = if (dot > 0) name.substring(dot) else ""
+        var index = 1
+        while (true) {
+            val candidate = "$base ($index)$extension"
+            if (root.findFile(candidate) == null) return candidate
+            index++
         }
     }
 

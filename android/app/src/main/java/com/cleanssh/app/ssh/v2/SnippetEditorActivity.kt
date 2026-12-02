@@ -13,6 +13,7 @@ import com.google.android.material.textfield.TextInputEditText
 class SnippetEditorActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_SNIPPET = "snippet_id"
+        const val EXTRA_COMMAND = "snippet_command"
     }
 
     private var existing: SshSnippet? = null
@@ -45,7 +46,8 @@ class SnippetEditorActivity : AppCompatActivity() {
         nameField = findViewById(R.id.name)
         commandField = findViewById(R.id.command)
         nameField.setText(existing?.name.orEmpty())
-        commandField.setText(existing?.command.orEmpty())
+        val prefill = intent.getStringExtra(EXTRA_COMMAND).orEmpty()
+        commandField.setText(existing?.command ?: prefill)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),

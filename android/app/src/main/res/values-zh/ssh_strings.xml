@@ -166,7 +166,7 @@
     <string name="backup_create">创建加密备份</string>
     <string name="backup_restore">恢复备份</string>
     <string name="backup_password">备份口令</string>
-    <string name="backup_password_short">至少 6 个字符。</string>
+    <string name="backup_password_short">至少 8 个字符。</string>
     <string name="backup_saved">备份已保存。</string>
     <string name="backup_restored">备份已恢复。</string>
     <string name="backup_failed">备份失败：%1$s</string>

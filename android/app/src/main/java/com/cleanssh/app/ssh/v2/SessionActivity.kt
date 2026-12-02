@@ -631,7 +631,11 @@ class SessionActivity : AppCompatActivity() {
     private fun showSnippets(id: Long) {
         val items = mutableListOf(
             MenuSheet.Item(R.drawable.ic_add, R.string.snippet_new) {
-                startActivity(Intent(this, SnippetEditorActivity::class.java))
+                val text = transcriptText(id).orEmpty().trim().take(64 * 1024)
+                startActivity(
+                    Intent(this, SnippetEditorActivity::class.java)
+                        .putExtra(SnippetEditorActivity.EXTRA_COMMAND, text),
+                )
             },
         )
         SshSnippetStore.load(this)

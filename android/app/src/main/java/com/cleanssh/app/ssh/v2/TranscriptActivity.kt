@@ -1,5 +1,7 @@
 package com.cleanssh.app.ssh.v2
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.net.Uri
 import android.os.Bundle
 import android.widget.TextView
@@ -46,11 +48,16 @@ class TranscriptActivity : AppCompatActivity() {
         toolbar.setNavigationOnClickListener { finish() }
         toolbar.inflateMenu(R.menu.transcript_actions)
         toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.action_save) {
-                save.launch(name)
-                true
-            } else {
-                false
+            when (item.itemId) {
+                R.id.action_save -> {
+                    save.launch(name)
+                    true
+                }
+                R.id.action_copy -> {
+                    copy()
+                    true
+                }
+                else -> false
             }
         }
         findViewById<TextView>(R.id.transcript_content).text = content.ifEmpty { getString(R.string.transcript_empty) }
@@ -61,6 +68,20 @@ class TranscriptActivity : AppCompatActivity() {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsetsCompat.CONSUMED
         }
+    }
+
+    private fun copy() {
+        val view = findViewById<TextView>(R.id.transcript_content)
+        val start = view.selectionStart
+        val end = view.selectionEnd
+        val text = if (start in 0..end && end <= content.length && start != end) {
+            content.substring(start, end)
+        } else {
+            content
+        }
+        val manager = getSystemService(ClipboardManager::class.java)
+        manager.setPrimaryClip(ClipData.newPlainText(getString(R.string.transcript_title), text))
+        Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
     }
 
     private fun write(uri: Uri) {

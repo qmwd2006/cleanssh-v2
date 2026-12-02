@@ -186,7 +186,11 @@ class ManageConnectionActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.credential_required_for_host, Toast.LENGTH_SHORT).show()
             return false
         }
-        if (address.isEmpty() || user.isEmpty()) {
+        if (address.isEmpty() || address.any { it.isWhitespace() }) {
+            Toast.makeText(this, R.string.invalid_address, Toast.LENGTH_SHORT).show()
+            return false
+        }
+        if (user.isEmpty()) {
             Toast.makeText(this, R.string.ssh_required, Toast.LENGTH_SHORT).show()
             return false
         }
