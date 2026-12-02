@@ -413,4 +413,7 @@
     <string name="settings_ui_theme">UI theme</string>
     <string name="send_remote_path">Send remote path</string>
     <string name="send_file_to_remote">Send file to remote</string>
+    <string name="session_switcher_btn_desc">Terminal actions; long press to return to the connection list</string>
+    <string name="switch_connection">Switch connection</string>
+    <string name="session_menu">Session menu</string>
 </resources>

@@ -287,25 +287,25 @@ class SessionActivity : AppCompatActivity() {
         extraKeys = ExtraKeysView(this, Keys(), SshSettings.keyboardLayout(this))
         tabBar.visibility = View.GONE
         switcher = TextView(this).apply {
-            text = "⇄"
+            text = "⋮"
             gravity = Gravity.CENTER
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22f)
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
             background = AppCompatResources.getDrawable(this@SessionActivity, R.drawable.bg_session_switcher)
-            contentDescription = getString(R.string.ssh_tabs)
+            contentDescription = getString(R.string.session_switcher_btn_desc)
             elevation = dp(4).toFloat()
             isClickable = true
             isFocusable = true
         }
         subSwitch = TextView(this).apply {
-            text = "⇄"
+            text = "→"
             gravity = Gravity.CENTER
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
             background = AppCompatResources.getDrawable(this@SessionActivity, R.drawable.bg_session_switcher)
-            contentDescription = getString(R.string.ssh_tabs)
+            contentDescription = getString(R.string.switch_connection)
             elevation = dp(3).toFloat()
             isClickable = true
             isFocusable = true
@@ -313,13 +313,13 @@ class SessionActivity : AppCompatActivity() {
             visibility = View.GONE
         }
         subMenu = TextView(this).apply {
-            text = "⋮"
+            text = "≡"
             gravity = Gravity.CENTER
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
             background = AppCompatResources.getDrawable(this@SessionActivity, R.drawable.bg_session_switcher)
-            contentDescription = getString(R.string.ssh_more)
+            contentDescription = getString(R.string.session_menu)
             elevation = dp(3).toFloat()
             isClickable = true
             isFocusable = true

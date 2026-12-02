@@ -406,4 +406,7 @@
     <string name="settings_ui_theme">界面主题</string>
     <string name="send_remote_path">发送远端路径</string>
     <string name="send_file_to_remote">发送文件到远端</string>
+    <string name="session_switcher_btn_desc">终端操作；长按返回连接列表</string>
+    <string name="switch_connection">切换连接</string>
+    <string name="session_menu">会话菜单</string>
 </resources>
