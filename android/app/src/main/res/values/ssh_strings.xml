@@ -388,4 +388,6 @@
     <string name="request_battery_exemption">Request exemption</string>
     <string name="open_battery_settings">Battery settings</string>
     <string name="open_notification_settings">Notification settings</string>
+    <string name="manage_snippets">Manage Snippets</string>
+    <string name="log_viewer">Log Viewer</string>
 </resources>

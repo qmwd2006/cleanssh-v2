@@ -31,7 +31,7 @@ class ManageSnippetsActivity : AppCompatActivity() {
         setContentView(R.layout.activity_snippet_list)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         content = findViewById(R.id.content)
-        toolbar.title = getString(R.string.snippets_title)
+        toolbar.title = getString(R.string.manage_snippets)
         toolbar.setNavigationOnClickListener { finish() }
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(

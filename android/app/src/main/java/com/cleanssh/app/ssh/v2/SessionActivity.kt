@@ -49,6 +49,7 @@ class SessionActivity : AppCompatActivity() {
     }
 
     private var currentId: Long? = null
+    private var volumeFontDp: Int? = null
     private var destroyed = false
     private var leaving = false
     private var service: SshSessionService? = null
@@ -175,6 +176,46 @@ class SessionActivity : AppCompatActivity() {
                 (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager)
                     .showSoftInput(terminal, 0)
             }
+        }
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.action == android.view.KeyEvent.ACTION_DOWN) {
+            when (event.keyCode) {
+                android.view.KeyEvent.KEYCODE_VOLUME_UP -> {
+                    adjustFont(1)
+                    return true
+                }
+                android.view.KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                    adjustFont(-1)
+                    return true
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun adjustFont(delta: Int) {
+        val host = hub?.entries()?.firstOrNull { it.id == currentId }?.host
+        val base = volumeFontDp
+            ?: host?.fontSizeDp?.takeIf { it > 0 }
+            ?: SshSettings.fontSizeDp(this)
+        val next = (base + delta).coerceIn(SshSettings.FONT_SIZE_MIN_DP, SshSettings.FONT_SIZE_MAX_DP)
+        if (next == base) return
+        volumeFontDp = next
+        if (host != null && SshHostStore.find(this, host.id) != null) {
+            SshHostStore.upsert(this, host.copy(fontSizeDp = next))
+        } else {
+            SshSettings.setFontSizeDp(this, next)
+        }
+        if (::terminal.isInitialized) {
+            terminal.setFontSize(
+                TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_DIP,
+                    next.toFloat(),
+                    resources.displayMetrics,
+                ),
+            )
         }
     }
 
@@ -360,6 +401,7 @@ class SessionActivity : AppCompatActivity() {
 
     private fun selectTab(id: Long) {
         currentId = id
+        volumeFontDp = null
         render()
     }
 
@@ -564,20 +606,23 @@ class SessionActivity : AppCompatActivity() {
     }
 
     private fun showSnippets(id: Long) {
-        val entry = hub?.entries()?.firstOrNull { it.id == id }
-        val snippets = SshSnippetStore.selected(this, entry?.host?.snippetIds.orEmpty())
-        if (snippets.isEmpty()) {
-            Toast.makeText(this, R.string.snippet_host_none, Toast.LENGTH_SHORT).show()
-            return
-        }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.snippets_title)
-            .setItems(snippets.map { it.name }.toTypedArray()) { _, which ->
-                val snippet = snippets[which]
-                hub?.session(id)?.write((snippet.command.trimEnd() + "\r").toByteArray())
+        val items = mutableListOf(
+            MenuSheet.Item(R.drawable.ic_add, R.string.snippet_new) {
+                startActivity(Intent(this, SnippetEditorActivity::class.java))
+            },
+        )
+        SshSnippetStore.load(this)
+            .sortedBy { it.name.lowercase() }
+            .forEach { snippet ->
+                items += MenuSheet.Item(
+                    R.drawable.ic_terminal,
+                    0,
+                    labelText = snippet.name,
+                ) {
+                    hub?.session(id)?.write((snippet.command.trimEnd() + "\r").toByteArray())
+                }
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        MenuSheet.show(this, getString(R.string.snippets_title), items)
     }
 
     override fun onDestroy() {

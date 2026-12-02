@@ -382,4 +382,6 @@
     <string name="request_battery_exemption">请求豁免</string>
     <string name="open_battery_settings">电池设置</string>
     <string name="open_notification_settings">通知设置</string>
+    <string name="manage_snippets">管理命令片段</string>
+    <string name="log_viewer">日志查看器</string>
 </resources>

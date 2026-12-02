@@ -528,13 +528,13 @@ class MainActivity : AppCompatActivity() {
         column.addView(meRow(R.drawable.ic_cogs, getString(R.string.settings_title), getString(R.string.me_settings_summary)) {
             startActivity(Intent(this, SettingsActivity::class.java))
         })
-        column.addView(meRow(R.drawable.ic_terminal, getString(R.string.nav_snippets), getString(R.string.me_snippets_summary)) {
+        column.addView(meRow(R.drawable.ic_terminal, getString(R.string.manage_snippets), getString(R.string.me_snippets_summary)) {
             startActivity(Intent(this, ManageSnippetsActivity::class.java))
         })
         column.addView(meRow(R.drawable.ic_contacts, getString(R.string.authenticator_title), getString(R.string.me_authenticator_summary)) {
             startActivity(Intent(this, AuthenticatorActivity::class.java))
         })
-        column.addView(meRow(R.drawable.ic_terminal, getString(R.string.logs_title), getString(R.string.me_logs_summary)) {
+        column.addView(meRow(R.drawable.ic_terminal, getString(R.string.log_viewer), getString(R.string.me_logs_summary)) {
             startActivity(Intent(this, LogViewerActivity::class.java))
         })
         column.addView(meRow(R.drawable.ic_cogs, getString(R.string.components_and_licenses), getString(R.string.licenses_summary)) {

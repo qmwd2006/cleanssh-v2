@@ -2,6 +2,10 @@ package com.cleanssh.app.ssh.v2
 
 import android.content.Intent
 import android.os.Bundle
+import android.text.Spannable
+import android.text.SpannableStringBuilder
+import android.text.style.ForegroundColorSpan
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -12,6 +16,7 @@ import com.google.android.material.appbar.MaterialToolbar
 /** In-app persistent log for diagnosing SSH disconnects. */
 class LogViewerActivity : AppCompatActivity() {
     private lateinit var output: TextView
+    private lateinit var scroll: ScrollView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -22,7 +27,9 @@ class LogViewerActivity : AppCompatActivity() {
         }
         setContentView(R.layout.activity_log_viewer)
         output = findViewById(R.id.log_view)
+        scroll = findViewById(R.id.log_scroll_view)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
+        toolbar.title = getString(R.string.log_viewer)
         toolbar.setNavigationOnClickListener { finish() }
         toolbar.inflateMenu(R.menu.log_actions)
         toolbar.setOnMenuItemClickListener { item ->
@@ -54,8 +61,34 @@ class LogViewerActivity : AppCompatActivity() {
     }
 
     private fun load() {
-        val text = AppLog.read().joinToString("\n")
-        output.text = text.ifEmpty { getString(R.string.logs_empty) }
+        val lines = AppLog.read()
+        if (lines.isEmpty()) {
+            output.text = getString(R.string.logs_empty)
+            return
+        }
+        val builder = SpannableStringBuilder()
+        val light = isLightTheme()
+        val error = if (light) 0xFFCC0000.toInt() else 0xFFFF4444.toInt()
+        val warn = if (light) 0xFF8A5200.toInt() else 0xFFFFB300.toInt()
+        val info = if (light) 0xFF0B8A0B.toInt() else 0xFF44BB44.toInt()
+        lines.forEachIndexed { index, line ->
+            val start = builder.length
+            builder.append(line)
+            val color = when {
+                line.contains(" E/") -> error
+                line.contains(" W/") -> warn
+                else -> info
+            }
+            builder.setSpan(
+                ForegroundColorSpan(color),
+                start,
+                builder.length,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+            if (index != lines.lastIndex) builder.append('\n')
+        }
+        output.text = builder
+        scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
     }
 
     private fun share() {

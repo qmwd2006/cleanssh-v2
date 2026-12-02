@@ -16,6 +16,7 @@ internal object MenuSheet {
         val icon: Int,
         val label: Int,
         val checked: Boolean = false,
+        val labelText: String? = null,
         val action: () -> Unit,
     )
 
@@ -38,7 +39,8 @@ internal object MenuSheet {
             val row = LayoutInflater.from(activity)
                 .inflate(R.layout.menu_bottom_sheet_item, content, false)
             row.findViewById<ImageView>(R.id.bs_icon).setImageResource(item.icon)
-            row.findViewById<TextView>(R.id.bs_label).setText(item.label)
+            row.findViewById<TextView>(R.id.bs_label).text =
+                item.labelText ?: activity.getString(item.label)
             row.findViewById<ImageView>(R.id.bs_check).visibility =
                 if (item.checked) android.view.View.VISIBLE else android.view.View.GONE
             row.setOnClickListener {
