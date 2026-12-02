@@ -290,6 +290,7 @@ class SessionActivity : AppCompatActivity() {
             text = "⇄"
             gravity = Gravity.CENTER
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22f)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
             background = AppCompatResources.getDrawable(this@SessionActivity, R.drawable.bg_session_switcher)
             contentDescription = getString(R.string.ssh_tabs)
@@ -301,6 +302,7 @@ class SessionActivity : AppCompatActivity() {
             text = "⇄"
             gravity = Gravity.CENTER
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
             background = AppCompatResources.getDrawable(this@SessionActivity, R.drawable.bg_session_switcher)
             contentDescription = getString(R.string.ssh_tabs)
@@ -314,6 +316,7 @@ class SessionActivity : AppCompatActivity() {
             text = "⋮"
             gravity = Gravity.CENTER
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
             background = AppCompatResources.getDrawable(this@SessionActivity, R.drawable.bg_session_switcher)
             contentDescription = getString(R.string.ssh_more)
@@ -344,19 +347,19 @@ class SessionActivity : AppCompatActivity() {
         terminalInner.addView(
             switcher,
             FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP or Gravity.START).apply {
-                setMargins(dp(8), dp(8), 0, 0)
+                setMargins(0, 0, 0, 0)
             },
         )
         terminalInner.addView(
             subSwitch,
             FrameLayout.LayoutParams(dp(36), dp(36), Gravity.TOP or Gravity.START).apply {
-                setMargins(dp(8), dp(8), 0, 0)
+                setMargins(0, 0, 0, 0)
             },
         )
         terminalInner.addView(
             subMenu,
             FrameLayout.LayoutParams(dp(36), dp(36), Gravity.TOP or Gravity.START).apply {
-                setMargins(dp(8), dp(8), 0, 0)
+                setMargins(0, 0, 0, 0)
             },
         )
         switcher.setOnTouchListener { _, event -> onSwitcherTouch(event) }
@@ -464,10 +467,17 @@ class SessionActivity : AppCompatActivity() {
     }
 
     private fun switcherMaxX(parent: View): Float =
-        maxOf(0, parent.width - switcher.width - dp(8)).toFloat()
+        maxOf(
+            0,
+            parent.width - parent.paddingLeft - parent.paddingRight -
+                switcher.width - dp(2),
+        ).toFloat()
 
     private fun switcherMaxY(parent: View): Float =
-        maxOf(0, parent.height - switcher.height - dp(8)).toFloat()
+        maxOf(
+            0,
+            parent.height - parent.paddingTop - parent.paddingBottom - switcher.height,
+        ).toFloat()
 
     private fun clampFloat(value: Float, min: Float, max: Float): Float =
         maxOf(min, minOf(max, value))
@@ -490,7 +500,7 @@ class SessionActivity : AppCompatActivity() {
             switcher.translationX = clampFloat(sx.toFloat(), dp(2).toFloat(), switcherMaxX(parent))
             switcher.translationY = clampFloat(sy.toFloat(), 0f, switcherMaxY(parent))
         } else {
-            switcher.translationX = switcherMaxX(parent)
+            switcher.translationX = maxOf(dp(2).toFloat(), switcherMaxX(parent) - dp(14))
             switcher.translationY = minOf(parent.height * 0.55f, switcherMaxY(parent))
         }
         switcherInitialized = true
