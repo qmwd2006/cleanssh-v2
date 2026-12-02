@@ -166,8 +166,9 @@ class SessionActivity : AppCompatActivity() {
         requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    override fun onNewIntent(intent: Intent) {
+    override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
+        if (intent == null) return
         setIntent(intent)
         val requestedId = intent.getStringExtra(EXTRA_HOST)
         requestedHost = quickHost(intent) ?: requestedId?.let { SshHostStore.find(this, it) }
