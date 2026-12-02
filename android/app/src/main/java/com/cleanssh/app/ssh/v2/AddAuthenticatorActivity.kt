@@ -1,6 +1,10 @@
 package com.cleanssh.app.ssh.v2
 
+import android.content.ClipboardManager
+import android.net.Uri
 import android.os.Bundle
+import android.widget.ArrayAdapter
+import android.widget.Spinner
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -21,6 +25,10 @@ class AddAuthenticatorActivity : AppCompatActivity() {
     private lateinit var issuerField: TextInputEditText
     private lateinit var accountField: TextInputEditText
     private lateinit var secretField: TextInputEditText
+    private lateinit var verifyField: TextInputEditText
+    private lateinit var algorithmSpinner: Spinner
+    private lateinit var digitsSpinner: Spinner
+    private lateinit var periodSpinner: Spinner
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,7 +40,7 @@ class AddAuthenticatorActivity : AppCompatActivity() {
         existing = intent.getStringExtra(EXTRA_ACCOUNT)?.let { id ->
             TotpStore.load(this).firstOrNull { it.id == id }
         }
-        setContentView(R.layout.activity_totp_edit)
+        setContentView(R.layout.activity_add_authenticator)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.title = getString(if (existing == null) R.string.totp_new else R.string.totp_edit)
         toolbar.setNavigationOnClickListener { finish() }
@@ -48,23 +56,60 @@ class AddAuthenticatorActivity : AppCompatActivity() {
         issuerField = findViewById(R.id.issuer)
         accountField = findViewById(R.id.account)
         secretField = findViewById(R.id.secret)
+        verifyField = findViewById(R.id.verify)
+        algorithmSpinner = findViewById(R.id.algorithm_spinner)
+        digitsSpinner = findViewById(R.id.digits_spinner)
+        periodSpinner = findViewById(R.id.period_spinner)
+
+        algorithmSpinner.adapter = simpleAdapter(listOf("SHA1", "SHA256", "SHA512"))
+        digitsSpinner.adapter = simpleAdapter(listOf("6", "8"))
+        periodSpinner.adapter = simpleAdapter(listOf("30", "60"))
         issuerField.setText(existing?.issuer.orEmpty())
         accountField.setText(existing?.account.orEmpty())
+        algorithmSpinner.setSelection(listOf("SHA1", "SHA256", "SHA512").indexOf(existing?.algorithm).coerceAtLeast(0))
+        digitsSpinner.setSelection(if (existing?.digits == 8) 1 else 0)
+        periodSpinner.setSelection(if (existing?.period == 60) 1 else 0)
         secretField.hint = getString(
             if (existing == null) R.string.totp_secret else R.string.totp_secret_keep,
         )
-        val delete = findViewById<MaterialButton>(R.id.delete)
-        delete.visibility = if (existing == null) android.view.View.GONE else android.view.View.VISIBLE
-        delete.setOnClickListener {
-            existing?.let { TotpStore.delete(this, it.id) }
-            finish()
-        }
+        findViewById<MaterialButton>(R.id.import_clipboard).setOnClickListener { importClipboard() }
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
             )
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsetsCompat.CONSUMED
+        }
+    }
+
+    private fun simpleAdapter(values: List<String>): ArrayAdapter<String> =
+        ArrayAdapter(this, android.R.layout.simple_spinner_item, values).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+
+    private fun importClipboard() {
+        val manager = getSystemService(ClipboardManager::class.java)
+        val text = manager.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty().trim()
+        if (text.isEmpty()) {
+            Toast.makeText(this, R.string.totp_required, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (text.startsWith("otpauth://")) {
+            val uri = Uri.parse(text)
+            val label = uri.path?.removePrefix("/").orEmpty()
+            val issuer = uri.getQueryParameter("issuer")
+                ?: label.substringBefore(':', "").ifBlank { "" }
+            val account = label.substringAfter(':', label)
+            issuerField.setText(issuer)
+            accountField.setText(account)
+            secretField.setText(uri.getQueryParameter("secret").orEmpty())
+            algorithmSpinner.setSelection(
+                listOf("SHA1", "SHA256", "SHA512").indexOf(uri.getQueryParameter("algorithm")).coerceAtLeast(0),
+            )
+            digitsSpinner.setSelection(if (uri.getQueryParameter("digits") == "8") 1 else 0)
+            periodSpinner.setSelection(if (uri.getQueryParameter("period") == "60") 1 else 0)
+        } else {
+            secretField.setText(text)
         }
     }
 
@@ -82,13 +127,29 @@ class AddAuthenticatorActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.totp_required, Toast.LENGTH_SHORT).show()
             return false
         }
-        if (runCatching { TotpGenerator.code(effective, 0, 6, 30, "SHA1") }.isFailure) {
+        val algorithm = algorithmSpinner.selectedItem.toString()
+        val digits = digitsSpinner.selectedItem.toString().toIntOrNull() ?: 6
+        val period = periodSpinner.selectedItem.toString().toIntOrNull() ?: 30
+        val code = runCatching {
+            TotpGenerator.code(effective, System.currentTimeMillis() / 1000, digits, period, algorithm)
+        }.getOrNull()
+        if (code == null) {
             Toast.makeText(this, R.string.totp_invalid_secret, Toast.LENGTH_SHORT).show()
             return false
         }
+        val verify = verifyField.text.toString().trim()
+        if (verify.isNotEmpty() && verify != code) {
+            Toast.makeText(this, R.string.authenticator_invalid_code, Toast.LENGTH_SHORT).show()
+            return false
+        }
         val id = existing?.id ?: UUID.randomUUID().toString()
-        val model = existing?.copy(issuer = issuer, account = account)
-            ?: TotpAccount.new(issuer, account)
+        val model = existing?.copy(
+            issuer = issuer,
+            account = account,
+            digits = digits,
+            period = period,
+            algorithm = algorithm,
+        ) ?: TotpAccount.new(issuer, account, digits, period, algorithm)
         TotpStore.upsert(this, model.copy(id = id))
         TotpStore.setSecret(this, id, effective)
         return true

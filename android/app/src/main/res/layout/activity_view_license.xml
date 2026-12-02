@@ -22,11 +22,11 @@
         android:fillViewport="true">
 
         <TextView
-            android:id="@+id/text"
+            android:id="@+id/license_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="16dp"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorOnSurface" />
+            android:padding="10dp"
+            android:textSize="11sp"
+            android:typeface="monospace" />
     </ScrollView>
 </LinearLayout>

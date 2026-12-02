@@ -1,17 +1,18 @@
 package com.cleanssh.app.ssh.v2
 
 import android.content.Intent
-import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
 import android.text.method.PasswordTransformationMethod
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.RadioGroup
-import android.widget.SeekBar
+import android.widget.NumberPicker
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,24 +21,28 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.documentfile.provider.DocumentFile
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
-import com.google.android.material.radiobutton.MaterialRadioButton
 import kotlin.concurrent.thread
 
 /** Clone-style terminal and app settings. */
 class SettingsActivity : AppCompatActivity() {
-    private lateinit var fontValue: TextView
-    private lateinit var fontPreview: TextView
-    private lateinit var fontSeek: SeekBar
-    private lateinit var downloadDir: TextView
-    private lateinit var pinSwitch: MaterialSwitch
-    private lateinit var pinTimeoutValue: TextView
-    private lateinit var secureSwitch: MaterialSwitch
-    private lateinit var marginValue: TextView
-    private lateinit var marginSeek: SeekBar
+    private sealed class Entry {
+        data class Header(val title: String) : Entry()
+        data class Row(
+            val title: String,
+            val summary: String = "",
+            val switch: Boolean = false,
+            val checked: Boolean = false,
+            val onToggle: ((Boolean) -> Unit)? = null,
+            val onClick: (() -> Unit)? = null,
+        ) : Entry()
+    }
+
+    private lateinit var adapter: SettingsAdapter
     private var pendingPassword = ""
     private var pendingRestore: Uri? = null
 
@@ -50,14 +55,13 @@ class SettingsActivity : AppCompatActivity() {
             promptBackupPassword(backup = false)
         }
     }
-
     private val chooseDownloadDir = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             runCatching { contentResolver.takePersistableUriPermission(uri, flags) }
             val name = DocumentFile.fromTreeUri(this, uri)?.name ?: uri.lastPathSegment.orEmpty()
             SshSettings.setDownloadTree(this, uri.toString(), name)
-            renderDownloadDir()
+            rebuild()
         }
     }
 
@@ -68,130 +72,12 @@ class SettingsActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = isLightTheme()
             isAppearanceLightNavigationBars = isLightTheme()
         }
-        setContentView(R.layout.activity_settings_clone)
+        setContentView(R.layout.activity_settings)
         findViewById<MaterialToolbar>(R.id.toolbar).setNavigationOnClickListener { finish() }
-        fontValue = findViewById(R.id.font_value)
-        fontPreview = findViewById(R.id.font_preview)
-        fontPreview.typeface = Typeface.MONOSPACE
-        fontSeek = findViewById(R.id.font_seek)
-
-        val group = findViewById<RadioGroup>(R.id.theme_group)
-        findViewById<MaterialRadioButton>(R.id.theme_system).tag = SshSettings.ThemeMode.SYSTEM
-        findViewById<MaterialRadioButton>(R.id.theme_dark).tag = SshSettings.ThemeMode.DARK
-        findViewById<MaterialRadioButton>(R.id.theme_light).tag = SshSettings.ThemeMode.LIGHT
-        group.check(
-            when (SshSettings.themeMode(this)) {
-                SshSettings.ThemeMode.SYSTEM -> R.id.theme_system
-                SshSettings.ThemeMode.DARK -> R.id.theme_dark
-                SshSettings.ThemeMode.LIGHT -> R.id.theme_light
-            },
-        )
-        group.setOnCheckedChangeListener { _, checkedId ->
-            val mode = findViewById<MaterialRadioButton>(checkedId)?.tag as? SshSettings.ThemeMode
-                ?: return@setOnCheckedChangeListener
-            if (mode == SshSettings.themeMode(this)) return@setOnCheckedChangeListener
-            SshSettings.setThemeMode(this, mode)
-            SshSettings.applyTheme(this)
-        }
-
-        fontSeek.min = SshSettings.FONT_SIZE_MIN_DP
-        fontSeek.max = SshSettings.FONT_SIZE_MAX_DP
-        fontSeek.progress = SshSettings.fontSizeDp(this)
-        fontSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seek: SeekBar, value: Int, fromUser: Boolean) {
-                if (!fromUser) return
-                applyFont(value)
-                SshSettings.setFontSizeDp(this@SettingsActivity, value)
-            }
-
-            override fun onStartTrackingTouch(seek: SeekBar) = Unit
-            override fun onStopTrackingTouch(seek: SeekBar) = Unit
-        })
-        applyFont(SshSettings.fontSizeDp(this))
-
-        val showKeyboard = findViewById<MaterialSwitch>(R.id.show_keyboard)
-        showKeyboard.isChecked = SshSettings.showKeyboardOnResume(this)
-        showKeyboard.setOnCheckedChangeListener { _, checked ->
-            SshSettings.setShowKeyboardOnResume(this, checked)
-        }
-        val bell = findViewById<MaterialSwitch>(R.id.bell)
-        bell.isChecked = SshSettings.bellEnabled(this)
-        bell.setOnCheckedChangeListener { _, checked -> SshSettings.setBellEnabled(this, checked) }
-        marginValue = findViewById(R.id.margin_value)
-        marginSeek = findViewById(R.id.margin_seek)
-        marginSeek.progress = SshSettings.terminalMarginDp(this)
-        updateMargin(marginSeek.progress)
-        marginSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seek: SeekBar, value: Int, fromUser: Boolean) {
-                updateMargin(value)
-                if (fromUser) SshSettings.setTerminalMarginDp(this@SettingsActivity, value)
-            }
-
-            override fun onStartTrackingTouch(seek: SeekBar) = Unit
-            override fun onStopTrackingTouch(seek: SeekBar) = Unit
-        })
-
-        val keyboardGroup = findViewById<RadioGroup>(R.id.keyboard_group)
-        findViewById<MaterialRadioButton>(R.id.keyboard_auto).tag = SshSettings.KeyboardLayout.AUTO
-        findViewById<MaterialRadioButton>(R.id.keyboard_two_rows).tag = SshSettings.KeyboardLayout.TWO_ROWS
-        findViewById<MaterialRadioButton>(R.id.keyboard_single_row).tag = SshSettings.KeyboardLayout.SINGLE_ROW
-        keyboardGroup.check(
-            when (SshSettings.keyboardLayout(this)) {
-                SshSettings.KeyboardLayout.AUTO -> R.id.keyboard_auto
-                SshSettings.KeyboardLayout.TWO_ROWS -> R.id.keyboard_two_rows
-                SshSettings.KeyboardLayout.SINGLE_ROW -> R.id.keyboard_single_row
-            },
-        )
-        keyboardGroup.setOnCheckedChangeListener { _, checkedId ->
-            val layout = findViewById<MaterialRadioButton>(checkedId)?.tag as? SshSettings.KeyboardLayout
-                ?: return@setOnCheckedChangeListener
-            SshSettings.setKeyboardLayout(this, layout)
-        }
-
-        val keepOn = findViewById<MaterialSwitch>(R.id.keep_screen_on)
-        keepOn.isChecked = SshSettings.keepScreenOn(this)
-        keepOn.setOnCheckedChangeListener { _, checked ->
-            SshSettings.setKeepScreenOn(this, checked)
-        }
-
-        downloadDir = findViewById(R.id.download_dir)
-        findViewById<MaterialButton>(R.id.choose_download_dir).setOnClickListener {
-            chooseDownloadDir.launch(null)
-        }
-        renderDownloadDir()
-
-        pinSwitch = findViewById(R.id.pin_lock)
-        pinTimeoutValue = findViewById(R.id.pin_timeout_value)
-        secureSwitch = findViewById(R.id.secure_screen)
-        pinSwitch.isChecked = PinLockManager.isEnabled(this)
-        pinSwitch.setOnCheckedChangeListener { _, checked ->
-            if (checked && !PinLockManager.isEnabled(this)) {
-                pinSwitch.isChecked = false
-                promptSetPin()
-            } else if (!checked && PinLockManager.isEnabled(this)) {
-                PinLockManager.clear(this)
-                renderSecurity()
-            }
-        }
-        findViewById<LinearLayout>(R.id.pin_timeout_row).setOnClickListener { choosePinTimeout() }
-        secureSwitch.isChecked = PinLockManager.secureScreen(this)
-        secureSwitch.setOnCheckedChangeListener { _, checked ->
-            PinLockManager.setSecureScreen(this, checked)
-            if (checked) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            } else {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            }
-        }
-        renderSecurity()
-
-        findViewById<MaterialButton>(R.id.backup).setOnClickListener {
-            promptBackupPassword(backup = true)
-        }
-        findViewById<MaterialButton>(R.id.restore).setOnClickListener {
-            restoreFile.launch(arrayOf("*/*"))
-        }
-
+        val list = findViewById<RecyclerView>(R.id.settings_list)
+        list.layoutManager = LinearLayoutManager(this)
+        adapter = SettingsAdapter()
+        list.adapter = adapter
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
@@ -199,6 +85,177 @@ class SettingsActivity : AppCompatActivity() {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsetsCompat.CONSUMED
         }
+        rebuild()
+    }
+
+    private fun rebuild() {
+        val items = mutableListOf<Entry>()
+        items += Entry.Header(getString(R.string.settings_theme))
+        items += Entry.Row(
+            getString(R.string.settings_theme),
+            themeLabel(SshSettings.themeMode(this)),
+            onClick = ::chooseTheme,
+        )
+        items += Entry.Row(
+            getString(R.string.settings_font_size),
+            getString(R.string.settings_font_size_value, SshSettings.fontSizeDp(this)),
+            onClick = ::chooseFont,
+        )
+
+        items += Entry.Header(getString(R.string.terminal_options))
+        items += Entry.Row(
+            getString(R.string.show_keyboard_on_resume),
+            switch = true,
+            checked = SshSettings.showKeyboardOnResume(this),
+            onToggle = { SshSettings.setShowKeyboardOnResume(this, it) },
+        )
+        items += Entry.Row(
+            getString(R.string.bell_enabled),
+            switch = true,
+            checked = SshSettings.bellEnabled(this),
+            onToggle = { SshSettings.setBellEnabled(this, it) },
+        )
+        items += Entry.Row(
+            getString(R.string.terminal_margin),
+            getString(R.string.terminal_margin_value, SshSettings.terminalMarginDp(this)),
+            onClick = ::chooseMargin,
+        )
+        items += Entry.Row(
+            getString(R.string.keyboard_bar),
+            keyboardLabel(SshSettings.keyboardLayout(this)),
+            onClick = ::chooseKeyboard,
+        )
+        items += Entry.Row(
+            getString(R.string.keep_screen_on),
+            switch = true,
+            checked = SshSettings.keepScreenOn(this),
+            onToggle = { SshSettings.setKeepScreenOn(this, it) },
+        )
+
+        items += Entry.Header(getString(R.string.download_folder))
+        items += Entry.Row(
+            getString(R.string.download_folder),
+            SshSettings.downloadTreeName(this).ifBlank { getString(R.string.download_folder_default) },
+            onClick = { chooseDownloadDir.launch(null) },
+        )
+
+        items += Entry.Header(getString(R.string.security_section))
+        items += Entry.Row(
+            getString(R.string.pin_lock),
+            switch = true,
+            checked = PinLockManager.isEnabled(this),
+            onToggle = { enabled ->
+                if (enabled && !PinLockManager.isEnabled(this)) {
+                    promptSetPin()
+                } else if (!enabled && PinLockManager.isEnabled(this)) {
+                    PinLockManager.clear(this)
+                    rebuild()
+                }
+            },
+        )
+        items += Entry.Row(
+            getString(R.string.pin_timeout),
+            timeoutLabel(PinLockManager.timeoutSeconds(this)),
+            onClick = ::choosePinTimeout,
+        )
+        items += Entry.Row(
+            getString(R.string.secure_screen),
+            switch = true,
+            checked = PinLockManager.secureScreen(this),
+            onToggle = { checked ->
+                PinLockManager.setSecureScreen(this, checked)
+                if (checked) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            },
+        )
+
+        items += Entry.Header(getString(R.string.backup_section))
+        items += Entry.Row(getString(R.string.backup_create), onClick = { promptBackupPassword(backup = true) })
+        items += Entry.Row(getString(R.string.backup_restore), onClick = { restoreFile.launch(arrayOf("*/*")) })
+        adapter.submit(items)
+    }
+
+    private fun chooseTheme() {
+        val modes = SshSettings.ThemeMode.entries
+        val labels = modes.map { themeLabel(it) }.toTypedArray()
+        val checked = modes.indexOf(SshSettings.themeMode(this)).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.settings_theme)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                SshSettings.setThemeMode(this, modes[which])
+                SshSettings.applyTheme(this)
+                dialog.dismiss()
+                rebuild()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun chooseFont() {
+        val picker = NumberPicker(this).apply {
+            minValue = SshSettings.FONT_SIZE_MIN_DP
+            maxValue = SshSettings.FONT_SIZE_MAX_DP
+            value = SshSettings.fontSizeDp(this@SettingsActivity)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.settings_font_size)
+            .setView(picker)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                SshSettings.setFontSizeDp(this, picker.value)
+                rebuild()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun chooseMargin() {
+        val picker = NumberPicker(this).apply {
+            minValue = 0
+            maxValue = 16
+            value = SshSettings.terminalMarginDp(this@SettingsActivity)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.terminal_margin)
+            .setView(picker)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                SshSettings.setTerminalMarginDp(this, picker.value)
+                rebuild()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun chooseKeyboard() {
+        val modes = SshSettings.KeyboardLayout.entries
+        val labels = modes.map { keyboardLabel(it) }.toTypedArray()
+        val checked = modes.indexOf(SshSettings.keyboardLayout(this)).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.keyboard_bar)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                SshSettings.setKeyboardLayout(this, modes[which])
+                dialog.dismiss()
+                rebuild()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun choosePinTimeout() {
+        val values = intArrayOf(0, 30, 60, 300)
+        val labels = values.map { timeoutLabel(it) }.toTypedArray()
+        val checked = values.indexOf(PinLockManager.timeoutSeconds(this)).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.pin_timeout)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                PinLockManager.setTimeoutSeconds(this, values[which])
+                dialog.dismiss()
+                rebuild()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun promptSetPin() {
@@ -221,12 +278,12 @@ class SettingsActivity : AppCompatActivity() {
                         Toast.makeText(this, R.string.pin_mismatch, Toast.LENGTH_SHORT).show()
                     else -> {
                         PinLockManager.setPin(this, pin)
-                        pinSwitch.isChecked = true
-                        renderSecurity()
+                        rebuild()
                     }
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
+            .setOnDismissListener { rebuild() }
             .show()
     }
 
@@ -234,23 +291,8 @@ class SettingsActivity : AppCompatActivity() {
         this.hint = getString(hint)
         inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
         transformationMethod = PasswordTransformationMethod.getInstance()
-        importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO
+        importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         setSingleLine()
-    }
-
-    private fun choosePinTimeout() {
-        val values = intArrayOf(0, 30, 60, 300)
-        val labels = values.map { timeoutLabel(it) }.toTypedArray()
-        val checked = values.indexOf(PinLockManager.timeoutSeconds(this)).coerceAtLeast(0)
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.pin_timeout)
-            .setSingleChoiceItems(labels, checked) { dialog, which ->
-                PinLockManager.setTimeoutSeconds(this, values[which])
-                renderSecurity()
-                dialog.dismiss()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
     }
 
     private fun timeoutLabel(seconds: Int): String = when (seconds) {
@@ -260,16 +302,16 @@ class SettingsActivity : AppCompatActivity() {
         else -> getString(R.string.pin_timeout_300)
     }
 
-    private fun updateMargin(value: Int) {
-        val dp = value.coerceIn(0, 16)
-        marginValue.text = getString(R.string.terminal_margin_value, dp)
+    private fun themeLabel(mode: SshSettings.ThemeMode): String = when (mode) {
+        SshSettings.ThemeMode.SYSTEM -> getString(R.string.settings_theme_system)
+        SshSettings.ThemeMode.DARK -> getString(R.string.settings_theme_dark)
+        SshSettings.ThemeMode.LIGHT -> getString(R.string.settings_theme_light)
     }
 
-    private fun renderSecurity() {
-        pinTimeoutValue.text = timeoutLabel(PinLockManager.timeoutSeconds(this))
-        val enabled = PinLockManager.isEnabled(this)
-        pinTimeoutValue.alpha = if (enabled) 1f else 0.4f
-        pinTimeoutValue.isEnabled = enabled
+    private fun keyboardLabel(layout: SshSettings.KeyboardLayout): String = when (layout) {
+        SshSettings.KeyboardLayout.AUTO -> getString(R.string.keyboard_auto)
+        SshSettings.KeyboardLayout.TWO_ROWS -> getString(R.string.keyboard_two_rows)
+        SshSettings.KeyboardLayout.SINGLE_ROW -> getString(R.string.keyboard_single_row)
     }
 
     private fun promptBackupPassword(backup: Boolean) {
@@ -277,7 +319,7 @@ class SettingsActivity : AppCompatActivity() {
             hint = getString(R.string.backup_password)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             transformationMethod = PasswordTransformationMethod.getInstance()
-            importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO
+            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
             setSingleLine()
         }
         val column = FrameLayout(this).apply {
@@ -346,19 +388,60 @@ class SettingsActivity : AppCompatActivity() {
                     getString(R.string.backup_failed, result.exceptionOrNull()?.message.orEmpty())
                 }
                 Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                rebuild()
             }
         }
     }
 
-    private fun renderDownloadDir() {
-        downloadDir.text = SshSettings.downloadTreeName(this)
-            .ifBlank { getString(R.string.download_folder_default) }
-    }
+    private inner class SettingsAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        private var items: List<Entry> = emptyList()
 
-    private fun applyFont(value: Int) {
-        val size = value.coerceIn(SshSettings.FONT_SIZE_MIN_DP, SshSettings.FONT_SIZE_MAX_DP)
-        fontValue.text = getString(R.string.settings_font_size_value, size)
-        fontPreview.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, size.toFloat())
-        if (fontSeek.progress != size) fontSeek.progress = size
+        fun submit(values: List<Entry>) {
+            val old = items.size
+            items = values
+            if (old > 0) notifyItemRangeRemoved(0, old)
+            if (values.isNotEmpty()) notifyItemRangeInserted(0, values.size)
+        }
+
+        override fun getItemViewType(position: Int): Int = if (items[position] is Entry.Header) 0 else 1
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder =
+            if (viewType == 0) {
+                HeaderHolder(LayoutInflater.from(parent.context).inflate(R.layout.settings_header, parent, false))
+            } else {
+                RowHolder(LayoutInflater.from(parent.context).inflate(R.layout.settings_row, parent, false))
+            }
+
+        override fun getItemCount() = items.size
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            when (val item = items[position]) {
+                is Entry.Header -> (holder as HeaderHolder).title.text = item.title
+                is Entry.Row -> (holder as RowHolder).bind(item)
+            }
+        }
+
+        inner class HeaderHolder(view: View) : RecyclerView.ViewHolder(view) {
+            val title: TextView = view.findViewById(R.id.settings_header_title)
+        }
+
+        inner class RowHolder(view: View) : RecyclerView.ViewHolder(view) {
+            private val title: TextView = view.findViewById(R.id.settings_row_title)
+            private val summary: TextView = view.findViewById(R.id.settings_row_summary)
+            private val toggle: MaterialSwitch = view.findViewById(R.id.settings_row_switch)
+
+            fun bind(item: Entry.Row) {
+                title.text = item.title
+                summary.text = item.summary
+                summary.visibility = if (item.summary.isBlank()) View.GONE else View.VISIBLE
+                toggle.setOnCheckedChangeListener(null)
+                toggle.visibility = if (item.switch) View.VISIBLE else View.GONE
+                toggle.isChecked = item.checked
+                if (item.switch) {
+                    toggle.setOnCheckedChangeListener { _, checked -> item.onToggle?.invoke(checked) }
+                }
+                itemView.setOnClickListener { item.onClick?.invoke() }
+            }
+        }
     }
 }

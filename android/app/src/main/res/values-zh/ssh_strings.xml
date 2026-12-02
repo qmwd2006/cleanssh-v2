@@ -149,6 +149,15 @@
     <string name="totp_secret_keep">密钥（留空则保留）</string>
     <string name="totp_required">账户和密钥为必填项。</string>
     <string name="totp_invalid_secret">Base32 密钥无效。</string>
+    <string name="authenticator_import_from_clipboard">从剪贴板导入</string>
+    <string name="authenticator_issuer">发行方</string>
+    <string name="authenticator_account_label">账户</string>
+    <string name="authenticator_secret">密钥</string>
+    <string name="authenticator_verify_hint">验证码（可选）</string>
+    <string name="authenticator_algorithm">算法</string>
+    <string name="authenticator_digits">位数</string>
+    <string name="authenticator_period">周期</string>
+    <string name="authenticator_invalid_code">验证码不匹配。</string>
     <string name="totp_copied">验证码已复制。</string>
     <string name="backup_section">备份</string>
     <string name="backup_create">创建加密备份</string>

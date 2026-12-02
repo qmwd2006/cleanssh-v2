@@ -154,6 +154,15 @@
     <string name="totp_secret_keep">Secret (leave blank to keep)</string>
     <string name="totp_required">Account and secret are required.</string>
     <string name="totp_invalid_secret">Invalid Base32 secret.</string>
+    <string name="authenticator_import_from_clipboard">Import from clipboard</string>
+    <string name="authenticator_issuer">Issuer</string>
+    <string name="authenticator_account_label">Account</string>
+    <string name="authenticator_secret">Secret</string>
+    <string name="authenticator_verify_hint">Verification code (optional)</string>
+    <string name="authenticator_algorithm">Algorithm</string>
+    <string name="authenticator_digits">Digits</string>
+    <string name="authenticator_period">Period</string>
+    <string name="authenticator_invalid_code">Verification code does not match.</string>
     <string name="totp_copied">Code copied.</string>
     <string name="backup_section">Backup</string>
     <string name="backup_create">Create encrypted backup</string>

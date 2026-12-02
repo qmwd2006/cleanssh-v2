@@ -1,18 +1,17 @@
 package com.cleanssh.app.ssh.v2
 
 import android.content.Context
-import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.card.MaterialCardView
-import com.google.android.material.color.MaterialColors
 
 internal class TotpAdapter(
     private val context: Context,
     private val onOpen: (TotpAccount) -> Unit,
     private val onCopy: (String) -> Unit,
+    private val onLongPress: (TotpAccount) -> Unit = {},
 ) : RecyclerView.Adapter<TotpAdapter.Holder>() {
     private var items: List<TotpAccount> = emptyList()
     private var secrets: Map<String, String> = emptyMap()
@@ -29,49 +28,8 @@ internal class TotpAdapter(
         if (items.isNotEmpty()) notifyItemRangeChanged(0, items.size)
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-        val row = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val text = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            addView(TextView(context).apply {
-                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
-                setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface))
-            })
-            addView(TextView(context).apply {
-                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
-                setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
-                setPadding(0, dp(context, 2), 0, 0)
-            })
-        }
-        val code = TextView(context).apply {
-            gravity = Gravity.END
-            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 24f)
-            setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary))
-            isClickable = true
-            isFocusable = true
-            setPadding(dp(context, 12), dp(context, 4), 0, dp(context, 4))
-        }
-        row.addView(text)
-        row.addView(code)
-        val card = MaterialCardView(context).apply {
-            layoutParams = RecyclerView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { setMargins(16, 4, 16, 4) }
-            radius = 16f * context.resources.displayMetrics.density
-            cardElevation = 0f
-            strokeWidth = context.resources.displayMetrics.density.toInt()
-            strokeColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant)
-            setCardBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerLow))
-            setContentPadding(12, 10, 12, 10)
-            addView(row)
-        }
-        return Holder(card, text.getChildAt(0) as TextView, text.getChildAt(1) as TextView, code)
-    }
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder =
+        Holder(LayoutInflater.from(context).inflate(R.layout.item_authenticator, parent, false))
 
     override fun getItemCount() = items.size
 
@@ -85,17 +43,19 @@ internal class TotpAdapter(
             secret?.let { TotpGenerator.code(it, epoch, account.digits, account.period, account.algorithm) }
         }.getOrNull()
         holder.code.text = code ?: "--"
+        holder.remaining.text = "${account.period - (epoch % account.period)}s"
         holder.code.setOnClickListener { code?.let(onCopy) }
         holder.itemView.setOnClickListener { onOpen(account) }
+        holder.itemView.setOnLongClickListener {
+            onLongPress(account)
+            true
+        }
     }
 
-    class Holder(
-        view: MaterialCardView,
-        val title: TextView,
-        val subtitle: TextView,
-        val code: TextView,
-    ) : RecyclerView.ViewHolder(view)
+    class Holder(view: View) : RecyclerView.ViewHolder(view) {
+        val title: TextView = view.findViewById(R.id.item_title)
+        val subtitle: TextView = view.findViewById(R.id.item_subtitle)
+        val code: TextView = view.findViewById(R.id.totp_code)
+        val remaining: TextView = view.findViewById(R.id.totp_remaining)
+    }
 }
-
-private fun dp(context: Context, value: Int): Int =
-    (value * context.resources.displayMetrics.density).toInt()

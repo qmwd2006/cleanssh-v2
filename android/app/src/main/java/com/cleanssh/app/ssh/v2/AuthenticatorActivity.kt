@@ -38,15 +38,23 @@ class AuthenticatorActivity : AppCompatActivity() {
         setContentView(R.layout.activity_authenticator)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.setNavigationOnClickListener { finish() }
-        toolbar.inflateMenu(R.menu.main_actions)
-        toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.action_add) {
-                startActivity(android.content.Intent(this, AddAuthenticatorActivity::class.java))
-                true
-            } else {
-                false
+        val fab = com.google.android.material.floatingactionbutton.FloatingActionButton(this).apply {
+            setImageResource(R.drawable.ic_add)
+            contentDescription = getString(R.string.totp_new)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(
+                themeColor(com.google.android.material.R.attr.colorSurfaceContainerHighest),
+            )
+            imageTintList = android.content.res.ColorStateList.valueOf(
+                themeColor(com.google.android.material.R.attr.colorOnSurface),
+            )
+            layoutParams = android.widget.FrameLayout.LayoutParams(dp(56), dp(56), android.view.Gravity.BOTTOM or android.view.Gravity.END).apply {
+                setMargins(dp(16), dp(16), dp(16), dp(16))
+            }
+            setOnClickListener {
+                startActivity(android.content.Intent(this@AuthenticatorActivity, AddAuthenticatorActivity::class.java))
             }
         }
+        (findViewById<android.view.View>(R.id.list).parent as android.view.ViewGroup).addView(fab)
         empty = findViewById(R.id.empty)
         adapter = TotpAdapter(
             this,
@@ -61,6 +69,7 @@ class AuthenticatorActivity : AppCompatActivity() {
                 manager.setPrimaryClip(ClipData.newPlainText(getString(R.string.authenticator_title), code))
                 Toast.makeText(this, R.string.totp_copied, Toast.LENGTH_SHORT).show()
             },
+            onLongPress = ::confirmDelete,
         )
         findViewById<RecyclerView>(R.id.list).apply {
             layoutManager = LinearLayoutManager(this@AuthenticatorActivity)
@@ -90,5 +99,17 @@ class AuthenticatorActivity : AppCompatActivity() {
     override fun onPause() {
         handler.removeCallbacks(tick)
         super.onPause()
+    }
+
+    private fun confirmDelete(account: TotpAccount) {
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.totp_delete)
+            .setMessage(account.account)
+            .setPositiveButton(R.string.totp_delete) { _, _ ->
+                TotpStore.delete(this, account.id)
+                onResume()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 }

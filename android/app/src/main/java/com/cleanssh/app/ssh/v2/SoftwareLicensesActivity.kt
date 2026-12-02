@@ -17,12 +17,12 @@ class SoftwareLicensesActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = isLightTheme()
             isAppearanceLightNavigationBars = isLightTheme()
         }
-        setContentView(R.layout.activity_about)
+        setContentView(R.layout.activity_view_license)
         findViewById<MaterialToolbar>(R.id.toolbar).setNavigationOnClickListener { finish() }
         val version = runCatching {
             packageManager.getPackageInfo(packageName, 0).versionName
         }.getOrNull().orEmpty()
-        findViewById<TextView>(R.id.text).text = getString(R.string.about_text, version)
+        findViewById<TextView>(R.id.license_text).text = getString(R.string.about_text, version)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
