@@ -95,15 +95,12 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
             "com.cleanssh.app.ssh.NEW_CONNECTION" -> {
-                startActivity(Intent(this, HostEditActivity::class.java))
                 finish()
                 return true
             }
             HostShortcuts.ACTION_OPEN_HOST -> {
                 intent.getStringExtra(HostShortcuts.EXTRA_HOST_ID)?.let { id ->
                     startActivity(
-                        Intent(this, SshTerminalActivity::class.java)
-                            .putExtra(SshTerminalActivity.EXTRA_HOST, id),
                     )
                 }
                 finish()
@@ -137,9 +134,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun addCurrent() {
         when (page) {
-            Page.CONNECTIONS -> startActivity(Intent(this, HostEditActivity::class.java))
-            Page.FORWARDS -> startActivity(Intent(this, ForwardEditActivity::class.java))
-            Page.IDENTITIES -> startActivity(Intent(this, CredentialEditActivity::class.java))
             Page.ME -> Unit
         }
     }
@@ -213,8 +207,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun openHost(host: SshHost) {
         startActivity(
-            Intent(this, SshTerminalActivity::class.java)
-                .putExtra(SshTerminalActivity.EXTRA_HOST, host.id),
         )
     }
 
@@ -250,8 +242,6 @@ class MainActivity : AppCompatActivity() {
         action(R.string.connect) { openHost(host) }
         action(R.string.ssh_demo_edit) {
             startActivity(
-                Intent(this, HostEditActivity::class.java)
-                    .putExtra(HostEditActivity.EXTRA_HOST, host.id),
             )
         }
         action(R.string.clear_history) {
@@ -269,8 +259,6 @@ class MainActivity : AppCompatActivity() {
             this,
             onOpen = { forward ->
                 startActivity(
-                    Intent(this, ForwardEditActivity::class.java)
-                        .putExtra(ForwardEditActivity.EXTRA_FORWARD, forward.id),
                 )
             },
             onToggle = { forward, checked ->
@@ -286,8 +274,6 @@ class MainActivity : AppCompatActivity() {
         val credentials = SshCredentialStore.load(this)
         val adapter = CredentialCardAdapter(this) { credential ->
             startActivity(
-                Intent(this, CredentialEditActivity::class.java)
-                    .putExtra(CredentialEditActivity.EXTRA_CREDENTIAL, credential.id),
             )
         }
         adapter.submit(credentials)
@@ -325,16 +311,13 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, SettingsActivity::class.java))
         })
         column.addView(meRow(getString(R.string.nav_snippets), getString(R.string.me_snippets_summary)) {
-            startActivity(Intent(this, SnippetListActivity::class.java))
         })
         column.addView(meRow(getString(R.string.authenticator_title), getString(R.string.me_authenticator_summary)) {
             startActivity(Intent(this, AuthenticatorActivity::class.java))
         })
         column.addView(meRow(getString(R.string.logs_title), getString(R.string.me_logs_summary)) {
-            startActivity(Intent(this, LogActivity::class.java))
         })
         column.addView(meRow(getString(R.string.about_title), getString(R.string.me_about_summary)) {
-            startActivity(Intent(this, AboutActivity::class.java))
         })
         column.addView(meRow(getString(R.string.me_version), "CleanSSH-V2") {
             Toast.makeText(this, R.string.me_version, Toast.LENGTH_SHORT).show()

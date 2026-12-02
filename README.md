@@ -7,7 +7,7 @@ no Appine dependency.
 
 - App display name: `CleanSSH-V2`
 - applicationId: `com.cleanssh.app.ssh.v2` (Android package names cannot contain `-`)
-- Namespace/source package: `com.cleanssh.app.ssh`
+- Namespace/source package: `com.cleanssh.app.ssh.v2`
 - Native library: `libcleanssh_v2.so`
 - Backend: [sshj](https://github.com/hierynomus/sshj) 0.38.0, password or private-key auth
 - Host profiles, Keystore-encrypted credentials, TOFU host keys

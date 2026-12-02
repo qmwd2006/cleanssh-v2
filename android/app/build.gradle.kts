@@ -37,7 +37,7 @@ val hasSharedSigningKey = signingStorePath.isPresent &&
     signingStorePassword.isPresent && signingKeyAlias.isPresent && signingKeyPassword.isPresent
 
 android {
-    namespace = "com.cleanssh.app.ssh"
+    namespace = "com.cleanssh.app.ssh.v2"
 
     compileSdk = 37
     ndkVersion = "29.0.14206865"

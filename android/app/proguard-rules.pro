@@ -1,5 +1,5 @@
 # The Kotlin declaration of the terminal JNI surface; native code resolves these names.
--keepclasseswithmembers,includedescriptorclasses class com.cleanssh.app.ssh.VtNative {
+-keepclasseswithmembers,includedescriptorclasses class com.cleanssh.app.ssh.v2.VtNative {
     native <methods>;
 }
 

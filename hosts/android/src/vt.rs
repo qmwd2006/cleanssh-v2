@@ -26,7 +26,7 @@
 //! only written by `frame`, which only the main thread calls, so the main thread may read it after
 //! the render lock is released.
 //!
-//! [`pump`]: Java_com_cleanssh_app_ssh_VtNative_pump
+//! [`pump`]: Java_com_cleanssh_app_ssh_v2_VtNative_pump
 
 use std::collections::BTreeMap;
 use std::ops::{Deref, DerefMut};
@@ -690,7 +690,7 @@ static NEXT_TAB: AtomicI64 = AtomicI64::new(1);
 /// Creates the terminal of an open console; returns the tab handle.
 #[cfg(not(feature = "terminal-only"))]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_create<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_create<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -723,11 +723,11 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_create<'l>(
 /// for a new shell (vt.c's `appine_vt_restore`); returns the tab handle, 0 when the snapshot
 /// cannot be decoded.
 ///
-/// [`snapshot`]: Java_com_cleanssh_app_ssh_VtNative_snapshot
+/// [`snapshot`]: Java_com_cleanssh_app_ssh_v2_VtNative_snapshot
 #[cfg(not(feature = "terminal-only"))]
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_restore<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_restore<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -807,7 +807,7 @@ fn register_free(raw: *mut AppineVt) -> Option<jlong> {
 /// Creates a terminal with no kernel console, for output fed by the host (the SSH demo);
 /// returns the tab handle.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_createStandalone<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_createStandalone<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     cols: jint,
@@ -829,7 +829,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_createStandalone<'l>(
 /// Feeds output from a host-side source into a standalone terminal; returns the bytes the
 /// terminal wrote in reply (DA, DSR, OSC queries, size reports), to send back to the source.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_feed<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_feed<'l>(
     env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -859,7 +859,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_feed<'l>(
 /// Sets the cursor's default shape (`style`, libghostty-vt's `GhosttyCursorStyle`) and whether it
 /// blinks, the user's setting; shown at once unless a program chose its own cursor.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_setCursor<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_setCursor<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -876,7 +876,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_setCursor<'l>(
 /// Follows the system's light or dark mode: the terminal's default colours and palette, the answer
 /// to colour scheme queries, and a mode 2031 report to a program that asked for one.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_setTheme<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_setTheme<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -892,7 +892,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_setTheme<'l>(
 /// Shows bytes from the app itself (not the program) as if the console had printed them; replies
 /// are dropped.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_print<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_print<'l>(
     env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1124,7 +1124,7 @@ impl FgCache {
 /// state and command-completion timing) and for busybox ash's missing preexec command titles.
 #[cfg(not(feature = "terminal-only"))]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_pump<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_pump<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1230,7 +1230,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_pump<'l>(
 /// The title a program set (OSC 0/2), or the foreground-process fallback title while a command
 /// runs without setting one under busybox ash or an unmarked shell; null when none.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_title<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_title<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1254,7 +1254,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_title<'l>(
 /// Whether the shell is at its prompt (or the input typed at it), as its prompt marks (OSC 133)
 /// tell; false without them, on the alternate screen, or when the tab is gone.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_atPrompt<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_atPrompt<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1269,7 +1269,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_atPrompt<'l>(
 /// process is an interactive shell waiting for input.
 #[cfg(not(feature = "terminal-only"))]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_busy<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_busy<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1296,7 +1296,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_busy<'l>(
 /// Captures a frame (vt.c's format) of the rows that changed, or of all rows with `full`. The
 /// buffer stays valid until the next call, which only the main thread makes.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_frame<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_frame<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1334,7 +1334,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_frame<'l>(
 /// size (a later frame names the new one), its pixels have not all arrived, or the bitmap does not
 /// fit.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_image<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_image<'l>(
     env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1389,7 +1389,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_image<'l>(
 /// first). False when the tab or its console is gone.
 #[cfg(not(feature = "terminal-only"))]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_passwordInput<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_passwordInput<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1409,7 +1409,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_passwordInput<'l>(
 /// Standalone terminals have no console echoing policy: the demo never reads a password.
 #[cfg(feature = "terminal-only")]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_passwordInput<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_passwordInput<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1427,7 +1427,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_passwordInput<'l>(
 /// with mode 2048 (empty when there are none, null when the tab is gone), for the caller to write
 /// after the resize: the pump would send them only after its next read.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_resize<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_resize<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1467,7 +1467,7 @@ fn size(cols: jint, rows: jint, cell_width: jint, cell_height: jint) -> (u16, u1
 /// keyboard protocol); null when it fails. `text` is what the key types without Ctrl and Alt.
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_key<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_key<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1515,7 +1515,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_key<'l>(
 /// and `allow_unsafe` is false (the view asks first and tries again). An empty array when it
 /// failed.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_paste<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_paste<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1546,7 +1546,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_paste<'l>(
 /// 1 left, 2 right, 3 middle, 4 and 5 the wheel up and down, 6 and 7 left and right.
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_mouse<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_mouse<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1581,7 +1581,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_mouse<'l>(
 
 /// Encodes focus gained or lost; empty when the program did not ask for focus events.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_focus<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_focus<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1612,7 +1612,7 @@ fn bytes_array(env: &mut JNIEnv<'_>, bytes: &[u8]) -> jbyteArray {
 
 /// Scrolls the viewport by `delta` rows (negative: back); 0 returns to the bottom.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_scroll<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_scroll<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1628,7 +1628,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_scroll<'l>(
 /// Scrolls the viewport by `delta` prompts (negative: back), as the shell's prompt marks
 /// (OSC 133) find them; nothing without them.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_jumpPrompt<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_jumpPrompt<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1645,7 +1645,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_jumpPrompt<'l>(
 /// corner: selects the word or the line there (`behavior`, libghostty-vt's
 /// `GhosttySelectionGestureBehavior`); false when there is none (the selection is then cleared).
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_gesturePress<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_gesturePress<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1672,7 +1672,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_gesturePress<'l>(
 /// Drags the selection gesture on to viewport cell (`x`, `y`), pixel (`px`, `py`), extending the
 /// selection by words or lines; false when the selection stays as it was.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_gestureDrag<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_gestureDrag<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1690,7 +1690,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_gestureDrag<'l>(
 
 /// Ends the selection gesture, keeping its selection.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_gestureEnd<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_gestureEnd<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1706,7 +1706,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_gestureEnd<'l>(
 /// a timed press of the selection gesture, which counts the clicks (`interval_ns` apart at most).
 /// Returns the click count, 0 when it failed.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_mousePress<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_mousePress<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1737,7 +1737,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_mousePress<'l>(
 /// The held left button dragged on to viewport cell (`x`, `y`), pixel (`px`, `py`): 1 with a
 /// selection, 0 without, -1 when no press is under way.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_mouseDrag<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_mouseDrag<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1764,7 +1764,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_mouseDrag<'l>(
 /// The left button released at viewport cell (`x`, `y`) (out of the grid: moved away): the click
 /// count, negated after a drag, 0 without a press.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_mouseRelease<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_mouseRelease<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1781,7 +1781,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_mouseRelease<'l>(
 /// A right-click at viewport cell (`x`, `y`): keeps a selection holding it, else selects the word
 /// there; true when there is a selection afterwards.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_selectContext<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_selectContext<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1798,7 +1798,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_selectContext<'l>(
 /// Starts dragging the handle of the selection's last cell (`end`) or first cell: the other
 /// end becomes the anchor. False when there is no selection.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_selectGrab<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_selectGrab<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1812,7 +1812,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_selectGrab<'l>(
 
 /// Extends the selection from its anchor to viewport cell (`x`, `y`).
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_selectTo<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_selectTo<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1829,7 +1829,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_selectTo<'l>(
 /// Moves the selection's end by `adjustment` (libghostty-vt's `GhosttySelectionAdjust`) and
 /// scrolls the viewport to show it; false without a selection.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_selectAdjust<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_selectAdjust<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1849,7 +1849,7 @@ fn cell(v: jint) -> u16 {
 /// Makes the selection a rectangle (`on`) with its ends at opposite corners, or linear again;
 /// false when there is no selection.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_selectRectangle<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_selectRectangle<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1863,7 +1863,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_selectRectangle<'l>(
 
 /// Selects everything, scrollback included.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_selectAll<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_selectAll<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1876,9 +1876,9 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_selectAll<'l>(
 /// Whether viewport cell (`x`, `y`) is in a command's output, as the shell's prompt marks
 /// (OSC 133) delimit it; if so, [`selectOutput`] selects that output.
 ///
-/// [`selectOutput`]: Java_com_cleanssh_app_ssh_VtNative_selectOutput
+/// [`selectOutput`]: Java_com_cleanssh_app_ssh_v2_VtNative_selectOutput
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_outputAt<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_outputAt<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1895,9 +1895,9 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_outputAt<'l>(
 /// Selects the whole output the last [`outputAt`] found and anchors drags to it; false when it is
 /// gone.
 ///
-/// [`outputAt`]: Java_com_cleanssh_app_ssh_VtNative_outputAt
+/// [`outputAt`]: Java_com_cleanssh_app_ssh_v2_VtNative_outputAt
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_selectOutput<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_selectOutput<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1909,7 +1909,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_selectOutput<'l>(
 
 /// Clears the selection.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_selectClear<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_selectClear<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1924,7 +1924,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_selectClear<'l>(
 /// The selection as plain text (soft wraps joined, trailing blanks trimmed); null when there is
 /// no selection or it is empty.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_copy<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_copy<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1943,7 +1943,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_copy<'l>(
 /// The link at viewport cell (`x`, `y`): its OSC 8 URI, else an http or https URL in the text
 /// there; null when there is none.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_link<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_link<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1966,7 +1966,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_link<'l>(
 /// move; null when the tap is no prompt's (the prompt declared no way to move the cursor, the
 /// cursor is not at the prompt, the cell is above it) or the tab is gone.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_promptClick<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_promptClick<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -1992,7 +1992,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_promptClick<'l>(
 /// when it changed; empty finds nothing. The frames that follow find the matches and carry their
 /// count and marks. False when the search cannot be made.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_search<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_search<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -2009,7 +2009,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_search<'l>(
 /// Selects the next match towards older output (`older`) or newer, going round, and scrolls the
 /// viewport to it when needed; false when there is none.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_searchSelect<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_searchSelect<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -2025,7 +2025,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_searchSelect<'l>(
 /// first (-1 for none), then each row a match starts on once, newest first (none without a
 /// search); null without the tab.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_searchRows<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_searchRows<'l>(
     env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -2061,7 +2061,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_searchRows<'l>(
 
 /// Ends the search; the next frame takes its marks away.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_searchEnd<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_searchEnd<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -2077,7 +2077,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_searchEnd<'l>(
 /// shell's prompt (the caller sends the shell a form feed to draw it again), 0 when it cleared
 /// elsewhere, -1 on the alternate screen or without the tab, where nothing changes.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_clear<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_clear<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -2090,7 +2090,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_clear<'l>(
 /// Returns the new clipboard generation, positive at a shell prompt, negative otherwise.
 /// Zero means the tab is gone.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_reset<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_reset<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -2108,7 +2108,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_reset<'l>(
 
 /// Shows a yellow line of app notice above the cursor's line; false on the alternate screen.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_message<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_message<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -2126,7 +2126,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_message<'l>(
 /// null on the alternate screen, when nothing changed the screen since the last transcript (whose
 /// text the caller keeps), or on failure.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_transcript<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_transcript<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -2146,9 +2146,9 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_transcript<'l>(
 /// nothing changed since the last one (whose bytes the caller keeps) or the tab is gone, empty
 /// when none can be taken of the terminal as it is (vt.c's `appine_vt_snapshot`).
 ///
-/// [`restore`]: Java_com_cleanssh_app_ssh_VtNative_restore
+/// [`restore`]: Java_com_cleanssh_app_ssh_v2_VtNative_restore
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_snapshot<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_snapshot<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -2177,7 +2177,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_snapshot<'l>(
 /// is not decoded: the snapshot format is versioned apart from the library and is not covered by
 /// its ABI promise.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_version<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_version<'l>(
     env: JNIEnv<'l>,
     _: JClass<'l>,
 ) -> jstring {
@@ -2198,7 +2198,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_version<'l>(
 /// Compresses the cold scrollback of every tab at once, idle or not (the app trimming its memory),
 /// so a tab whose output never pauses is compressed too.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_compressAll<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_compressAll<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
 ) {
@@ -2220,7 +2220,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_compressAll<'l>(
 /// Cuts a tab's Kitty images down to a few MiB per screen, the oldest going first (the app trimming
 /// its memory under pressure, for a tab not shown).
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_dropImages<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_dropImages<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,
@@ -2234,7 +2234,7 @@ pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_dropImages<'l>(
 
 /// Forgets a tab; its terminal is freed once a running pump has returned too.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_cleanssh_app_ssh_VtNative_destroy<'l>(
+pub extern "system" fn Java_com_cleanssh_app_ssh_v2_VtNative_destroy<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     handle: jlong,

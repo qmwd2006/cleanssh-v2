@@ -73,12 +73,6 @@ class QuickConnectActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             startActivity(
-                Intent(this, SshTerminalActivity::class.java)
-                    .putExtra(SshTerminalActivity.EXTRA_QUICK_HOST, host)
-                    .putExtra(SshTerminalActivity.EXTRA_QUICK_PORT, port)
-                    .putExtra(SshTerminalActivity.EXTRA_QUICK_USER, user)
-                    .putExtra(SshTerminalActivity.EXTRA_QUICK_PASSWORD, password)
-                    .putExtra(SshTerminalActivity.EXTRA_QUICK_CREDENTIAL, selectedCredentialId),
             )
             finish()
         }

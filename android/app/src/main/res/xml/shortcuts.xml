@@ -7,8 +7,8 @@
         android:shortcutShortLabel="@string/quick_connect"
         android:shortcutLongLabel="@string/quick_connect">
         <intent
-            android:action="com.cleanssh.app.ssh.QUICK_CONNECT"
-            android:targetClass="com.cleanssh.app.ssh.MainActivity"
+            android:action="com.cleanssh.app.ssh.v2.QUICK_CONNECT"
+            android:targetClass="com.cleanssh.app.ssh.v2.MainActivity"
             android:targetPackage="com.cleanssh.app.ssh.v2" />
     </shortcut>
     <shortcut
@@ -18,8 +18,8 @@
         android:shortcutShortLabel="@string/ssh_demo_add"
         android:shortcutLongLabel="@string/ssh_demo_add">
         <intent
-            android:action="com.cleanssh.app.ssh.NEW_CONNECTION"
-            android:targetClass="com.cleanssh.app.ssh.MainActivity"
+            android:action="com.cleanssh.app.ssh.v2.NEW_CONNECTION"
+            android:targetClass="com.cleanssh.app.ssh.v2.MainActivity"
             android:targetPackage="com.cleanssh.app.ssh.v2" />
     </shortcut>
 </shortcuts>

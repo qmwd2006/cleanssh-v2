@@ -126,7 +126,6 @@ internal class SshChain(private val context: Context, private val target: SshHos
             SshSecretStore.get(context, hop.id, "key")
         }
         if (key != null && key.isNotBlank()) {
-            val file = File(context.cacheDir, "demo-key-${hop.id}")
             try {
                 file.writeText(key)
                 file.setReadable(false, false)

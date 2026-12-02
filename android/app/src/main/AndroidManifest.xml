@@ -16,19 +16,19 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
-            android:name="com.cleanssh.app.ssh.CleansshApplication"
+            android:name="com.cleanssh.app.ssh.v2.CleansshApplication"
             android:allowBackup="false"
             android:dataExtractionRules="@xml/data_extraction_rules"
             android:fullBackupContent="false"
             android:icon="@mipmap/ic_launcher"
-            android:label="@string/ssh_demo_app"
+            android:label="@string/ssh_app"
             android:localeConfig="@xml/locales_config"
             android:supportsRtl="true"
             android:theme="@style/Theme.Cleanssh"
             tools:ignore="MissingApplicationIcon,GoogleAppIndexingWarning,UnusedAttribute">
 
         <activity
-                android:name="com.cleanssh.app.ssh.MainActivity"
+                android:name="com.cleanssh.app.ssh.v2.MainActivity"
                 android:exported="true"
                 android:theme="@style/Theme.Cleanssh">
             <intent-filter>
@@ -48,32 +48,27 @@
         </activity>
 
         <activity
-                android:name="com.cleanssh.app.ssh.QuickConnectActivity"
+                android:name="com.cleanssh.app.ssh.v2.QuickConnectActivity"
                 android:exported="false"
                 android:theme="@style/Theme.Cleanssh" />
 
         <activity
-                android:name="com.cleanssh.app.ssh.SshDemoActivity"
+                android:name="com.cleanssh.app.ssh.v2.ManageSnippetsActivity"
                 android:exported="false"
                 android:theme="@style/Theme.Cleanssh" />
 
         <activity
-                android:name="com.cleanssh.app.ssh.SnippetListActivity"
+                android:name="com.cleanssh.app.ssh.v2.RemoteFilePickerActivity"
                 android:exported="false"
                 android:theme="@style/Theme.Cleanssh" />
 
         <activity
-                android:name="com.cleanssh.app.ssh.SftpBrowserActivity"
+                android:name="com.cleanssh.app.ssh.v2.RemoteFilePreviewActivity"
                 android:exported="false"
                 android:theme="@style/Theme.Cleanssh" />
 
         <activity
-                android:name="com.cleanssh.app.ssh.SftpPreviewActivity"
-                android:exported="false"
-                android:theme="@style/Theme.Cleanssh" />
-
-        <activity
-                android:name="com.cleanssh.app.ssh.ReceiveShareActivity"
+                android:name="com.cleanssh.app.ssh.v2.ReceiveShareActivity"
                 android:exported="true"
                 android:excludeFromRecents="true"
                 android:theme="@android:style/Theme.Translucent.NoTitleBar">
@@ -101,63 +96,63 @@
         </activity>
 
         <activity
-                android:name="com.cleanssh.app.ssh.LockActivity"
+                android:name="com.cleanssh.app.ssh.v2.LockActivity"
                 android:exported="false"
                 android:excludeFromRecents="true"
                 android:theme="@style/Theme.Cleanssh" />
 
         <activity
-                android:name="com.cleanssh.app.ssh.AuthenticatorActivity"
+                android:name="com.cleanssh.app.ssh.v2.AuthenticatorActivity"
                 android:exported="false"
                 android:theme="@style/Theme.Cleanssh" />
 
         <activity
-                android:name="com.cleanssh.app.ssh.TranscriptActivity"
+                android:name="com.cleanssh.app.ssh.v2.TranscriptActivity"
                 android:exported="false"
                 android:theme="@style/Theme.Cleanssh" />
 
         <activity
-                android:name="com.cleanssh.app.ssh.AboutActivity"
+                android:name="com.cleanssh.app.ssh.v2.SoftwareLicensesActivity"
                 android:exported="false"
                 android:theme="@style/Theme.Cleanssh" />
 
         <activity
-                android:name="com.cleanssh.app.ssh.TotpEditActivity"
+                android:name="com.cleanssh.app.ssh.v2.AddAuthenticatorActivity"
                 android:exported="false"
                 android:theme="@style/Theme.Cleanssh" />
 
         <activity
-                android:name="com.cleanssh.app.ssh.SettingsActivity"
+                android:name="com.cleanssh.app.ssh.v2.SettingsActivity"
                 android:exported="false"
                 android:theme="@style/Theme.Cleanssh" />
 
         <activity
-                android:name="com.cleanssh.app.ssh.HostEditActivity"
+                android:name="com.cleanssh.app.ssh.v2.ManageConnectionActivity"
                 android:exported="false"
                 android:theme="@style/Theme.Cleanssh" />
 
         <activity
-                android:name="com.cleanssh.app.ssh.LogActivity"
+                android:name="com.cleanssh.app.ssh.v2.LogViewerActivity"
                 android:exported="false"
                 android:theme="@style/Theme.Cleanssh" />
 
         <activity
-                android:name="com.cleanssh.app.ssh.SnippetEditActivity"
+                android:name="com.cleanssh.app.ssh.v2.SnippetEditorActivity"
                 android:exported="false"
                 android:theme="@style/Theme.Cleanssh" />
 
         <activity
-                android:name="com.cleanssh.app.ssh.CredentialEditActivity"
+                android:name="com.cleanssh.app.ssh.v2.ManageIdentityActivity"
                 android:exported="false"
                 android:theme="@style/Theme.Cleanssh" />
 
         <activity
-                android:name="com.cleanssh.app.ssh.ForwardEditActivity"
+                android:name="com.cleanssh.app.ssh.v2.ManagePortForwardActivity"
                 android:exported="false"
                 android:theme="@style/Theme.Cleanssh" />
 
         <activity
-                android:name="com.cleanssh.app.ssh.SshTerminalActivity"
+                android:name="com.cleanssh.app.ssh.v2.SessionActivity"
                 android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
                 android:exported="false"
                 android:launchMode="singleTask"
@@ -165,7 +160,7 @@
                 android:windowSoftInputMode="adjustResize" />
 
         <service
-                android:name="com.cleanssh.app.ssh.SshSessionService"
+                android:name="com.cleanssh.app.ssh.v2.SshSessionService"
                 android:exported="false"
                 android:foregroundServiceType="specialUse">
             <property
@@ -174,23 +169,23 @@
         </service>
 
         <service
-                android:name="com.cleanssh.app.ssh.HttpShareService"
+                android:name="com.cleanssh.app.ssh.v2.HttpShareService"
                 android:exported="false"
                 android:foregroundServiceType="dataSync" />
 
         <receiver
-                android:name="com.cleanssh.app.ssh.TransferCancelReceiver"
+                android:name="com.cleanssh.app.ssh.v2.TransferCancelReceiver"
                 android:exported="false">
             <intent-filter>
-                <action android:name="com.cleanssh.app.ssh.SFTP_CANCEL" />
+                <action android:name="com.cleanssh.app.ssh.v2.SFTP_CANCEL" />
             </intent-filter>
         </receiver>
 
         <receiver
-                android:name="com.cleanssh.app.ssh.PortForwardCancelReceiver"
+                android:name="com.cleanssh.app.ssh.v2.PortForwardCancelReceiver"
                 android:exported="false">
             <intent-filter>
-                <action android:name="com.cleanssh.app.ssh.PORT_FORWARD_STOP" />
+                <action android:name="com.cleanssh.app.ssh.v2.PORT_FORWARD_STOP" />
             </intent-filter>
         </receiver>
 

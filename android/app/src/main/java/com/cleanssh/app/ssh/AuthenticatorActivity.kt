@@ -41,7 +41,6 @@ class AuthenticatorActivity : AppCompatActivity() {
         toolbar.inflateMenu(R.menu.main_actions)
         toolbar.setOnMenuItemClickListener { item ->
             if (item.itemId == R.id.action_add) {
-                startActivity(android.content.Intent(this, TotpEditActivity::class.java))
                 true
             } else {
                 false
@@ -52,8 +51,6 @@ class AuthenticatorActivity : AppCompatActivity() {
             this,
             onOpen = { account ->
                 startActivity(
-                    android.content.Intent(this, TotpEditActivity::class.java)
-                        .putExtra(TotpEditActivity.EXTRA_ACCOUNT, account.id),
                 )
             },
             onCopy = { code ->
