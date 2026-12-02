@@ -67,6 +67,7 @@ class SessionActivity : AppCompatActivity() {
     private lateinit var subMenu: TextView
     private var switcherExpanded = false
     private var switcherDragging = false
+    private var sheetOpen = false
     private var switcherInitialized = false
     private var switcherDownX = 0f
     private var switcherDownY = 0f
@@ -482,6 +483,12 @@ class SessionActivity : AppCompatActivity() {
     private fun clampFloat(value: Float, min: Float, max: Float): Float =
         maxOf(min, minOf(max, value))
 
+    private fun updateSwitcherVisibility() {
+        if (!::switcher.isInitialized) return
+        val overlayVisible = ::overlay.isInitialized && overlay.visibility == View.VISIBLE
+        switcher.visibility = if (sheetOpen || overlayVisible) View.GONE else View.VISIBLE
+    }
+
     private fun clampSwitcherToBounds(parent: View) {
         if (!::switcher.isInitialized || parent.width <= 0 || parent.height <= 0) return
         val nx = clampFloat(switcher.translationX, dp(2).toFloat(), switcherMaxX(parent))
@@ -642,6 +649,7 @@ class SessionActivity : AppCompatActivity() {
         val connected = entry.state == getString(R.string.ssh_connected)
         overlay.visibility = if (connected) View.GONE else View.VISIBLE
         overlayMessage.text = entry.state
+        updateSwitcherVisibility()
     }
 
     private fun openTab(host: SshHost) {
@@ -711,9 +719,11 @@ class SessionActivity : AppCompatActivity() {
 
     private fun showSwitcher() {
         val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        sheetOpen = true
         switcher.visibility = View.GONE
         dialog.setOnDismissListener {
-            if (!isFinishing && !isDestroyed) switcher.visibility = View.VISIBLE
+            sheetOpen = false
+            updateSwitcherVisibility()
         }
         val view = layoutInflater.inflate(R.layout.session_switcher, FrameLayout(this), false)
         dialog.setContentView(view)
@@ -762,6 +772,7 @@ class SessionActivity : AppCompatActivity() {
 
     private fun showMenu(anchor: View) {
         val id = currentId ?: return
+        sheetOpen = true
         switcher.visibility = View.GONE
         MenuSheet.show(
             this,
@@ -806,7 +817,8 @@ class SessionActivity : AppCompatActivity() {
                 MenuSheet.Item(R.drawable.ic_clear, R.string.clear) { clearTerminal(id) },
             ),
             onDismiss = {
-                if (!isFinishing && !isDestroyed) switcher.visibility = View.VISIBLE
+                sheetOpen = false
+                updateSwitcherVisibility()
             },
         )
     }
