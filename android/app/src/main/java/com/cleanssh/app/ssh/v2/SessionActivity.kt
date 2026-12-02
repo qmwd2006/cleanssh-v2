@@ -529,7 +529,7 @@ class SessionActivity : AppCompatActivity() {
             MotionEvent.ACTION_MOVE -> {
                 val dx = event.rawX - switcherDownX
                 val dy = event.rawY - switcherDownY
-                if (!switcherDragging && Math.hypot(dx.toDouble(), dy.toDouble()) > dp(8).toDouble()) {
+                if (!switcherDragging && Math.hypot(dx.toDouble(), dy.toDouble()) > 16.0) {
                     switcherDragging = true
                     switcherHandler.removeCallbacks(switcherLongPress)
                     if (switcherExpanded) collapseSwitcher()
@@ -598,6 +598,7 @@ class SessionActivity : AppCompatActivity() {
         val centerX = switcher.translationX + switcher.width / 2f
         val targetX = if (centerX < parent.width / 2f) dp(2).toFloat() else switcherMaxX(parent)
         switcher.animate().translationX(targetX).setDuration(180)
+            .setInterpolator(android.view.animation.DecelerateInterpolator())
             .withEndAction { saveSwitcherPosition() }.start()
     }
 
