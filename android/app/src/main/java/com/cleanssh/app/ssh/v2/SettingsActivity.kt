@@ -160,7 +160,7 @@ class SettingsActivity : AppCompatActivity() {
         items += Entry.Row(
             getString(R.string.download_folder),
             SshSettings.downloadTreeName(this).ifBlank { getString(R.string.download_folder_default) },
-            onClick = { chooseDownloadDir.launch(null) },
+            onClick = ::showDownloadDirSettings,
         )
 
         items += Entry.Header(getString(R.string.terminal_options))
@@ -280,6 +280,31 @@ class SettingsActivity : AppCompatActivity() {
         runCatching { startActivity(intent) }.onFailure {
             runCatching { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) }
         }
+    }
+
+    private fun showDownloadDirSettings() {
+        val tree = SshSettings.downloadTreeUri(this)
+        if (tree.isBlank()) {
+            chooseDownloadDir.launch(null)
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.download_folder)
+            .setMessage(
+                SshSettings.downloadTreeName(this).ifBlank {
+                    getString(R.string.download_folder_default)
+                },
+            )
+            .setPositiveButton(R.string.change_download_folder) { _, _ ->
+                chooseDownloadDir.launch(null)
+            }
+            .setNeutralButton(R.string.reset_to_default) { _, _ ->
+                SshSettings.setDownloadTree(this, "", "")
+                Toast.makeText(this, R.string.download_dir_reset, Toast.LENGTH_SHORT).show()
+                rebuild()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun confirmClearKnownHosts() {
