@@ -44,7 +44,7 @@ internal object SshSettings {
     private const val MARGIN = "terminal_margin_dp"
     private const val KEYBOARD = "keyboard_layout"
     private const val TERMINAL_TYPE = "terminal_type"
-    private const val HORIZONTAL_SWIPE = "horizontal_swipe"
+    private const val HORIZONTAL_SWIPE = "horizontal_swipe_mode"
     private const val TERMINAL_THEME = "terminal_theme"
     private const val FAB_EXPAND = "fab_expand"
     private const val SWITCHER_X = "switcher_x"
