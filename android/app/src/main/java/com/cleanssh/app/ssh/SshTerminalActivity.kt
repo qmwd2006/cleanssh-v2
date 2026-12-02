@@ -206,7 +206,7 @@ class SshTerminalActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20f)
             setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
-            background = AppCompatResources.getDrawable(this, R.drawable.bg_session_switcher)
+            background = AppCompatResources.getDrawable(this@SshTerminalActivity, R.drawable.bg_session_switcher)
             contentDescription = getString(R.string.ssh_demo_tabs)
             elevation = dp(2).toFloat()
             isClickable = true
