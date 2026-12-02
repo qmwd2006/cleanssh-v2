@@ -11,6 +11,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -19,7 +20,6 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -219,48 +219,141 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showHostSheet(host: SshHost) {
-        val dialog = BottomSheetDialog(this)
-        val column = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(8), dp(8), dp(16))
+        MenuSheet.show(
+            this,
+            host.name,
+            listOf(
+                MenuSheet.Item(R.drawable.ic_enter, R.string.connect) { openHost(host) },
+                MenuSheet.Item(R.drawable.ic_edit, R.string.ssh_edit) { editHost(host) },
+                MenuSheet.Item(R.drawable.ic_copy, R.string.duplicate) { duplicateHost(host) },
+                MenuSheet.Item(R.drawable.ic_delete, R.string.clear_history) {
+                    SshUsageStore.clear(this, host.id)
+                    renderPage()
+                },
+                MenuSheet.Item(R.drawable.ic_delete, R.string.ssh_delete) { confirmDelete(host) },
+            ),
+        )
+    }
+
+    private fun editHost(host: SshHost) {
+        startActivity(
+            Intent(this, ManageConnectionActivity::class.java)
+                .putExtra(ManageConnectionActivity.EXTRA_HOST, host.id),
+        )
+    }
+
+    private fun duplicateHost(host: SshHost) {
+        startActivity(
+            Intent(this, ManageConnectionActivity::class.java)
+                .putExtra(ManageConnectionActivity.EXTRA_HOST, host.id)
+                .putExtra(ManageConnectionActivity.EXTRA_DUPLICATE, true),
+        )
+    }
+
+    private fun showIdentitySheet(credential: SshCredential) {
+        val items = mutableListOf(
+            MenuSheet.Item(R.drawable.ic_edit, R.string.ssh_edit) { editIdentity(credential) },
+            MenuSheet.Item(R.drawable.ic_copy, R.string.duplicate) { duplicateIdentity(credential) },
+        )
+        if (credential.keyAuth) {
+            items += MenuSheet.Item(R.drawable.ic_share, R.string.credential_export_public) {
+                exportIdentityKey(credential, public = true)
+            }
+            items += MenuSheet.Item(R.drawable.ic_share, R.string.credential_export_private) {
+                exportIdentityKey(credential, public = false)
+            }
         }
-        column.addView(TextView(this).apply {
-            text = host.name
-            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22f)
-            setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
-            setPadding(dp(16), dp(16), dp(16), dp(16))
-        })
-        fun action(label: Int, run: () -> Unit) {
-            column.addView(TextView(this).apply {
-                text = getString(label)
-                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
-                setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
-                gravity = Gravity.CENTER_VERTICAL
-                minHeight = dp(56)
-                setPadding(dp(16), 0, dp(16), 0)
-                background = touchFeedback()
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    dialog.dismiss()
-                    run()
-                }
-            })
+        items += MenuSheet.Item(R.drawable.ic_delete, R.string.ssh_delete) {
+            confirmDeleteCredential(credential)
         }
-        action(R.string.connect) { openHost(host) }
-        action(R.string.ssh_edit) {
-            startActivity(
-                Intent(this, ManageConnectionActivity::class.java)
-                    .putExtra(ManageConnectionActivity.EXTRA_HOST, host.id),
-            )
+        MenuSheet.show(this, credential.name, items)
+    }
+
+    private fun editIdentity(credential: SshCredential) {
+        startActivity(
+            Intent(this, ManageIdentityActivity::class.java)
+                .putExtra(ManageIdentityActivity.EXTRA_CREDENTIAL, credential.id),
+        )
+    }
+
+    private fun duplicateIdentity(credential: SshCredential) {
+        startActivity(
+            Intent(this, ManageIdentityActivity::class.java)
+                .putExtra(ManageIdentityActivity.EXTRA_CREDENTIAL, credential.id)
+                .putExtra(ManageIdentityActivity.EXTRA_DUPLICATE, true),
+        )
+    }
+
+    private fun showForwardSheet(forward: SshForwardProfile) {
+        MenuSheet.show(
+            this,
+            forward.name.ifBlank { forward.summary() },
+            listOf(
+                MenuSheet.Item(R.drawable.ic_edit, R.string.forward_edit) { editForward(forward) },
+                MenuSheet.Item(R.drawable.ic_copy, R.string.duplicate) { duplicateForward(forward) },
+                MenuSheet.Item(R.drawable.ic_delete, R.string.ssh_delete) {
+                    confirmDeleteForward(forward)
+                },
+            ),
+        )
+    }
+
+    private fun editForward(forward: SshForwardProfile) {
+        startActivity(
+            Intent(this, ManagePortForwardActivity::class.java)
+                .putExtra(ManagePortForwardActivity.EXTRA_FORWARD, forward.id),
+        )
+    }
+
+    private fun duplicateForward(forward: SshForwardProfile) {
+        startActivity(
+            Intent(this, ManagePortForwardActivity::class.java)
+                .putExtra(ManagePortForwardActivity.EXTRA_FORWARD, forward.id)
+                .putExtra(ManagePortForwardActivity.EXTRA_DUPLICATE, true),
+        )
+    }
+
+    private var pendingExport = ""
+
+    private val exportKeyFile = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain"),
+    ) { uri ->
+        val text = pendingExport
+        pendingExport = ""
+        if (uri == null) return@registerForActivityResult
+        val ok = runCatching {
+            contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(text) }
+                ?: error("cannot open output")
+        }.isSuccess
+        Toast.makeText(
+            this,
+            if (ok) R.string.credential_exported else R.string.credential_export_failed,
+            Toast.LENGTH_SHORT,
+        ).show()
+    }
+
+    private fun exportIdentityKey(credential: SshCredential, public: Boolean) {
+        val text = if (public) {
+            credential.publicKey
+        } else {
+            SshSecretStore.get(this, credential.id, "key")
         }
-        action(R.string.clear_history) {
-            SshUsageStore.clear(this, host.id)
-            renderPage()
+        if (text.isNullOrEmpty()) {
+            Toast.makeText(
+                this,
+                if (public) {
+                    R.string.credential_export_public_empty
+                } else {
+                    R.string.credential_export_private_empty
+                },
+                Toast.LENGTH_SHORT,
+            ).show()
+            return
         }
-        action(R.string.ssh_delete) { confirmDelete(host) }
-        dialog.setContentView(column)
-        dialog.show()
+        pendingExport = text + if (text.endsWith("\n")) "" else "\n"
+        val base = credential.name.trim().ifEmpty { "credential" }
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+        exportKeyFile.launch(if (public) "$base-public.pub" else "$base-private.key")
     }
 
     private fun forwardsPage(): FrameLayout {
@@ -277,7 +370,7 @@ class MainActivity : AppCompatActivity() {
                 SshForwardStore.upsert(this, forward.copy(enabled = checked))
                 SshSessionService.active?.hub?.setForwardEnabled(forward.id, checked)
             },
-            onLongPress = ::confirmDeleteForward,
+            onLongPress = ::showForwardSheet,
         )
         adapter.submit(forwards)
         val list = RecyclerView(this).apply {
@@ -323,7 +416,7 @@ class MainActivity : AppCompatActivity() {
                                 .putExtra(ManageConnectionActivity.EXTRA_HOST, host.id),
                         )
                     },
-                    onLongPress = ::confirmDelete,
+                    onLongPress = ::showHostSheet,
                 )
                 adapter.submit(hosts)
                 val list = RecyclerView(this).apply {
@@ -345,7 +438,7 @@ class MainActivity : AppCompatActivity() {
                                 .putExtra(ManageIdentityActivity.EXTRA_CREDENTIAL, credential.id),
                         )
                     },
-                    onLongPress = ::confirmDeleteCredential,
+                    onLongPress = ::showIdentitySheet,
                 )
                 adapter.submit(credentials)
                 val list = RecyclerView(this).apply {

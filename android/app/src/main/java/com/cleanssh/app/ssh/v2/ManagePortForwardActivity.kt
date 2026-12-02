@@ -20,9 +20,11 @@ import java.util.UUID
 class ManagePortForwardActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_FORWARD = "forward_id"
+        const val EXTRA_DUPLICATE = "duplicate"
     }
 
     private var existing: SshForwardProfile? = null
+    private var isDuplicate = false
     private var hosts: List<SshHost> = emptyList()
     private lateinit var nameField: TextInputEditText
     private lateinit var connectionSpinner: Spinner
@@ -45,16 +47,19 @@ class ManagePortForwardActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = isLightTheme()
             isAppearanceLightNavigationBars = isLightTheme()
         }
+        isDuplicate = intent.getBooleanExtra(EXTRA_DUPLICATE, false)
         existing = intent.getStringExtra(EXTRA_FORWARD)?.let { id ->
             SshForwardStore.load(this).firstOrNull { it.id == id }
         }
         hosts = SshHostStore.load(this)
         setContentView(R.layout.activity_manage_port_forward)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
-        toolbar.title = getString(if (existing == null) R.string.forward_new else R.string.forward_edit)
+        toolbar.title = getString(
+            if (existing == null || isDuplicate) R.string.forward_new else R.string.forward_edit,
+        )
         toolbar.setNavigationOnClickListener { finish() }
         toolbar.inflateMenu(R.menu.forward_edit)
-        toolbar.menu.findItem(R.id.action_delete).isVisible = existing != null
+        toolbar.menu.findItem(R.id.action_delete).isVisible = existing != null && !isDuplicate
         toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_save -> {
@@ -107,7 +112,13 @@ class ManagePortForwardActivity : AppCompatActivity() {
 
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
         }
-        nameField.setText(existing?.name.orEmpty())
+        nameField.setText(
+            if (isDuplicate && existing != null) {
+                getString(R.string.copy_of, existing!!.name)
+            } else {
+                existing?.name.orEmpty()
+            },
+        )
         fromField.setText(existing?.listenPort?.let { String.format(Locale.ROOT, "%d", it) }.orEmpty())
         targetField.setText(existing?.targetHost.orEmpty())
         toField.setText(existing?.targetPort?.let { String.format(Locale.ROOT, "%d", it) }.orEmpty())
@@ -155,7 +166,7 @@ class ManagePortForwardActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.forward_required, Toast.LENGTH_SHORT).show()
             return false
         }
-        val id = existing?.id ?: UUID.randomUUID().toString()
+        val id = if (isDuplicate) UUID.randomUUID().toString() else existing?.id ?: UUID.randomUUID().toString()
         val profile = SshForwardProfile(
             id = id,
             name = nameField.text.toString().trim(),
@@ -165,11 +176,11 @@ class ManagePortForwardActivity : AppCompatActivity() {
             targetHost = target.ifBlank { "127.0.0.1" },
             targetPort = targetPort ?: 0,
             openInBrowser = openBrowser.isChecked && mode == 0,
-            enabled = existing?.enabled ?: true,
+            enabled = if (isDuplicate) true else existing?.enabled ?: true,
             socks = mode == 2,
             useAsProxy = useAsProxy.isChecked && mode == 2,
         )
-        if (existing != null && existing?.hostId != profile.hostId) {
+        if (!isDuplicate && existing != null && existing?.hostId != profile.hostId) {
             SshSessionService.active?.hub?.setForwardEnabled(profile.id, false)
         }
         SshForwardStore.upsert(this, profile)

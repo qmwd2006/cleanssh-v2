@@ -61,6 +61,7 @@
     <string name="connect">Connect</string>
     <string name="clear_history">Clear history</string>
     <string name="duplicate">Duplicate</string>
+    <string name="copy_of">Copy of %1$s</string>
     <plurals name="connected_x_times">
         <item quantity="one">Connected %d time</item>
         <item quantity="other">Connected %d times</item>

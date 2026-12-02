@@ -17,10 +17,12 @@ import java.util.Locale
 class ManageConnectionActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_HOST = "host_id"
+        const val EXTRA_DUPLICATE = "duplicate"
         private val FONT_SIZES = listOf(-1, 8, 10, 12, 14, 16, 18, 20, 24)
     }
 
     private var existing: SshHost? = null
+    private var isDuplicate = false
     private var selectedCredentialId = ""
     private var selectedSnippetId = ""
 
@@ -46,13 +48,16 @@ class ManageConnectionActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = isLightTheme()
             isAppearanceLightNavigationBars = isLightTheme()
         }
+        isDuplicate = intent.getBooleanExtra(EXTRA_DUPLICATE, false)
         existing = intent.getStringExtra(EXTRA_HOST)?.let { SshHostStore.find(this, it) }
         selectedCredentialId = existing?.credentialId.orEmpty()
         selectedSnippetId = existing?.snippetIds?.firstOrNull().orEmpty()
         setContentView(R.layout.activity_manage_connection)
 
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
-        toolbar.title = getString(if (existing == null) R.string.ssh_add else R.string.ssh_edit)
+        toolbar.title = getString(
+            if (existing == null || isDuplicate) R.string.ssh_add else R.string.ssh_edit,
+        )
         toolbar.setNavigationOnClickListener { finish() }
         toolbar.inflateMenu(R.menu.host_edit)
         toolbar.setOnMenuItemClickListener { item ->
@@ -75,7 +80,13 @@ class ManageConnectionActivity : AppCompatActivity() {
         fontSpinner = findViewById(R.id.font_spinner)
         snippetReconnect = findViewById(R.id.snippet_reconnect)
 
-        nameField.setText(existing?.name.orEmpty())
+        nameField.setText(
+            if (isDuplicate && existing != null) {
+                getString(R.string.copy_of, existing!!.name)
+            } else {
+                existing?.name.orEmpty()
+            },
+        )
         addressField.setText(existing?.host.orEmpty())
         portField.setText(String.format(Locale.ROOT, "%d", existing?.port ?: 22))
         snippetReconnect.isChecked = existing?.snippetOnReconnect == true
@@ -184,25 +195,26 @@ class ManageConnectionActivity : AppCompatActivity() {
             return false
         }
         val name = nameField.text.toString().trim().ifEmpty { address }
+        val editId = if (isDuplicate) null else existing?.id
         val via = selectedVia()
         val jumps = via?.let { listOf(it.name) }.orEmpty()
-        if (jumps.any { !hosts.any { h -> h.name == it && h.id != existing?.id } }) {
-            val missing = jumps.first { jump -> hosts.none { it.name == jump && it.id != existing?.id } }
+        if (jumps.any { !hosts.any { h -> h.name == it && h.id != editId } }) {
+            val missing = jumps.first { jump -> hosts.none { it.name == jump && it.id != editId } }
             Toast.makeText(this, getString(R.string.ssh_unknown_jump, missing), Toast.LENGTH_SHORT).show()
             return false
         }
-        if (hosts.any { it.id != existing?.id && it.name == name }) {
+        if (hosts.any { it.id != editId && it.name == name }) {
             Toast.makeText(this, R.string.ssh_duplicate, Toast.LENGTH_SHORT).show()
             return false
         }
-        val others = hosts.filter { it.id != existing?.id }
+        val others = hosts.filter { it.id != editId }
         val map = others.associate { it.name to it.jumpNames() }.toMutableMap()
         map[name] = jumps
         if (jumps.any { jump -> reaches(jump, name, map, mutableSetOf()) }) {
             Toast.makeText(this, R.string.ssh_cycle, Toast.LENGTH_SHORT).show()
             return false
         }
-        val id = existing?.id ?: java.util.UUID.randomUUID().toString()
+        val id = editId ?: java.util.UUID.randomUUID().toString()
         val snippet = selectedSnippet()
         val theme = themeSpinner.selectedItemPosition - 1
         val font = FONT_SIZES[fontSpinner.selectedItemPosition.coerceAtLeast(0)]

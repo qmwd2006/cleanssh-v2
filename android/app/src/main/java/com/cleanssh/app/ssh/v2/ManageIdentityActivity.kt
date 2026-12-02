@@ -27,9 +27,11 @@ import kotlin.concurrent.thread
 class ManageIdentityActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_CREDENTIAL = "credential_id"
+        const val EXTRA_DUPLICATE = "duplicate"
     }
 
     private var existing: SshCredential? = null
+    private var isDuplicate = false
     private lateinit var nameField: TextInputEditText
     private lateinit var usernameField: TextInputEditText
     private lateinit var passwordStatus: TextView
@@ -60,16 +62,19 @@ class ManageIdentityActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = isLightTheme()
             isAppearanceLightNavigationBars = isLightTheme()
         }
+        isDuplicate = intent.getBooleanExtra(EXTRA_DUPLICATE, false)
         existing = intent.getStringExtra(EXTRA_CREDENTIAL)?.let { id ->
             SshCredentialStore.load(this).firstOrNull { it.id == id }
         }
         snippetId = existing?.snippetId.orEmpty()
         setContentView(R.layout.activity_manage_identity)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
-        toolbar.title = getString(if (existing == null) R.string.new_identity else R.string.update_identity)
+        toolbar.title = getString(
+            if (existing == null || isDuplicate) R.string.new_identity else R.string.update_identity,
+        )
         toolbar.setNavigationOnClickListener { finish() }
         toolbar.inflateMenu(R.menu.identity_edit)
-        toolbar.menu.findItem(R.id.action_delete).isVisible = existing != null
+        toolbar.menu.findItem(R.id.action_delete).isVisible = existing != null && !isDuplicate
         toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_save -> {
@@ -109,7 +114,13 @@ class ManageIdentityActivity : AppCompatActivity() {
         passwordStatus = findViewById(R.id.password_status)
         keyStatus = findViewById(R.id.key_status)
         status = findViewById(R.id.status)
-        nameField.setText(existing?.name.orEmpty())
+        nameField.setText(
+            if (isDuplicate && existing != null) {
+                getString(R.string.copy_of, existing!!.name)
+            } else {
+                existing?.name.orEmpty()
+            },
+        )
         usernameField.setText(existing?.username.orEmpty())
 
         findViewById<MaterialButton>(R.id.password_button).setOnClickListener { editPassword() }
@@ -361,7 +372,7 @@ class ManageIdentityActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.credential_required, Toast.LENGTH_SHORT).show()
             return false
         }
-        val id = existing?.id ?: UUID.randomUUID().toString()
+        val id = if (isDuplicate) UUID.randomUUID().toString() else existing?.id ?: UUID.randomUUID().toString()
         SshCredentialStore.upsert(
             this,
             SshCredential(

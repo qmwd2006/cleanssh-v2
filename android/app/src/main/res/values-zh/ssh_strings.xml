@@ -58,6 +58,7 @@
     <string name="connect">连接</string>
     <string name="clear_history">清除历史</string>
     <string name="duplicate">复制</string>
+    <string name="copy_of">%1$s 的副本</string>
     <plurals name="connected_x_times">
         <item quantity="other">已连接 %d 次</item>
     </plurals>
