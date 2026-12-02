@@ -30,4 +30,5 @@
     <string name="swipe_screen">screen: Ctrl+A then N / P</string>
     <string name="fab_expand">Expandable floating button</string>
     <string name="tap_terminal_keyboard">Tap terminal shows keyboard</string>
+    <string name="lock_terminal_height">Lock terminal height</string>
 </resources>

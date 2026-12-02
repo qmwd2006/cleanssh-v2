@@ -29,4 +29,5 @@
     <string name="swipe_screen">screen：Ctrl+A 后 N / P</string>
     <string name="fab_expand">悬浮按钮可展开</string>
     <string name="tap_terminal_keyboard">点击终端显示键盘</string>
+    <string name="lock_terminal_height">锁定终端高度</string>
 </resources>

@@ -424,7 +424,12 @@ class SessionActivity : AppCompatActivity() {
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
             )
             val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-            view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, imeBottom))
+            val bottom = if (SshSettings.lockTerminalHeight(this@SessionActivity)) {
+                bars.bottom
+            } else {
+                maxOf(bars.bottom, imeBottom)
+            }
+            view.setPadding(bars.left, bars.top, bars.right, bottom)
             WindowInsetsCompat.CONSUMED
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {

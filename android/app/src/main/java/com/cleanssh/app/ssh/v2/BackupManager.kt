@@ -42,7 +42,8 @@ internal object BackupManager {
                     .put("keyboard_layout", SshSettings.keyboardLayout(context).key)
                     .put("horizontal_swipe_mode", SshSettings.horizontalSwipeMode(context).value)
                     .put("fab_expand", SshSettings.fabExpand(context))
-                    .put("tap_keyboard", SshSettings.tapTerminalShowsKeyboard(context)),
+                    .put("tap_keyboard", SshSettings.tapTerminalShowsKeyboard(context))
+                    .put("lock_height", SshSettings.lockTerminalHeight(context)),
             )
         return encrypt(payload.toString(), password)
     }
@@ -177,6 +178,7 @@ internal object BackupManager {
             )
             SshSettings.setFabExpand(context, settings.optBoolean("fab_expand", false))
             SshSettings.setTapTerminalShowsKeyboard(context, settings.optBoolean("tap_keyboard", true))
+            SshSettings.setLockTerminalHeight(context, settings.optBoolean("lock_height", false))
             SshSettings.applyTheme(context)
         }
     }

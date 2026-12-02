@@ -212,6 +212,12 @@ class SettingsActivity : AppCompatActivity() {
             onToggle = { SshSettings.setTapTerminalShowsKeyboard(this, it) },
         )
         items += Entry.Row(
+            getString(R.string.lock_terminal_height),
+            switch = true,
+            checked = SshSettings.lockTerminalHeight(this),
+            onToggle = { SshSettings.setLockTerminalHeight(this, it) },
+        )
+        items += Entry.Row(
             getString(R.string.keep_screen_on),
             switch = true,
             checked = SshSettings.keepScreenOn(this),

@@ -50,6 +50,7 @@ internal object SshSettings {
     private const val SWITCHER_X = "switcher_x"
     private const val SWITCHER_Y = "switcher_y"
     private const val TAP_KEYBOARD = "tap_terminal_keyboard"
+    private const val LOCK_HEIGHT = "lock_terminal_height"
 
     const val FONT_SIZE_MIN_DP = 1
     const val FONT_SIZE_MAX_DP = 30
@@ -167,6 +168,13 @@ internal object SshSettings {
 
     fun setTapTerminalShowsKeyboard(context: Context, on: Boolean) {
         prefs(context).edit { putBoolean(TAP_KEYBOARD, on) }
+    }
+
+    fun lockTerminalHeight(context: Context): Boolean =
+        prefs(context).getBoolean(LOCK_HEIGHT, false)
+
+    fun setLockTerminalHeight(context: Context, on: Boolean) {
+        prefs(context).edit { putBoolean(LOCK_HEIGHT, on) }
     }
 
     /** -1 follows the app theme, 0 forces light, 1 forces dark. */
