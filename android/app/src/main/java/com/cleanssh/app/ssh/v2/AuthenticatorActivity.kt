@@ -5,6 +5,8 @@ import android.content.ClipboardManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.InputType
+import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -69,7 +71,7 @@ class AuthenticatorActivity : AppCompatActivity() {
                 manager.setPrimaryClip(ClipData.newPlainText(getString(R.string.authenticator_title), code))
                 Toast.makeText(this, R.string.totp_copied, Toast.LENGTH_SHORT).show()
             },
-            onLongPress = ::confirmDelete,
+            onLongPress = ::showAccountSheet,
         )
         findViewById<RecyclerView>(R.id.list).apply {
             layoutManager = LinearLayoutManager(this@AuthenticatorActivity)
@@ -99,6 +101,51 @@ class AuthenticatorActivity : AppCompatActivity() {
     override fun onPause() {
         handler.removeCallbacks(tick)
         super.onPause()
+    }
+
+    private fun showAccountSheet(account: TotpAccount) {
+        MenuSheet.show(
+            this,
+            account.account.ifBlank { account.issuer },
+            listOf(
+                MenuSheet.Item(R.drawable.ic_question, R.string.authenticator_verify) {
+                    verifyCode(account)
+                },
+                MenuSheet.Item(R.drawable.ic_delete, R.string.ssh_delete) {
+                    confirmDelete(account)
+                },
+            ),
+        )
+    }
+
+    private fun verifyCode(account: TotpAccount) {
+        val input = EditText(this).apply {
+            hint = getString(R.string.authenticator_verify_input)
+            inputType = InputType.TYPE_CLASS_NUMBER
+            importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO
+            setSingleLine()
+        }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.authenticator_verify_title)
+            .setView(input)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val secret = TotpStore.secret(this, account.id).orEmpty()
+                val expected = TotpGenerator.code(
+                    secret,
+                    System.currentTimeMillis() / 1000,
+                    account.digits,
+                    account.period,
+                    account.algorithm,
+                )
+                val ok = secret.isNotEmpty() && input.text.toString().trim() == expected
+                Toast.makeText(
+                    this,
+                    if (ok) R.string.authenticator_verify_ok else R.string.authenticator_verify_bad,
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun confirmDelete(account: TotpAccount) {

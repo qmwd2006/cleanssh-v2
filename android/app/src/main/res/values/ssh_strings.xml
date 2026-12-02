@@ -366,4 +366,11 @@
     <string name="about_components">CleanSSH uses the following open-source components.</string>
     <string name="manage_snippets_summary">Create and edit command snippets.</string>
     <string name="authenticator_summary">Manage TOTP codes and import otpauth links.</string>
+    <string name="authenticator_verify">Verify code</string>
+    <string name="authenticator_verify_title">Verify code</string>
+    <string name="authenticator_verify_input">Enter the current 6-digit code</string>
+    <string name="authenticator_verify_ok">Code matches.</string>
+    <string name="authenticator_verify_bad">Code does not match.</string>
+    <string name="refresh">Refresh</string>
+    <string name="share">Share</string>
 </resources>

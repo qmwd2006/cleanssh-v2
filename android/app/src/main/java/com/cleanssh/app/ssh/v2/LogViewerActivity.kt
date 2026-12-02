@@ -1,10 +1,8 @@
 package com.cleanssh.app.ssh.v2
 
-import android.content.ClipData
-import android.content.ClipboardManager
+import android.content.Intent
 import android.os.Bundle
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -29,15 +27,12 @@ class LogViewerActivity : AppCompatActivity() {
         toolbar.inflateMenu(R.menu.log_actions)
         toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                R.id.action_copy -> {
-                    val manager = getSystemService(ClipboardManager::class.java)
-                    manager.setPrimaryClip(ClipData.newPlainText(getString(R.string.logs_title), output.text))
-                    Toast.makeText(this, R.string.logs_copied, Toast.LENGTH_SHORT).show()
+                R.id.action_refresh -> {
+                    load()
                     true
                 }
-                R.id.action_clear -> {
-                    AppLog.clear()
-                    load()
+                R.id.action_share -> {
+                    share()
                     true
                 }
                 else -> false
@@ -61,5 +56,14 @@ class LogViewerActivity : AppCompatActivity() {
     private fun load() {
         val text = AppLog.read().joinToString("\n")
         output.text = text.ifEmpty { getString(R.string.logs_empty) }
+    }
+
+    private fun share() {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.logs_title))
+            putExtra(Intent.EXTRA_TEXT, output.text.toString())
+        }
+        startActivity(Intent.createChooser(intent, getString(R.string.share)))
     }
 }

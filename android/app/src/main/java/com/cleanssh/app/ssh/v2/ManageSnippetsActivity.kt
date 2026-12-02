@@ -18,7 +18,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 
@@ -107,43 +106,21 @@ class ManageSnippetsActivity : AppCompatActivity() {
     }
 
     private fun showSnippetSheet(snippet: SshSnippet) {
-        val dialog = BottomSheetDialog(this)
-        val column = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(8), dp(8), dp(16))
-        }
-        column.addView(TextView(this).apply {
-            text = snippet.name
-            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22f)
-            setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
-            setPadding(dp(16), dp(16), dp(16), dp(16))
-        })
-        fun action(label: Int, run: () -> Unit) {
-            column.addView(TextView(this).apply {
-                text = getString(label)
-                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
-                setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
-                gravity = Gravity.CENTER_VERTICAL
-                minHeight = dp(56)
-                setPadding(dp(16), 0, dp(16), 0)
-                background = touchFeedback()
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    dialog.dismiss()
-                    run()
-                }
-            })
-        }
-        action(R.string.ssh_edit) {
-            startActivity(
-                Intent(this, SnippetEditorActivity::class.java)
-                    .putExtra(SnippetEditorActivity.EXTRA_SNIPPET, snippet.id),
-            )
-        }
-        action(R.string.ssh_delete) { confirmDelete(snippet) }
-        dialog.setContentView(column)
-        dialog.show()
+        MenuSheet.show(
+            this,
+            snippet.name,
+            listOf(
+                MenuSheet.Item(R.drawable.ic_edit, R.string.ssh_edit) {
+                    startActivity(
+                        Intent(this, SnippetEditorActivity::class.java)
+                            .putExtra(SnippetEditorActivity.EXTRA_SNIPPET, snippet.id),
+                    )
+                },
+                MenuSheet.Item(R.drawable.ic_delete, R.string.ssh_delete) {
+                    confirmDelete(snippet)
+                },
+            ),
+        )
     }
 
     private fun confirmDelete(snippet: SshSnippet) {

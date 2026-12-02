@@ -360,4 +360,11 @@
     <string name="about_components">CleanSSH 使用以下开源组件。</string>
     <string name="manage_snippets_summary">创建和编辑命令片段。</string>
     <string name="authenticator_summary">管理 TOTP 验证码，导入 otpauth 链接。</string>
+    <string name="authenticator_verify">验证验证码</string>
+    <string name="authenticator_verify_title">验证验证码</string>
+    <string name="authenticator_verify_input">输入当前的 6 位验证码</string>
+    <string name="authenticator_verify_ok">验证码正确。</string>
+    <string name="authenticator_verify_bad">验证码不正确。</string>
+    <string name="refresh">刷新</string>
+    <string name="share">分享</string>
 </resources>
