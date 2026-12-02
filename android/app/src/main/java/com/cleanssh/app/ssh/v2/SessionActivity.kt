@@ -10,7 +10,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.util.TypedValue
-import android.view.GestureDetector
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -261,17 +260,29 @@ class SessionActivity : AppCompatActivity() {
                 setMargins(dp(8), dp(56), 0, 0)
             },
         )
-        val swipe = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onFling(e1: MotionEvent?, e2: MotionEvent?, velocityX: Float, velocityY: Float): Boolean {
-                if (!SshSettings.horizontalSwipe(this@SessionActivity)) return false
-                if (abs(velocityX) < 300f || abs(velocityX) < abs(velocityY) * 1.5f) return false
-                val data = byteArrayOf(if (velocityX > 0) 0x0e else 0x10)
-                currentId?.let { hub?.session(it)?.write(data) }
-                return true
-            }
-        })
+        var downX = 0f
+        var downY = 0f
+        var downAt = 0L
         terminal.setOnTouchListener { _, event ->
-            swipe.onTouchEvent(event)
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.x
+                    downY = event.y
+                    downAt = event.eventTime
+                }
+                MotionEvent.ACTION_UP -> {
+                    val dx = event.x - downX
+                    val dy = event.y - downY
+                    if (SshSettings.horizontalSwipe(this@SessionActivity) &&
+                        event.eventTime - downAt < 500L &&
+                        abs(dx) > dp(48) &&
+                        abs(dx) > abs(dy) * 1.5f
+                    ) {
+                        val data = byteArrayOf(if (dx > 0) 0x0e else 0x10)
+                        currentId?.let { hub?.session(it)?.write(data) }
+                    }
+                }
+            }
             false
         }
         val overlayView = findViewById<View>(R.id.overlay)
