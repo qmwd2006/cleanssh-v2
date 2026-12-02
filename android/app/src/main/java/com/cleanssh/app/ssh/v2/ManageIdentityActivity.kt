@@ -34,14 +34,9 @@ class ManageIdentityActivity : AppCompatActivity() {
     private lateinit var usernameField: TextInputEditText
     private lateinit var passwordStatus: TextView
     private lateinit var keyStatus: TextView
-    private lateinit var passphraseStatus: TextView
     private lateinit var status: TextView
-    private lateinit var generateButton: MaterialButton
-    private lateinit var exportPrivateButton: MaterialButton
-    private lateinit var exportPublicButton: MaterialButton
-    private lateinit var copyPublicButton: MaterialButton
-    private lateinit var deleteButton: MaterialButton
 
+    private var snippetId = ""
     private var pendingPassword: String? = null
     private var pendingKey: String? = null
     private var pendingPassphrase: String? = null
@@ -68,17 +63,44 @@ class ManageIdentityActivity : AppCompatActivity() {
         existing = intent.getStringExtra(EXTRA_CREDENTIAL)?.let { id ->
             SshCredentialStore.load(this).firstOrNull { it.id == id }
         }
-        setContentView(R.layout.activity_credential_edit_clone)
+        snippetId = existing?.snippetId.orEmpty()
+        setContentView(R.layout.activity_manage_identity)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
-        toolbar.title = getString(if (existing == null) R.string.credential_new else R.string.credential_edit)
+        toolbar.title = getString(if (existing == null) R.string.new_identity else R.string.update_identity)
         toolbar.setNavigationOnClickListener { finish() }
-        toolbar.inflateMenu(R.menu.host_edit)
+        toolbar.inflateMenu(R.menu.identity_edit)
+        toolbar.menu.findItem(R.id.action_delete).isVisible = existing != null
         toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.action_save) {
-                if (save()) finish()
-                true
-            } else {
-                false
+            when (item.itemId) {
+                R.id.action_save -> {
+                    if (save()) finish()
+                    true
+                }
+                R.id.action_set_passphrase -> {
+                    editPassphrase()
+                    true
+                }
+                R.id.action_export_private -> {
+                    exportKey(public = false)
+                    true
+                }
+                R.id.action_export_public -> {
+                    exportKey(public = true)
+                    true
+                }
+                R.id.action_copy_public -> {
+                    copyPublicKey()
+                    true
+                }
+                R.id.action_clear_key -> {
+                    clearKey()
+                    true
+                }
+                R.id.action_delete -> {
+                    confirmDelete()
+                    true
+                }
+                else -> false
             }
         }
 
@@ -86,28 +108,22 @@ class ManageIdentityActivity : AppCompatActivity() {
         usernameField = findViewById(R.id.username)
         passwordStatus = findViewById(R.id.password_status)
         keyStatus = findViewById(R.id.key_status)
-        passphraseStatus = findViewById(R.id.passphrase_status)
         status = findViewById(R.id.status)
-        generateButton = findViewById(R.id.generate)
-        exportPrivateButton = findViewById(R.id.export_private)
-        exportPublicButton = findViewById(R.id.export_public)
-        copyPublicButton = findViewById(R.id.copy_public)
-        deleteButton = findViewById(R.id.delete)
         nameField.setText(existing?.name.orEmpty())
         usernameField.setText(existing?.username.orEmpty())
-        deleteButton.visibility = if (existing == null) View.GONE else View.VISIBLE
 
         findViewById<MaterialButton>(R.id.password_button).setOnClickListener { editPassword() }
         findViewById<MaterialButton>(R.id.key_button).setOnClickListener {
-            importPrivate.launch(arrayOf("text/plain", "*/*"))
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.credential_key)
+                .setItems(
+                    arrayOf(getString(R.string.credential_generate), getString(R.string.credential_import)),
+                ) { _, which ->
+                    if (which == 0) generateKey() else importPrivate.launch(arrayOf("text/plain", "*/*"))
+                }
+                .show()
         }
-        findViewById<MaterialButton>(R.id.passphrase_button).setOnClickListener { editPassphrase() }
-        generateButton.setOnClickListener { generateKey() }
-        exportPrivateButton.setOnClickListener { exportKey(public = false) }
-        exportPublicButton.setOnClickListener { exportKey(public = true) }
-        copyPublicButton.setOnClickListener { copyPublicKey() }
-        findViewById<MaterialButton>(R.id.clear_key).setOnClickListener { clearKey() }
-        deleteButton.setOnClickListener { confirmDelete() }
+        findViewById<MaterialButton>(R.id.generate_snippet).setOnClickListener { generateSnippet() }
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(
@@ -122,25 +138,12 @@ class ManageIdentityActivity : AppCompatActivity() {
     private fun updateRows() {
         val key = currentKey()
         val password = currentPassword()
-        val passphrase = currentPassphrase()
-        val public = currentPublic()
         passwordStatus.text = getString(
-            if (password.isNullOrEmpty()) R.string.credential_password_unset else R.string.credential_password_set,
+            if (password.isNullOrEmpty()) R.string.not_set_value else R.string.set_optional,
         )
         keyStatus.text = getString(
-            if (key.isNullOrEmpty()) R.string.credential_key_unset else R.string.credential_key_set,
+            if (key.isNullOrEmpty()) R.string.not_set_value else R.string.set_optional,
         )
-        passphraseStatus.text = getString(
-            if (passphrase.isNullOrEmpty()) R.string.credential_passphrase_unset else R.string.credential_passphrase_set,
-        )
-        val canExportKey = !key.isNullOrEmpty()
-        val canExportPublic = !public.isNullOrEmpty()
-        exportPrivateButton.isEnabled = canExportKey
-        exportPrivateButton.alpha = if (canExportKey) 1f else 0.4f
-        exportPublicButton.isEnabled = canExportPublic
-        exportPublicButton.alpha = if (canExportPublic) 1f else 0.4f
-        copyPublicButton.isEnabled = canExportPublic
-        copyPublicButton.alpha = if (canExportPublic) 1f else 0.4f
     }
 
     private fun currentPassword(): String? =
@@ -192,12 +195,13 @@ class ManageIdentityActivity : AppCompatActivity() {
     }
 
     private fun generateKey() {
+        val keyButton = findViewById<MaterialButton>(R.id.key_button)
         status.setText(R.string.credential_generating)
-        generateButton.isEnabled = false
+        keyButton.isEnabled = false
         thread(isDaemon = true, name = "cleanssh-keygen") {
             val result = runCatching { SshKeyTools.generate() }
             runOnUiThread {
-                generateButton.isEnabled = true
+                keyButton.isEnabled = true
                 result.onSuccess { generated ->
                     pendingKey = generated.privateKey
                     pendingPublic = generated.publicKey
@@ -292,6 +296,26 @@ class ManageIdentityActivity : AppCompatActivity() {
         Toast.makeText(this, R.string.credential_public_copied, Toast.LENGTH_SHORT).show()
     }
 
+    private fun generateSnippet() {
+        val public = currentPublic().orEmpty().trim()
+        if (public.isEmpty()) {
+            Toast.makeText(this, R.string.identity_has_no_key, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val name = "Add Key: " + nameField.text.toString().trim().ifEmpty { "identity" }
+        val command = "mkdir -p ~/.ssh && chmod 700 ~/.ssh && " +
+            "printf '%s\\n' '$public' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
+        val existingSnippet = SshSnippetStore.load(this).firstOrNull { it.id == snippetId }
+        val snippet = SshSnippet(
+            id = existingSnippet?.id ?: UUID.randomUUID().toString(),
+            name = name,
+            command = command,
+        )
+        SshSnippetStore.upsert(this, snippet)
+        snippetId = snippet.id
+        status.setText(if (existingSnippet == null) R.string.snippet_created else R.string.snippet_updated)
+    }
+
     private fun confirmDelete() {
         val credential = existing ?: return
         MaterialAlertDialogBuilder(this)
@@ -299,6 +323,7 @@ class ManageIdentityActivity : AppCompatActivity() {
             .setMessage(R.string.credential_delete_confirm)
             .setPositiveButton(R.string.credential_delete) { _, _ ->
                 SshCredentialStore.delete(this, credential.id)
+                credential.snippetId.takeIf { it.isNotBlank() }?.let { SshSnippetStore.delete(this, it) }
                 finish()
             }
             .setNegativeButton(android.R.string.cancel, null)
@@ -323,6 +348,7 @@ class ManageIdentityActivity : AppCompatActivity() {
                 username = username,
                 keyAuth = key.isNotEmpty(),
                 publicKey = currentPublic().orEmpty(),
+                snippetId = snippetId,
             ),
         )
         SshSecretStore.put(this, id, "key", key.takeIf { it.isNotEmpty() })

@@ -18,6 +18,7 @@ internal data class SshForwardProfile(
     val openInBrowser: Boolean,
     val enabled: Boolean = true,
     val socks: Boolean = false,
+    val useAsProxy: Boolean = false,
 ) {
     fun rule(): SshForward = SshForward(local, listenPort, targetHost, targetPort)
 
@@ -75,6 +76,7 @@ internal object SshForwardStore {
                     o.optBoolean("openInBrowser", false),
                     o.optBoolean("enabled", true),
                     o.optBoolean("socks", false),
+                    o.optBoolean("useAsProxy", false),
                 )
             }
         }.getOrDefault(emptyList())
@@ -145,7 +147,8 @@ internal object SshForwardStore {
                     .put("targetPort", forward.targetPort)
                     .put("openInBrowser", forward.openInBrowser)
                     .put("enabled", forward.enabled)
-                    .put("socks", forward.socks),
+                    .put("socks", forward.socks)
+                    .put("useAsProxy", forward.useAsProxy),
             )
         }
         prefs(context).edit { putString(KEY, array.toString()) }

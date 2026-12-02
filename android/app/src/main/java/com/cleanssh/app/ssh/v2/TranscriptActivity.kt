@@ -53,7 +53,7 @@ class TranscriptActivity : AppCompatActivity() {
                 false
             }
         }
-        findViewById<TextView>(R.id.text).text = content.ifEmpty { getString(R.string.transcript_empty) }
+        findViewById<TextView>(R.id.transcript_content).text = content.ifEmpty { getString(R.string.transcript_empty) }
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),

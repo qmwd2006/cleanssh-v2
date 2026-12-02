@@ -76,6 +76,7 @@ internal object BackupManager {
                     o.optString("username", ""),
                     o.optBoolean("keyAuth", false),
                     o.optString("publicKey", ""),
+                    o.optString("snippetId", ""),
                 )
                 credentials += credential
                 SshSecretStore.put(context, credential.id, "password", o.optString("password", ""))
@@ -105,6 +106,7 @@ internal object BackupManager {
                     o.optBoolean("openInBrowser", false),
                     o.optBoolean("enabled", true),
                     o.optBoolean("socks", false),
+                    o.optBoolean("useAsProxy", false),
                 )
             }
         }
@@ -176,6 +178,7 @@ internal object BackupManager {
                     .put("username", credential.username)
                     .put("keyAuth", credential.keyAuth)
                     .put("publicKey", credential.publicKey)
+                    .put("snippetId", credential.snippetId)
                     .put("password", SshSecretStore.get(context, credential.id, "password").orEmpty())
                     .put("key", SshSecretStore.get(context, credential.id, "key").orEmpty())
                     .put("passphrase", SshSecretStore.get(context, credential.id, "passphrase").orEmpty()),
@@ -206,7 +209,8 @@ internal object BackupManager {
                     .put("targetPort", forward.targetPort)
                     .put("openInBrowser", forward.openInBrowser)
                     .put("enabled", forward.enabled)
-                    .put("socks", forward.socks),
+                    .put("socks", forward.socks)
+                    .put("useAsProxy", forward.useAsProxy),
             )
         }
         return array

@@ -16,6 +16,8 @@ internal data class SshCredential(
     val username: String,
     val keyAuth: Boolean,
     val publicKey: String = "",
+    /** Optional generated "install public key" snippet. */
+    val snippetId: String = "",
 ) {
     companion object {
         fun new(name: String, username: String, keyAuth: Boolean, publicKey: String = "") =
@@ -42,6 +44,7 @@ internal object SshCredentialStore {
                     o.optString("username", ""),
                     o.optBoolean("keyAuth", false),
                     o.optString("publicKey", ""),
+                    o.optString("snippetId", ""),
                 )
             }
         }.getOrDefault(emptyList())
@@ -109,7 +112,8 @@ internal object SshCredentialStore {
                     .put("name", credential.name)
                     .put("username", credential.username)
                     .put("keyAuth", credential.keyAuth)
-                    .put("publicKey", credential.publicKey),
+                    .put("publicKey", credential.publicKey)
+                    .put("snippetId", credential.snippetId),
             )
         }
         prefs(context).edit { putString(KEY, array.toString()) }

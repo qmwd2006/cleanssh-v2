@@ -7,7 +7,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 
 /** Clone-style editor for a shared command snippet. */
@@ -30,7 +29,7 @@ class SnippetEditorActivity : AppCompatActivity() {
         existing = intent.getStringExtra(EXTRA_SNIPPET)?.let { id ->
             SshSnippetStore.load(this).firstOrNull { it.id == id }
         }
-        setContentView(R.layout.activity_snippet_edit_clone)
+        setContentView(R.layout.activity_snippet_editor)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.title = getString(if (existing == null) R.string.snippet_new else R.string.snippet_edit)
         toolbar.setNavigationOnClickListener { finish() }
@@ -47,12 +46,6 @@ class SnippetEditorActivity : AppCompatActivity() {
         commandField = findViewById(R.id.command)
         nameField.setText(existing?.name.orEmpty())
         commandField.setText(existing?.command.orEmpty())
-        val delete = findViewById<MaterialButton>(R.id.delete)
-        delete.visibility = if (existing == null) android.view.View.GONE else android.view.View.VISIBLE
-        delete.setOnClickListener {
-            existing?.let { SshSnippetStore.delete(this, it.id) }
-            finish()
-        }
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),

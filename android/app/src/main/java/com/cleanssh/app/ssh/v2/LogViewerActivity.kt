@@ -22,8 +22,8 @@ class LogViewerActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = isLightTheme()
             isAppearanceLightNavigationBars = isLightTheme()
         }
-        setContentView(R.layout.activity_log_clone)
-        output = findViewById(R.id.output)
+        setContentView(R.layout.activity_log_viewer)
+        output = findViewById(R.id.log_view)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.setNavigationOnClickListener { finish() }
         toolbar.inflateMenu(R.menu.log_actions)

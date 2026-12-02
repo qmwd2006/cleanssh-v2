@@ -1,14 +1,15 @@
 package com.cleanssh.app.ssh.v2
 
 import android.os.Bundle
-import android.widget.TextView
+import android.view.View
+import android.widget.ArrayAdapter
+import android.widget.Spinner
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
@@ -22,16 +23,20 @@ class ManagePortForwardActivity : AppCompatActivity() {
     }
 
     private var existing: SshForwardProfile? = null
-    private var selectedHostId = ""
-    private var mode = 0
+    private var hosts: List<SshHost> = emptyList()
     private lateinit var nameField: TextInputEditText
-    private lateinit var connectionValue: TextView
-    private lateinit var modeValue: TextView
+    private lateinit var connectionSpinner: Spinner
+    private lateinit var modeSpinner: Spinner
     private lateinit var fromField: TextInputEditText
     private lateinit var targetField: TextInputEditText
     private lateinit var toField: TextInputEditText
     private lateinit var openBrowser: MaterialCheckBox
-    private lateinit var enabled: MaterialCheckBox
+    private lateinit var useAsProxy: MaterialCheckBox
+    private lateinit var rowRemoteHost: View
+    private lateinit var rowRemotePort: View
+    private lateinit var rowOpenBrowser: View
+    private lateinit var rowSocks: View
+    private lateinit var rowProxy: View
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,45 +48,71 @@ class ManagePortForwardActivity : AppCompatActivity() {
         existing = intent.getStringExtra(EXTRA_FORWARD)?.let { id ->
             SshForwardStore.load(this).firstOrNull { it.id == id }
         }
-        selectedHostId = existing?.hostId ?: SshHostStore.load(this).firstOrNull()?.id.orEmpty()
-        mode = when {
-            existing?.socks == true -> 2
-            existing?.local == false -> 1
-            else -> 0
-        }
-        setContentView(R.layout.activity_forward_edit_clone)
+        hosts = SshHostStore.load(this)
+        setContentView(R.layout.activity_manage_port_forward)
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         toolbar.title = getString(if (existing == null) R.string.forward_new else R.string.forward_edit)
         toolbar.setNavigationOnClickListener { finish() }
-        toolbar.inflateMenu(R.menu.host_edit)
+        toolbar.inflateMenu(R.menu.forward_edit)
+        toolbar.menu.findItem(R.id.action_delete).isVisible = existing != null
         toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.action_save) {
-                if (save()) finish()
-                true
-            } else {
-                false
+            when (item.itemId) {
+                R.id.action_save -> {
+                    if (save()) finish()
+                    true
+                }
+                R.id.action_delete -> {
+                    confirmDelete()
+                    true
+                }
+                else -> false
             }
         }
 
         nameField = findViewById(R.id.name)
-        connectionValue = findViewById(R.id.connection)
-        modeValue = findViewById(R.id.mode)
+        connectionSpinner = findViewById(R.id.connection_spinner)
+        modeSpinner = findViewById(R.id.mode_spinner)
         fromField = findViewById(R.id.port_from)
         targetField = findViewById(R.id.target)
         toField = findViewById(R.id.port_to)
         openBrowser = findViewById(R.id.open_browser)
-        enabled = findViewById(R.id.enabled)
+        useAsProxy = findViewById(R.id.use_as_proxy)
+        rowRemoteHost = findViewById(R.id.row_remote_host)
+        rowRemotePort = findViewById(R.id.row_remote_port)
+        rowOpenBrowser = findViewById(R.id.row_open_in_browser)
+        rowSocks = findViewById(R.id.row_socks_explanation)
+        rowProxy = findViewById(R.id.row_use_as_proxy)
+
+        connectionSpinner.adapter = simpleAdapter(hosts.map { it.name })
+        val hostIndex = hosts.indexOfFirst { it.id == existing?.hostId }
+        connectionSpinner.setSelection(hostIndex.coerceAtLeast(0))
+        modeSpinner.adapter = simpleAdapter(
+            listOf(
+                getString(R.string.forward_local),
+                getString(R.string.forward_remote),
+                getString(R.string.forward_socks),
+            ),
+        )
+        modeSpinner.setSelection(
+            when {
+                existing?.socks == true -> 2
+                existing?.local == false -> 1
+                else -> 0
+            },
+        )
+        modeSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                updateVisibility(position)
+            }
+
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+        }
         nameField.setText(existing?.name.orEmpty())
         fromField.setText(existing?.listenPort?.let { String.format(Locale.ROOT, "%d", it) }.orEmpty())
         targetField.setText(existing?.targetHost.orEmpty())
         toField.setText(existing?.targetPort?.let { String.format(Locale.ROOT, "%d", it) }.orEmpty())
         openBrowser.isChecked = existing?.openInBrowser == true
-        enabled.isChecked = existing?.enabled ?: true
-        findViewById<MaterialButton>(R.id.choose_connection).setOnClickListener { chooseHost() }
-        findViewById<MaterialButton>(R.id.choose_mode).setOnClickListener { chooseMode() }
-        val delete = findViewById<MaterialButton>(R.id.delete)
-        delete.visibility = if (existing == null) android.view.View.GONE else android.view.View.VISIBLE
-        delete.setOnClickListener { confirmDelete() }
+        useAsProxy.isChecked = existing?.useAsProxy == true
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(
@@ -90,59 +121,31 @@ class ManagePortForwardActivity : AppCompatActivity() {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsetsCompat.CONSUMED
         }
-        renderSelectors()
+        updateVisibility(modeSpinner.selectedItemPosition)
     }
 
-    private fun chooseHost() {
-        val hosts = SshHostStore.load(this)
-        if (hosts.isEmpty()) {
-            Toast.makeText(this, R.string.forward_no_hosts, Toast.LENGTH_SHORT).show()
-            return
+    private fun simpleAdapter(values: List<String>): ArrayAdapter<String> =
+        ArrayAdapter(this, android.R.layout.simple_spinner_item, values).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.forward_connection)
-            .setItems(hosts.map { it.name }.toTypedArray()) { _, which ->
-                selectedHostId = hosts[which].id
-                renderSelectors()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
 
-    private fun chooseMode() {
-        val labels = arrayOf(
-            getString(R.string.forward_local),
-            getString(R.string.forward_remote),
-            getString(R.string.forward_socks),
-        )
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.forward_mode)
-            .setItems(labels) { _, which ->
-                mode = which
-                renderSelectors()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    private fun renderSelectors() {
-        val host = SshHostStore.find(this, selectedHostId)
-        connectionValue.text = host?.name ?: getString(R.string.forward_no_hosts)
-        modeValue.text = getString(
-            when (mode) {
-                1 -> R.string.forward_remote
-                2 -> R.string.forward_socks
-                else -> R.string.forward_local
-            },
-        )
+    private fun updateVisibility(mode: Int) {
+        val socks = mode == 2
+        val local = mode == 0
+        rowRemoteHost.visibility = if (socks) View.GONE else View.VISIBLE
+        rowRemotePort.visibility = if (socks) View.GONE else View.VISIBLE
+        rowOpenBrowser.visibility = if (local) View.VISIBLE else View.GONE
+        rowSocks.visibility = if (socks) View.VISIBLE else View.GONE
+        rowProxy.visibility = if (socks) View.VISIBLE else View.GONE
     }
 
     private fun save(): Boolean {
-        val host = SshHostStore.find(this, selectedHostId)
+        val host = hosts.getOrNull(connectionSpinner.selectedItemPosition)
         if (host == null) {
             Toast.makeText(this, R.string.forward_no_hosts, Toast.LENGTH_SHORT).show()
             return false
         }
+        val mode = modeSpinner.selectedItemPosition
         val listen = fromField.text.toString().trim().toIntOrNull()
         val targetPort = toField.text.toString().trim().toIntOrNull()
         val target = targetField.text.toString().trim()
@@ -162,8 +165,9 @@ class ManagePortForwardActivity : AppCompatActivity() {
             targetHost = target.ifBlank { "127.0.0.1" },
             targetPort = targetPort ?: 0,
             openInBrowser = openBrowser.isChecked && mode == 0,
-            enabled = enabled.isChecked,
+            enabled = existing?.enabled ?: true,
             socks = mode == 2,
+            useAsProxy = useAsProxy.isChecked && mode == 2,
         )
         if (existing != null && existing?.hostId != profile.hostId) {
             SshSessionService.active?.hub?.setForwardEnabled(profile.id, false)
