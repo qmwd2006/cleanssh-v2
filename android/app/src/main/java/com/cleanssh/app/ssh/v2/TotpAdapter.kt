@@ -43,7 +43,10 @@ internal class TotpAdapter(
             secret?.let { TotpGenerator.code(it, epoch, account.digits, account.period, account.algorithm) }
         }.getOrNull()
         holder.code.text = code ?: "--"
-        holder.remaining.text = "${account.period - (epoch % account.period)}s"
+        holder.remaining.text = context.getString(
+            R.string.totp_remaining,
+            account.period - (epoch % account.period),
+        )
         holder.code.setOnClickListener { code?.let(onCopy) }
         holder.itemView.setOnClickListener { onOpen(account) }
         holder.itemView.setOnLongClickListener {

@@ -4,7 +4,7 @@
     <item
         android:id="@+id/action_save"
         android:title="@string/ssh_save"
-        app:showAsAction="always" />
+        app:showAsAction="ifRoom" />
     <item
         android:id="@+id/action_delete"
         android:title="@string/forward_delete"

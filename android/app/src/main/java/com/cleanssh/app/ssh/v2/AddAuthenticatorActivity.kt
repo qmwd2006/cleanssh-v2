@@ -1,7 +1,6 @@
 package com.cleanssh.app.ssh.v2
 
 import android.content.ClipboardManager
-import android.net.Uri
 import android.os.Bundle
 import android.widget.ArrayAdapter
 import android.widget.Spinner
@@ -10,6 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.net.toUri
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
@@ -95,7 +95,7 @@ class AddAuthenticatorActivity : AppCompatActivity() {
             return
         }
         if (text.startsWith("otpauth://")) {
-            val uri = Uri.parse(text)
+            val uri = text.toUri()
             val label = uri.path?.removePrefix("/").orEmpty()
             val issuer = uri.getQueryParameter("issuer")
                 ?: label.substringBefore(':', "").ifBlank { "" }

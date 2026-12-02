@@ -163,6 +163,7 @@
     <string name="authenticator_digits">Digits</string>
     <string name="authenticator_period">Period</string>
     <string name="authenticator_invalid_code">Verification code does not match.</string>
+    <string name="totp_remaining">%1$d s</string>
     <string name="totp_copied">Code copied.</string>
     <string name="backup_section">Backup</string>
     <string name="backup_create">Create encrypted backup</string>
@@ -261,6 +262,7 @@
     <string name="remote_path_hint">Remote path</string>
     <string name="preview_next_page">Next page</string>
     <string name="preview_prev_page">Previous page</string>
+    <string name="preview_meta">%1$s · %2$d B</string>
     <string name="preview_page_format">%1$d / %2$d</string>
     <string name="preview_copy_path">Copy path</string>
     <string name="preview_copied">Copied</string>

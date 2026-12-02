@@ -167,7 +167,8 @@ class RemoteFilePreviewActivity : AppCompatActivity() {
                 val size = synchronized(client) { client.stat(remote).size }
                 runOnUiThread {
                     if (!destroyed) {
-                        findViewById<TextView>(R.id.preview_meta).text = "$name · $size B"
+                        findViewById<TextView>(R.id.preview_meta).text =
+                            getString(R.string.preview_meta, name, size)
                     }
                 }
                 if (size > MAX_PREVIEW_BYTES) {
